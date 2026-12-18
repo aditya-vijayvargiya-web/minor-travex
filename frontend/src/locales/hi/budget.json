@@ -1,0 +1,36 @@
+{
+  "eyebrow": "डायनामिक बजट कैलकुलेटर",
+  "title": "अनुमानित यात्रा लागत",
+  "totalGroup": "कुल अनुमानित समूह बजट",
+  "perPerson": "प्रति व्यक्ति",
+  "perDayGroup": "दैनिक समूह औसत",
+  "dailyPerPerson": "प्रति व्यक्ति / दिन",
+  "styleLabel": "यात्रा श्रेणी",
+  "budgetCapLabel": "बजट सीमा (₹)",
+  "withinBudget": "बजट के भीतर — ₹{{remaining}} शेष",
+  "overBudget": "बजट सीमा से ₹{{over}} अधिक",
+  "noCapSet": "बफ़र ट्रैक करने के लिए वैकल्पिक कुल बजट सीमा सेट करें।",
+  "breakdownTitle": "खर्च का विवरण",
+  "categories": {
+    "transport": "यातायात",
+    "accommodation": "ठहराव",
+    "food": "भोजन और डाइनिंग",
+    "activities": "गतिविधियाँ और दर्शनीय स्थल",
+    "localTransport": "स्थानीय परिवहन",
+    "addons": "चयनित ऐड-ऑन",
+    "miscAndTaxes": "कर और अतिरिक्त बफ़र"
+  },
+  "tierComparison": "श्रेणी अनुसार लागत तुलना",
+  "whatIncluded": "शामिल सेवाएँ",
+  "tiers": {
+    "budget": "बजट",
+    "standard": "स्टैंडर्ड",
+    "premium": "प्रीमियम"
+  },
+  "perMemberPricing": "सदस्य के अनुसार प्रति-व्यक्ति मूल्य",
+  "perPersonUnit": "/व्यक्ति",
+  "travellerLabel": "यात्री {{n}}",
+  "yrsUnit": "वर्ष",
+  "staySetupPrefix": "ठहराव व्यवस्था · {{summary}}",
+  "defaultProvider": "प्रदाता"
+}

@@ -1,0 +1,36 @@
+{
+  "eyebrow": "ഡൈനാമിക് ബജറ്റ് കാൽക്കുലേറ്റർ",
+  "title": "പ്രതീക്ഷിക്കുന്ന യാത്രാ ചെലവ്",
+  "totalGroup": "ആകെ പ്രതീക്ഷിക്കുന്ന ഗ്രൂപ്പ് ബജറ്റ്",
+  "perPerson": "ഒരാൾക്കുള്ള ചെലവ്",
+  "perDayGroup": "ദിവസേനയുള്ള ഗ്രൂപ്പ് ശരാശരി",
+  "dailyPerPerson": "ഒരാൾക്ക് / ദിവസം",
+  "styleLabel": "യാത്രാ നിലവാരം",
+  "budgetCapLabel": "ബജറ്റ് പരിധി (₹)",
+  "withinBudget": "ബജറ്റിനുള്ളിലാണ് — ₹{{remaining}} ബാക്കിയുണ്ട്",
+  "overBudget": "ബജറ്റ് പരിധിയേക്കാൾ ₹{{over}} കൂടുതൽ",
+  "noCapSet": "ചെലവ് നിരീക്ഷിക്കാൻ ഐച്ഛികമായ ആകെ ബജറ്റ് പരിധി നൽകുക.",
+  "breakdownTitle": "ചെലവുകളുടെ വിശദാംശങ്ങൾ",
+  "categories": {
+    "transport": "ഗതാഗത ചെലവ്",
+    "accommodation": "താമസ ചെലവ്",
+    "food": "ഭക്ഷണ ചെലവ്",
+    "activities": "പ്രവർത്തനങ്ങളും സന്ദർശനവും",
+    "localTransport": "പ്രാദേശിക യാത്ര",
+    "addons": "തിരഞ്ഞെടുത്ത ആഡ്-ഓണുകൾ",
+    "miscAndTaxes": "നികുതികളും അധിക ബഫറും"
+  },
+  "tierComparison": "നിലവാരം അനുസരിച്ചുള്ള ചെലവ് താരതമ്യം",
+  "whatIncluded": "ഉൾപ്പെടുന്നത്",
+  "tiers": {
+    "budget": "ബജറ്റ്",
+    "standard": "സാധാരണം",
+    "premium": "പ്രീമിയം"
+  },
+  "perMemberPricing": "ഓരോ അംഗത്തിനും ആൾ നിരക്ക്",
+  "perPersonUnit": "/ആൾ",
+  "travellerLabel": "യാത്രികൻ {{n}}",
+  "yrsUnit": "വയസ്സ്",
+  "staySetupPrefix": "താമസ ക്രമീകരണം · {{summary}}",
+  "defaultProvider": "ദാതാവ്"
+}

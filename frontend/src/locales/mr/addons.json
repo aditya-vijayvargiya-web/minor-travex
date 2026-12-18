@@ -1,0 +1,21 @@
+{
+  "eyebrow": "डायनॅमिक अतिरिक्त सेवा आणि स्थानिक सुविधा",
+  "heading": "{{place}} साठी उपयुक्त सेवा",
+  "fallbackPlace": "तुमची ट्रिप",
+  "filters": {
+    "all": "सर्व सेवा",
+    "accommodation": "निवास व्यवस्था",
+    "transportation": "स्थानिक वाहतूक व भाडे",
+    "activities": "उपक्रम आणि साहस",
+    "services": "सेवा आणि भोजन"
+  },
+  "badges": {
+    "verified": "सत्यापित थेट दर",
+    "directoryOnly": "निर्देशिका · अंदाजे दर",
+    "estimate": "अंदाज"
+  },
+  "addToBudget": "बजेटमध्ये जोडा",
+  "added": "जोडले",
+  "checkProvider": "{{provider}} पहा",
+  "emptyCategory": "या श्रेणीत कोणतीही अतिरिक्त सेवा नाही."
+}

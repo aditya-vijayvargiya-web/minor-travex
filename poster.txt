@@ -1,0 +1,762 @@
+================================================================================
+                        TRAVEX — A3 PRESENTATION POSTER
+                       Complete Content, Layout & Diagram Kit
+================================================================================
+Project Title : TraveX — Centralized Platform for Trip Discovery and Sharing
+Course / Term : CS508 Minor Project I · Group 5 · Jul–Dec 2026
+License       : AGPL-3.0-only (Open-Source Stack)
+Target Format : ISO A3 Poster (Portrait Recommended: 297 x 420 mm)
+                Alternative: Landscape (420 x 297 mm) — swap columns as noted
+Contact       : adityavijayvargiya2012@gmail.com (update with team contacts)
+Team / Guide  : [Replace with Member Names, Roll Nos., Faculty Guide & Dept.]
+
+NOTE: Every statistic, architecture layer, algorithm, dataset count, and quality
+metric in this file is verified directly against the TraveX repository. Do not
+invent extra claims during printing or viva.
+
+================================================================================
+1. A3 POSTER DESIGN SPECS & BRAND IDENTITY (MATCHING THE ACTUAL TRAVEX APP)
+================================================================================
+
+DIMENSIONS & PRINT SETTINGS
+- Portrait A3     : 297 mm (W) x 420 mm (H) | 300 DPI = 3508 x 4961 px
+- Landscape A3    : 420 mm (W) x 297 mm (H) | 300 DPI = 4961 x 3508 px
+- Bleed / Margin  : 3 mm bleed on all sides; 15 mm inner safe margin
+- Color Mode      : CMYK for commercial offset/laser print (RGB for digital PDF)
+- Whitespace Goal : 25–30% open ivory breathing room (avoid wall-of-text density)
+- Viewing Distance: Readable from 1.5–2 m (body >= 11 pt, headings >= 22 pt)
+
+OFFICIAL TRAVEX COLOR PALETTE (from frontend/src/index.css)
+- Primary Canvas (Ivory)   : #FFF9F2  (warm background; clean & print-friendly)
+- Section Card (Sand)      : #FFF0E0  (callout boxes, comparison strips)
+- Soft Accent (Peach)      : #FFE2CC  (eyebrow pills, icon tiles, diagram rings)
+- Brand Orange             : #FF6B2B  (primary highlight, arrows, key numbers)
+- Action Orange (AA Text)  : #CC430B  (buttons, primary headers with white text)
+- Brand Ink (AA on Light)  : #A93B10  (eyebrow labels, accented inline text)
+- Deep Ink (Primary Text)  : #241F1B  (title banner, headings, body text)
+- Subtle Text (Secondary)  : #665B53  (captions, metadata, footnotes)
+- Divider Border (Line)    : #F0DEC9  (card outlines, subtle grid separators)
+- Verified / Safe (Green)  : #1E6E46  (bg: #DCF5E7) — verified data, tests, trust
+- Caution / Estimate (Gold): #8C5808  (bg: #FEF0CE) — indicative fares, caveats
+- Quarantine / Alert (Red) : #B03A30  (bg: #FDE5E2) — synthetic quarantine, blocks
+
+TYPOGRAPHY (ACTUAL APP FONT STACK — SUPPORTS ALL 6 INDIAN SCRIPTS)
+- Primary Font  : Manrope (ExtraBold 800 for titles, Bold 700 labels, 500 body)
+- Indic Scripts : Noto Sans Devanagari (hi/mr), Telugu (te), Malayalam (ml),
+                  Gujarati (gu) — ideal for showing a multilingual badge strip!
+- Type Scale (A3 Portrait):
+  * Poster Main Title      : 54–66 pt ExtraBold
+  * Subtitle / Tagline     : 18–22 pt SemiBold
+  * Section Headings (H2)  : 18–22 pt ExtraBold uppercase / tight tracking
+  * Feature Card Title     : 12.5–14 pt ExtraBold
+  * Body / Bullet Copy     : 10–11.5 pt Regular/Medium (1.35x line height)
+  * KPI Big Numbers        : 32–40 pt ExtraBold (tabular figures)
+  * Diagram Labels/Footnotes: 8–9.5 pt Medium (never smaller than 8 pt in print)
+
+================================================================================
+2. HEADER / TITLE BANNER COPY
+================================================================================
+
+Eyebrow Pill : CS508 MINOR PROJECT I  |  GROUP 5  |  JUL–DEC 2026  |  AGPL-3.0
+Main Title   : TraveX
+Subtitle     : Trust-First, Multilingual AI Platform for Indian Trip Discovery,
+               Dynamic Self-Planning, Verified Group Booking & Safety Sharing
+Tagline Strip: "From 'DM for Details' Chaos to Grounded, Voice-Guided,
+                Privacy-Hardened Travel Across India — in 6 Languages."
+Visual Hook  : Top-left custom TraveX Logo/Compass mark; Top-right QR Codes
+               (1. Live App / Demo URL, 2. GitHub Repo / Video Walkthrough).
+Team Line    : [Member 1] · [Member 2] · [Member 3] · [Member 4]
+               Guide: [Prof. Name] · [Department, Institute Name]
+
+================================================================================
+3. PROBLEM STATEMENT & WHY TRAVEX EXISTS (SHORT POSTER COPY)
+================================================================================
+
+Headline: Why Indian Group & DIY Travel Planning Is Broken Today
+
+- Fragmented "DM for Details" Listings:
+  Small Indian group-trip organisers market on Instagram captions with missing
+  prices, pickup points, exclusions, and no live seat counts.
+- AI Hallucinations & Fake Confidence:
+  Generic chatbots invent ticket prices, hotels, timings, and synthetic POIs
+  without distinguishing verified facts from guesswork.
+- Duplicate & Mismatched Media:
+  Stock/cropped copies of the same photo get reused across dozens of unrelated
+  cities and packages, eroding traveller trust.
+- English-Only & Age-Blind Planners:
+  Most tools ignore regional Indian languages and price infants, children,
+  adults, and senior citizens identically without concession or bedding logic.
+- Safety & Privacy Gaps in Group Travel:
+  No structured family safety briefing, and ad-hoc WhatsApp groups expose
+  personal phone numbers, UPI IDs, and emails to strangers.
+
+One-Line Solution Pitch:
+TraveX unifies a verified group-trip marketplace, an age-aware multi-modal
+self-planner, a 6-language voice consultant ("Travion"), real-time privacy-
+hardened group boards, and trusted-contact safety briefings — engineered with
+strict data-provenance separation, zero-hallucination AI checks, and full
+operation even without paid API keys.
+
+================================================================================
+4. KEY METRICS STRIP ("TRAVEX BY THE NUMBERS" — 6 OR 8 BOLD KPI TILES)
+================================================================================
+
+Use bold orange/deep-ink KPI tiles right under the title banner:
+
+[Tile 1] 80,301       | Travelers calibrated via Stravl-Data (851,133 swipes)
+[Tile 2] 2,161        | Unique assigned photos (8,641 crop-insensitive hashes)
+[Tile 3] 6 Languages  | English, Hindi, Marathi, Telugu, Malayalam, Gujarati
+[Tile 4] 1,500+       | Verified GeoNames India places (from 660,068 raw rows)
+[Tile 5] 152 Packages | Curated India trips across 8 operator profiles
+[Tile 6] 61,158 LOC   | 302 source files · 39 models · 26 routes · 57 services
+[Tile 7] 63 Tests     | 39 backend + 8 frontend + 16 Playwright E2E specs
+[Tile 8] 0 Violations | WCAG 2.1 AA · 0 overflow (85 checks) · 0 console errors
+
+Bonus Micro-Badges (footnote row):
+- 232 Official Gov of India MoT Tourism Statistics (ITS 2026 aggregates)
+- 808 Wanderlust Synthetic Records strictly quarantined (never shown as facts)
+- CLS 0.001–0.058 · 0 Long Tasks (mobile & desktop)
+
+================================================================================
+5. ALL 12 UNIQUE FEATURES (DIFFERENTIATORS THAT SET TRAVEX APART)
+================================================================================
+
+Print these as a crisp 3x4 or 2x6 card grid with icons + 1-line punchy text.
+Each entry includes "POSTER COPY" (short, scannable) and "VIVA DEPTH" (exact
+implementation details to defend during judge Q&A).
+
+--------------------------------------------------------------------------------
+F1. ZERO-HALLUCINATION GROUNDED AI ("ASK THIS TRIP" & AI PACKAGE STUDIO)
+--------------------------------------------------------------------------------
+Icon: Shield + Sparkles
+Poster Copy:
+  Answers traveller questions strictly from a listing's own fields with clickable
+  source citations, and converts messy Instagram captions into structured trip
+  drafts — flagging every missing detail and blocking ungrounded numbers.
+Viva Depth:
+  - Ask This Trip (services/discovery/ask.js): LLM receives only public listing
+    JSON across 12 cited sections (overview, itinerary, inclusions, exclusions,
+    accommodation, transport, meals, pickup, cancellation, departures,
+    group_size, organiser). Server verifies cited fields and numeric grounding;
+    unverified facts return the fixed localized NOT_CONFIRMED reply.
+  - AI Package Studio (services/ai/index.js): Strict JSON-schema extraction
+    with whole-token numeric grounding (e.g., "500" cannot match inside "15,000";
+    supports "15k", "1.2 lakh", Indian commas). Lists explicit warnings for
+    assumed years or missing fields. Works via Anthropic (claude-sonnet-5-5),
+    OpenAI-compatible APIs (e.g., Gemini), OR local deterministic NLP fallback.
+
+--------------------------------------------------------------------------------
+F2. EMPIRICAL RECOMMENDATION ENGINE + SYNTHETIC DATA QUARANTINE
+--------------------------------------------------------------------------------
+Icon: Database + Filter Funnels
+Poster Copy:
+  Calibrated on 80,301 real travelers (851,133 swipes), blending verified
+  GeoNames locations and official Gov of India stats while strictly quarantining
+  808 synthetic dataset rows away from factual truth.
+Viva Depth:
+  - Stravl-Data model (80,301 rows: 304,055 yes / 518,820 no / 28,258 maybe)
+    empirically tunes budget, season, scenery, activity, safety, and experience
+    weights (services/discovery/recommender.js).
+  - GeoNames India (CC BY 4.0): 660,068 raw features -> 3,349 filtered India
+    candidates -> top 1,500 verified cities/towns/heritage coords.
+  - Ministry of Tourism ITS 2026 (OGDL India): 232 state/UT DTV & FTV (2024–25)
+    and ASI monument records (2025–26) explicitly labeled statistical_aggregate
+    (never misrepresented as live ratings or live crowd counts).
+  - Wanderlust AI Dataset (MIT, 808 rows): tagged unverified_synthetic and
+    quarantined in separate fields because source POIs lack coordinates.
+  - Deterministic trip search (discovery/engine.js): Never invents trips; if no
+    exact match exists, surfaces near-miss alternatives missing exactly 1 hard
+    constraint with the exact reason spelt out.
+
+--------------------------------------------------------------------------------
+F3. CENTRAL IMAGE REGISTRY & CROP-INSENSITIVE DEDUPLICATION
+--------------------------------------------------------------------------------
+Icon: Image + Fingerprint
+Poster Copy:
+  A single authoritative media registry guarantees zero duplicate, cropped, or
+  resized reuse of the same photograph across 2,161 visual slots platform-wide.
+Viva Depth:
+  - services/providers/mediaRegistry.js tracks 8,641 canonical fingerprints:
+    SHA-1 hashes, Wikimedia File: names, edit/crop-normalized filename stems
+    (stripping "_cropped", "_edit", "(2)", "panorama", "detail", "retouched"),
+    Unsplash photo IDs, Pexels IDs, Google Photo refs, and normalized URL paths.
+  - Unique allocation breakdown: 1,240 trip gallery + 228 attraction + 216
+    destination + 178 trip cover + 160 place + 100 landmark + 24 landscape +
+    15 operator logo = 2,161 zero-overlap assignments.
+
+--------------------------------------------------------------------------------
+F4. "TRAVION" — 6-LANGUAGE VOICE & TEXT TRAVEL CONSULTANT
+--------------------------------------------------------------------------------
+Icon: Mic + Soundwave
+Poster Copy:
+  Hands-free, wake-word-friendly travel assistant fluent in English, Hindi,
+  Marathi, Telugu, Malayalam, and Gujarati — understands native digits, number
+  words, multi-turn follow-ups, and switches voice engines gracefully.
+Viva Depth:
+  - Assistant engine (consultant/assistantEngine.js) handles 17 structured
+    intents (plan_trip, itinerary, compare_modes, explore_places,
+    budget_calculate, accommodation_addons, discover_group_trips, save/compare
+    saved, follow-ups, navigate, payment_blocked, etc.).
+  - Normalizes Indic Unicode digits: Devanagari (U+0966–096F), Telugu
+    (U+0C66–0C6F), Malayalam (U+0D66–0D6F), Gujarati (U+0AE6–0AEF), plus
+    multilingual number words (ek, don, teen, నాలుగు, അഞ്ച്, પાંચ, etc.).
+  - 3-tier Voice Pipeline (services/voice/speechProviders.js):
+    Tier 1: Google Cloud STT & Neural2/WaveNet TTS (en-IN, hi-IN, mr-IN, te-IN,
+            ml-IN, gu-IN).
+    Tier 2: Gemini Audio STT (gemini-3.5-flash-lite) & Neural TTS
+            (gemini-3.8-flash-tts / gemini-2.5-flash-preview-tts) with 4 studio
+            voices (Zephyr, Aoede, Kore, Puck) + PCM16-to-WAV transcoding.
+    Tier 3: Browser Web Speech API zero-key fallback.
+  - Caps: 4 MB audio payload, 1,200 char TTS, 60-item / 1h LRU audio cache.
+  - UI covers all 6 languages x 9 i18n namespaces (54 JSON locale bundles) with
+    conjunct-safe line height (1.65) and Indic Noto Sans font stack.
+
+--------------------------------------------------------------------------------
+F5. DUAL-MODE TRIP HUB & AGE-AWARE DYNAMIC SELF-PLANNER
+--------------------------------------------------------------------------------
+Icon: Sliders + Users
+Poster Copy:
+  Switch seamlessly between curated fixed-departure Group Trips and a DIY
+  day-by-day Roadmap Builder that prices every traveller by exact age — with
+  real Indian transit concessions, room/crib math, and voice roadmap edits.
+Viva Depth:
+  - Supports 1–30 days, 1–20 travellers, up to 4 waypoints, 4 travel styles
+    (budget/balanced/comfort/luxury), 4 stays (hostel/hotel/homestay/resort).
+  - Age Classification Engine (planner/travellerProfile.js): exact ages 0–110
+    mapped to Infant (0–4), Young Child (5–11), Teen (12–17), Adult (18–59),
+    Senior Citizen (60+). Applies Indian fare weights:
+    * Flight : <2 -> 0.15x | 2–11 -> 0.85x | 12+ -> 1.0x
+    * Train  : <5 -> 0.00x | 5–11 -> 0.50x | 60+ -> 0.80x | else 1.0x
+    * Bus    : <5 -> 0.00x | 5–11 -> 0.60x | 60+ -> 0.85x | else 1.0x
+    * Food   : 0–4 -> 0.35x | 5–11 -> 0.65x | 12–17/60+ -> 0.90x | adult 1.0x
+    * Stay   : Rooms ceil(billable/2) + child extra beds (0.25 unit) + cribs.
+    * Safety : Flags minors travelling without an adult/senior.
+  - Conversational Roadmap Modifier (planner/modifyService.js): "reduce cost",
+    "switch to homestay", "add 2 days", "compare alternative route", "under
+    ₹15,000" — parses deterministically + optional structured LLM.
+  - Pre-departure weather & terrain-aware checklist; shareable itinerary tokens;
+    up to 50 saved itineraries & 30 favourite destinations per user.
+
+--------------------------------------------------------------------------------
+F6. MULTI-MODAL ROUTE COMPARISON & AUTO-LOWEST-PRICE ENGINE
+--------------------------------------------------------------------------------
+Icon: Route + Map Pin
+Poster Copy:
+  Compares Flight, Train, Bus, Cab & Self-Drive over live OSRM road geometry on
+  an interactive India-bounded Leaflet map, auto-picking the cheapest valid
+  package with dynamic min/max budget bounds and zero fake price floors.
+Viva Depth:
+  - Interactive Leaflet map (DynamicRouteMap.jsx): OSM + Esri Street toggle,
+    resizable map height (240–760 px), India bounds lock, alternative routes.
+  - Honest provider status (/api/planner/providers): displays live Amadeus
+    fares when configured or transparent distance-based estimates + official
+    booking links (explicitly notes Amadeus Self-Service decommission Jul 2026).
+  - Seasonal factor: +8% peak destination months, -6% off-peak savings, +6%
+    holiday months (May/Jun/Oct–Dec) — dynamically recomputes budget bounds.
+
+--------------------------------------------------------------------------------
+F7. ATOMIC SEAT-HOLD ENGINE, IDEMPOTENT LEDGER & OPTIONAL ESCROW CHECKOUT
+--------------------------------------------------------------------------------
+Icon: Lock + Ticket
+Poster Copy:
+  Zero double-booking and zero leaked inventory via transactional seat-hold
+  expiry, idempotent payment ledgers, and optional RBI-compliant Razorpay
+  Standard Checkout (raw-body HMAC webhook verification).
+Viva Depth:
+  - Configurable hold TTL (default 48h, clamped to departure start time).
+  - expireStaleBookings() runs atomic findOneAndUpdate + releaseSeats() inside
+    MongoDB transactions, preventing double-release under concurrent sweeps.
+  - recordOfflinePayment() supports UPI/bank/cash/card with idempotencyKey and
+    atomic $expr overpay protection ($add[amountPaid, num] <= totalAmount).
+  - Optional Razorpay Standard Checkout (services/payments/razorpay.js):
+    raw-byte HMAC-SHA256 webhook verification; multi-party Route split payouts
+    are intentionally disabled pending KYB/KYC & GSTR-3B (>₹40L) approval.
+
+--------------------------------------------------------------------------------
+F8. PRIVACY-HARDENED REAL-TIME DEPARTURE GROUP BOARDS
+--------------------------------------------------------------------------------
+Icon: MessageSquare + EyeOff
+Poster Copy:
+  Private departure chat & organiser announcements over Socket.IO (Redis-ready)
+  with SSE fallback — automatically blocking & redacting phone numbers, UPI IDs,
+  cards, and emails before they ever reach fellow strangers.
+Viva Depth:
+  - Transport: Socket.IO + optional @socket.io/redis-adapter + Server-Sent
+    Events (SSE) fallback with 25s heartbeat & missed-message catch-up (`since`).
+  - Privacy Guard (services/groupMessages.js): blocks & defense-in-depth redacts
+    Indian mobile numbers, UPI handles (@upi/@okaxis/@ybl/@paytm/etc.), 16-digit
+    cards, and email addresses; enforces 10s duplicate-spam window, 12 msg/min
+    send limit, 30/30s typing limit, and clientMessageId idempotency.
+  - Instant revocation: admin/organiser removal emits group:revoked and forces
+    socket room leave.
+
+--------------------------------------------------------------------------------
+F9. TRUSTED-CONTACT TRIP SAFETY BRIEFINGS (EMAIL + SMS)
+--------------------------------------------------------------------------------
+Icon: HeartHandshake + Bell
+Poster Copy:
+  Save up to 15 trusted family/friend contacts and send a one-click trip safety
+  briefing with pickup point, organiser contact, dates, and day-by-day plan —
+  with live webhook delivery tracking.
+Viva Depth:
+  - routes/shares.js snapshots destination, pickup point, reporting time,
+    organiser email/phone, stay, itinerary, and traveller phone.
+  - Asynchronous dispatch with retry support + NotificationLog audit records.
+  - Cryptographically verified delivery webhooks: Resend/SMTP secret (timing-
+    safe compare) + Twilio X-Twilio-Signature HMAC. Monotonic state transitions
+    (DELIVERED cannot be downgraded by out-of-order events).
+
+--------------------------------------------------------------------------------
+F10. TWO-TIER TRUST VERIFICATION & VERIFIED-ONLY REVIEWS
+--------------------------------------------------------------------------------
+Icon: BadgeCheck + Scale
+Poster Copy:
+  Separates "Approved to List" from "Verified Organiser" (business registration
+  checked), requires reading policy/exclusions before booking, and restricts
+  reviews strictly to confirmed travellers on completed trips.
+Viva Depth:
+  - OperatorVerification records checked by admins before Verified badge shows.
+  - Every trip page includes a Report Listing workflow feeding moderation queue.
+  - AuditLog records admin actions, trip shares, suspensions & contact changes.
+
+--------------------------------------------------------------------------------
+F11. THREE-ROLE PLATFORM: TRAVELLER · OPERATOR · ADMIN
+--------------------------------------------------------------------------------
+Icon: Layers + Users
+Poster Copy:
+  One cohesive platform powering travellers, small travel organisers (AI Studio,
+  manifests, honest event-backed analytics), and platform moderators (KYC,
+  content moderation, reports, error & audit telemetry).
+Viva Depth:
+  - Traveller: Home, Explore India, City Index, Place Pages, Plan Your Trip
+    (dual-mode), Decide (AI+guided stepper), Personal Suggestions, Side-by-Side
+    Compare, Booking, My Trips, Group Board, Account & Security.
+  - Operator: Overview, Onboarding, AI Package Studio, Package Editor,
+    Departures & Manifests, Booking Requests & Payments, Honest Insights
+    (real views/requests/confirmed/occupancy — zero fake projections).
+  - Admin: KPI Dashboard, Operator KYC/Verify, Package/Review/Chat Moderation,
+    User Suspend/Activate, Places CMS, Reports Queue, Notification Failures,
+    Audit Logs, Recent API Errors.
+
+--------------------------------------------------------------------------------
+F12. ZERO-PAID-KEY RESILIENCE & DEFENSE-IN-DEPTH SECURITY
+--------------------------------------------------------------------------------
+Icon: Lock + Server + Activity
+Poster Copy:
+  Runs end-to-end on open APIs with graceful local fallbacks — protected by
+  HMAC CSRF tokens, EXIF-stripping WebP image sanitization, Redis L1+L2 cache,
+  distributed Lua rate limiting, and PII-scrubbed OpenTelemetry/Sentry tracing.
+Viva Depth:
+  - Open APIs (Zero Key Required): OpenStreetMap Nominatim & Photon (geocoding),
+    OSRM (road routing), OSM Overpass + Wikidata SPARQL (POIs), Open-Meteo
+    (weather), Frankfurter ECB (currency), Nager.Date (public holidays).
+  - Auth & CSRF: JWT with tokenVersion global revocation (/logout-all), Google
+    Identity Services, 6-digit OTP (3m TTL, 5 attempts, 60s cooldown), bcryptjs,
+    HMAC-SHA256 double-submit CSRF cookie + strict Origin/Referer/Sec-Fetch-Site.
+  - Upload Safety (services/media/imageProcessor.js): Sharp validates magic bytes
+    vs MIME, caps 25 MP (anti-decompression bomb), auto-orients, resizes <=2048px,
+    strips all EXIF/GPS/XMP/IPTC metadata, outputs sanitized WebP. Storage
+    adapters: disk | MongoDB GridFS | Cloudflare R2 (with migration fallbacks).
+  - Caching & Limits: L1 LRU (1,000 entries) + L2 Redis/Valkey (ioredis) with
+    user:<id>: isolation, in-flight stampede deduplication, atomic Lua rate
+    limiter + MongoDB/memory fallbacks.
+  - Observability: X-Request-Id, OpenTelemetry external HTTP spans, Sentry
+    beforeSend scrubber stripping passwords, tokens, IPs, emails, phones & GPS.
+
+================================================================================
+6. UNIQUE MASTER DIAGRAM BLUEPRINT (THE CENTERPIECE OF YOUR A3 POSTER)
+================================================================================
+
+CONCEPT NAME: "The TraveX Compass-to-Departure Tri-Axis Architecture"
+WHY IT IS UNIQUE:
+Most student posters draw a boring 3-box "React -> Node -> MongoDB" stack.
+Instead, draw a COMPASS-INSPIRED, THREE-WING SYSTEM where data flows LEFT ->
+CENTER (protected intelligence core) -> RIGHT (3 human roles), encircled by a
+dashed SECURITY + REAL-TIME + OBSERVABILITY HALO, with a live feedback arc!
+
+HOW TO DRAW IT VISUALLY IN CANVA / FIGMA / ILLUSTRATOR:
+- Use a dark Ink (#241F1B) rounded ring or compass-rose circle in the CENTER
+  titled "TRAVEX INTELLIGENCE CORE".
+- Use 4 COLOR-CODED LANES on the LEFT entering a "PROVENANCE GATE" funnel:
+  * GREEN lane (#1E6E46)  = Verified Factual (GeoNames, OSM, Wikidata, Weather)
+  * ORANGE lane (#CC430B) = Empirical Preference (Stravl 80,301 travelers)
+  * GOLD lane (#8C5808)   = Statistical Aggregate (MoT ITS 2026 — 232 records)
+  * RED blocked branch (#B03A30) = Quarantined Synthetic (Wanderlust 808 rows)
+    — visually draw a wall/barrier showing it NEVER mixes into factual answers!
+- Put an orbit halo around the center labeled "TRAVION · 6-Language Voice
+  Engine (EN | HI | MR | TE | ML | GU)" with 6 small pill badges around the rim.
+- Inside the center circle draw 4 interlocking quadrants (like a compass):
+  N: Grounded AI & Studio | E: Age-Aware Planner & Router
+  S: Atomic Booking & Pay | W: Stravl Recommender & Registry
+- Draw 3 distinct pill tracks on the RIGHT:
+  Top (Orange)  : Traveller Journey (7 micro-nodes)
+  Mid (Charcoal): Operator Studio (5 micro-nodes)
+  Bot (Green)   : Admin Trust & Audit (4 micro-nodes)
+- Run a curved BOTTOM ARC back from the right wing to the left labeled:
+  "Real-Time Bus (Socket.IO + Redis + SSE) · Audit & Honesty Metrics Loop"
+- Enclose the whole center + backend inside a subtle shield border labeled:
+  "Security & Resilience Shield: HMAC CSRF · Sharp EXIF-Strip · PII-Scrubbed
+   OTel/Sentry · L1+L2 Redis Cache · Zero-Key Graceful Fallbacks"
+
+EXACT ASCII MASTER DIAGRAM (COPY AS STRUCTURAL REFERENCE):
+
+  +========================================================================+
+  |   TRAVEX COMPASS-TO-DEPARTURE TRI-AXIS ARCHITECTURE (UNIQUE DIAGRAM)   |
+  +========================================================================+
+
+   [1. DATA PROVENANCE & TRUST FUNNEL]      [2. TRAVEX CORE + VOICE HALO]
+   -----------------------------------      -----------------------------
+   (GREEN) VERIFIED FACTUAL                 .---- [TRAVION VOICE HALO] ----.
+    * GeoNames IN (1,500 / 660k raw) ----\  |  EN · हिं · मर · తె · മല · ગુ |
+    * OSM Overpass / Nominatim / OSRM     \ |  3-Tier: GCP -> Gemini -> Web|
+    * Wikidata SPARQL / Open-Meteo         \|  Indic Digits + 17 Intents   |
+    * Frankfurter ECB + Nager.Date          '--------------+---------------'
+                                                           |
+   (ORANGE) EMPIRICAL PREFERENCE            +--------------+---------------+
+    * Stravl-Data (80,301 travelers, ------>|  N: GROUNDED AI ENGINE       |
+      851,133 swipes -> affinity weights)   |   - Ask This Trip (citations)|
+                                            |   - IG Caption -> JSON Studio|
+   (GOLD) OFFICIAL AGGREGATE                |   - Whole-num check + NLP fb |
+    * MoT India Stats 2026 (232 rows) ----->|------------------------------|
+      [NEVER shown as live ratings]         |  W: RECOMMENDER & MEDIA      |
+                                            |   - Stravl weighted ranker   |
+   (RED) SYNTHETIC QUARANTINE  || WALL      |   - Exact-1-miss alternatives|
+    * Wanderlust MIT (808 rows)|| BLOCKED   |   - Image Registry: 2,161    |
+      [unverified_synthetic]   || from facts|     unique / 8,641 hashes    |
+                                            |------------------------------|
+   (PEACH) MEDIA + OPTIONAL PARTNERS        |  E: AGE-AWARE PLANNER/ROUTER |
+    * 152 Curated Trips (8 operators) ----->|   - Ages 0-110 concessions   |
+    * 1,401 Location Photos · 231 Coords    |   - 5 modes + OSRM/Leaflet   |
+    * Optional: Anthropic/Gemini, Amadeus,  |   - Auto-lowest valid price  |
+      Razorpay, Twilio, SMTP, Google Auth   |   - Voice roadmap modifier   |
+                                            |------------------------------|
+                                            |  S: ATOMIC BOOKING & PRIVACY |
+                                            |   - 48h TTL tx seat-hold     |
+                                            |   - Idempotent ledger + Rzp* |
+                                            |   - Phone/UPI/Card redactor  |
+                                            +--------------+---------------+
+                                                           |
+          +------------------------------------------------+
+          |       [3. THREE-ROLE OUTCOMES]
+          v
+   +-----------------------------------------------------------------------+
+   | TRAVELLER : Discover -> Compare -> Plan (DIY/Group) -> Book -> Group  |
+   |             Board -> Safety Briefing (Email/SMS) -> Verified Review   |
+   +-----------------------------------------------------------------------+
+   | OPERATOR  : IG Post -> AI Studio -> Review & Publish -> Departures &  |
+   |             Manifests -> Confirm/Ledger -> Honest Event Insights      |
+   +-----------------------------------------------------------------------+
+   | ADMIN     : Operator KYC/Verify -> Moderate Listings/Chat/Reviews ->  |
+   |             Resolve Reports -> AuditLog + API Error Telemetry         |
+   +-----------------------------------------------------------------------+
+          |                                                ^
+          |  <=== REAL-TIME & STORAGE INFRASTRUCTURE ===>  |
+          v                                                |
+   [Socket.IO + Redis Adapter + SSE Fallback]  [MongoDB (39 models + tx)]
+   [L1 LRU + L2 Redis/Valkey Cache + Lua RL]   [Uploads: Disk|GridFS|R2]
+   [Security: HMAC CSRF · JWT tv · Sharp WebP] [OTel + PII-Scrubbed Sentry]
+
+   *Multi-party Razorpay Route split payouts intentionally disabled until KYB/GST.
+
+--------------------------------------------------------------------------------
+MERMAID VERSION (PASTE INTO mermaid.live -> EXPORT HIGH-RES SVG FOR POSTER!)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart LR
+  subgraph L1["1. DATA PROVENANCE GATE"]
+    direction TB
+    VF["Verified Factual\nGeoNames 1,500 · OSM · OSRM\nWikidata · Open-Meteo"]
+    EP["Empirical Preference\nStravl-Data: 80,301 Travelers\n851,133 Swipes"]
+    SA["Statistical Aggregate\nMoT India Stats 2026\n232 Official Records"]
+    QS["Quarantined Synthetic\nWanderlust MIT: 808 Rows\n(BLOCKED from Facts)"]
+    OPT["Optional Paid Keys\nLLM · Amadeus · Razorpay\nTwilio · Google Cloud Voice"]
+  end
+
+  subgraph CORE["2. TRAVEX INTELLIGENCE CORE"]
+    direction TB
+    TV["TRAVION Voice Halo\n6 Languages (EN/HI/MR/TE/ML/GU)\nGCP -> Gemini -> Web Speech"]
+    AI["N: Grounded AI\nCited Q&A + IG Studio\n+ Deterministic Fallback"]
+    RC["W: Recommender + Media\nStravl Ranker + 2,161 Unique\nPhotos (8,641 Hashes)"]
+    PL["E: Age-Aware Planner\n0-110 Concessions · 5 Modes\nOSRM/Leaflet + Auto-Low Price"]
+    BK["S: Atomic Engine & Guard\n48h Seat-Hold · Idempotent\nLedger · Phone/UPI Redactor"]
+    TV --> AI & PL & RC
+  end
+
+  subgraph ROLES["3. THREE-ROLE OUTCOMES"]
+    direction TB
+    TR["Traveller\nDiscover -> Plan -> Book\nSafety Brief -> Verified Review"]
+    OP["Operator\nIG Caption -> AI Studio\nManifest -> Honest Insights"]
+    AD["Admin\nKYC Verify -> Moderate\nReports -> Audit Logs"]
+  end
+
+  subgraph INFRA["4. SECURITY · REALTIME · STORAGE SHIELD"]
+    direction LR
+    RT["Socket.IO + Redis + SSE"]
+    DB["MongoDB (39 Models + Tx)\nUploads: Disk | GridFS | R2"]
+    SC["HMAC CSRF · Sharp EXIF-Strip\nL1+L2 Cache · Lua Rate Limit"]
+    OB["OpenTelemetry + PII-Scrubbed Sentry"]
+  end
+
+  VF --> PL & RC
+  EP --> RC
+  SA --> RC
+  QS -. "STRICT QUARANTINE" .-x AI
+  OPT -. "Optional Upgrade" .-> AI & PL & BK
+
+  AI & RC & PL & BK --> TR & OP & AD
+  TR & OP & AD <--> RT
+  CORE <--> DB
+  CORE --- SC
+  SC --- OB
+```
+
+--------------------------------------------------------------------------------
+BONUS MINI-DIAGRAM A: ZERO-HALLUCINATION VERIFICATION FLOW (PUT IN SIDEBAR)
+--------------------------------------------------------------------------------
+  User Question / IG Caption
+        |
+        v
+  [Public Listing JSON / Raw Text ONLY] --(No private bookings/travellers)-->
+        |
+        v
+  [LLM Configured?] --NO--> [Deterministic Keyword / NLP Matcher]
+        | YES
+        v
+  [Structured JSON Schema + Mandatory Field Citations]
+        |
+        v
+  [Server Grounding Check]
+   - Valid cited field?
+   - Every number appears as a WHOLE token in source? (500 != "15,000")
+        | FAIL                            | PASS
+        v                                 v
+  [Fixed Localized Reply:         [Verified Answer + Clickable
+   "Not confirmed by organiser"]   Source Anchor / Gap Warnings]
+
+--------------------------------------------------------------------------------
+BONUS MINI-DIAGRAM B: ATOMIC BOOKING & SEAT-HOLD STATE MACHINE
+--------------------------------------------------------------------------------
+  [Available Departure]
+        |  (traveller submits details & acknowledges policy)
+        v
+  [REQUESTED — Seats Held Atomically]  (expiresAt = min(now+48h, startDate))
+     |                |                    |
+     | (hold expires) | (declined/cancel)  | (organiser confirms)
+     v                v                    v
+  [EXPIRED]       [CANCELLED]         [CONFIRMED]
+     |                |                    |---> Payment Ledger (idempotencyKey;
+     +---(TX Release)-+                    |     offline or Razorpay HMAC)
+            Seats                          |---> Private Group Board Unlocked
+                                           |---> After trip completes:
+                                                 Verified-Only Review Unlocked
+
+--------------------------------------------------------------------------------
+BONUS MINI-DIAGRAM C: TRAVION 3-TIER VOICE & MULTILINGUAL FALLBACK
+--------------------------------------------------------------------------------
+  Mic / Text Input (EN, HI, MR, TE, ML, GU + Indic Digits & Words)
+        |
+        +--> Tier 1: Google Cloud STT / Neural2-WaveNet TTS  (if key set)
+        +--> Tier 2: Gemini Audio STT + Neural TTS (4 voices: Zephyr/Aoede/
+        |            Kore/Puck, PCM16->WAV, 60-item LRU)     (if Gemini key)
+        +--> Tier 3: Browser Web Speech API                  (zero-key default)
+        |
+        v
+  17-Intent NLU + Session Memory -> Structured Cards + Clickable Deep Links
+
+================================================================================
+7. RECOMMENDED A3 PORTRAIT POSTER LAYOUT MAP (297 x 420 mm)
+================================================================================
+
+Use a clean 3-band, 2/3-column Swiss Grid on Ivory (#FFF9F2) canvas:
+
++---------------------------------------------------------------------------+
+| [BAND 1 · 0–13% HEIGHT]  HEADER BANNER (Deep Ink #241F1B + Orange Glow)   |
+|  [TraveX Logo]   TRAVEX: Trust-First Multilingual Trip Platform   [QR 1]  |
+|                  CS508 Minor Project I · Group 5 · Jul–Dec 2026   [QR 2]  |
+|                  [Team Members | Guide | Dept & Institute]                |
++---------------------------------------------------------------------------+
+| [BAND 2 · 13–20% HEIGHT]  KPI METRICS STRIP (8 Sand/Peach Pill Tiles)     |
+|  80,301 | 2,161 | 6 Langs | 1,500+ | 152 Pkgs | 61k LOC | 63 Tests | 0 A11y|
++-------------------------+-------------------------------------------------+
+| [BAND 3 · 20–36%]       | [BAND 4 · 20–36%]                               |
+| PROBLEM STATEMENT       | EXECUTIVE SOLUTION & 3 CORE PILLARS             |
+| (5 crisp icon bullets)  | 1. Trust-First Discovery  2. Dynamic Planner    |
+|                         | 3. Verified Group Ops & Safety                  |
++-------------------------+-------------------------------------------------+
+| [BAND 5 · 36–62% HEIGHT]  HERO FULL-WIDTH SIGNATURE DIAGRAM               |
+|    "COMPASS-TO-DEPARTURE TRI-AXIS ARCHITECTURE" (Custom SVG/Vector Art)   |
+|    (Provenance Funnel -> Travion + 4-Quadrant Core -> 3 Role Tracks       |
+|     + Security/Realtime/Storage Shield + Feedback Arc)                    |
++---------------------------------------------------------------------------+
+| [BAND 6 · 62–83% HEIGHT]  12 UNIQUE FEATURES (3 Columns x 4 Rows Cards)   |
+|  [F1 Grounded AI]    [F2 Stravl+Quarantine]  [F3 Image Registry 8,641]    |
+|  [F4 Travion 6-Lang] [F5 Age-Aware Planner]  [F6 Multi-Modal + OSRM]      |
+|  [F7 Atomic Booking] [F8 Privacy Group Chat] [F9 Safety Briefings]        |
+|  [F10 2-Tier Trust]  [F11 3-Role Platform]   [F12 Zero-Key + Security]    |
++-------------------------+-------------------------+-----------------------+
+| [BAND 7 · 83–94%]       | [MINI-DIAGRAM A]        | [MINI-DIAGRAM B]      |
+| TECH STACK & DEPLOYMENT | Zero-Hallucination Check| Atomic Seat-Hold Flow |
+| + 6 Languages Visual    |                         |                       |
+|   Script Strip          | QUALITY & ACCESSIBILITY | HONEST LIMITATIONS &  |
+|   EN|हिन्दी|मराठी|తెలుగు|  | 0 Overflow / 0 Errors / | FUTURE SCOPE          |
+|   മലയാളം|ગુજરાતી        | CLS 0.001–0.058 / WCAG  |                       |
++-------------------------+-------------------------+-----------------------+
+| [BAND 8 · 94–100% HEIGHT]  FOOTER BAR (Deep Ink #241F1B)                  |
+|  References/Credits (GeoNames CC BY 4.0 · OSM ODbL · Wikidata CC0 · MoT   |
+|  ITS 2026 · Stravl-Data · Open-Meteo CC BY 4.0)  |  AGPL-3.0  |  Contact  |
++---------------------------------------------------------------------------+
+
+Tip for Landscape A3 (420 x 297 mm):
+Keep Header full width (14%), KPI strip (8%), then split Left 32% (Problem +
+12 compact features or top 6), Center 42% (Hero Compass Diagram + Mini-Diagrams
+stacked below), Right 26% (Tech Stack + Quality Metrics + Limitations + QR).
+
+================================================================================
+8. TECH STACK, MODELS & DEPLOYMENT SUMMARY (FOR POSTER SIDEBAR TABLE)
+================================================================================
+
+Layer          | Technologies (Exact Repo Versions)
+---------------+-------------------------------------------------------------
+Frontend       | React 19.3 · Vite 8.3 · Tailwind CSS 4.2 · React Router 7.14
+               | Leaflet 1.9.4 · GSAP 3.15 · i18next 27.2 · lucide-react
+Backend API    | Node.js >=20.19 · Express 4.22 · 26 route files · 57 services
+Database       | MongoDB + Mongoose 9.13 (39 models, TX support, embedded dev)
+Real-Time      | Socket.IO 4.8 + @socket.io/redis-adapter + SSE fallback
+Caching / RL   | L1 LRU (1,000 cap) + L2 Redis/Valkey (ioredis 6.1) + Lua RL
+AI / Voice     | Anthropic / OpenAI-compatible (Gemini) + local NLP fallback
+               | Google Cloud STT/TTS · Gemini Audio/TTS · Web Speech API
+Open Geo/Data  | OSRM · Nominatim/Photon · OSM Overpass · Wikidata SPARQL
+               | Open-Meteo · Frankfurter ECB · Nager.Date Public Holidays
+Media/Storage  | Sharp 0.35 (EXIF-strip WebP, 25MP cap) · Disk | GridFS | R2
+Payments/Msg   | Razorpay 2.9 (optional escrow) · Nodemailer 10.6 · Twilio SMS
+Security       | Helmet 8.3 CSP · HMAC Double-Submit CSRF · JWT + tv · bcrypt
+               | Google Identity Services · 6-digit OTP (3m TTL, 5 tries)
+Observability  | OpenTelemetry API 1.10 · Sentry Node 11.27 (PII-scrubbed)
+Testing        | node --test (39 BE + 8 FE) · Playwright 1.65 (16 E2E specs)
+               | @axe-core/playwright 4.10 (WCAG 2.1 AA)
+Deployment     | Blueprint A: Single-origin Render (render.yaml, Node 22)
+               | Blueprint B: Vercel Serverless (api/index.js) + Render API
+
+Note on Repository Scale:
+- 302 JS/JSX/CSS source files · 61,158 lines of code (excl. locale/data JSON)
+- 36 frontend pages/views · 36 reusable components · 54 i18n JSON bundles
+- 39 Mongoose models · 26 backend route modules · 57 backend service modules
+
+================================================================================
+9. VERIFIED QUALITY, ACCESSIBILITY & PERFORMANCE PROOF (e2e/quality-metrics.json)
+================================================================================
+
+Use a clean Green checkmark strip on the poster (every value is measured):
+- Responsive Overflow : 0 px across 17 routes x 5 viewports
+                        (360, 390, 768, 1024, 1440 px = 85 checks passed)
+- Runtime Stability   : 0 browser console errors
+- Main-Thread Health  : 0 long tasks (mobile & desktop)
+- Cumulative Layout   : Mobile CLS: / 0.018 · /trips 0.036 · /india 0.021
+  Shift (CLS < 0.1)     Desktop CLS: / 0.001 · /trips 0.019 · /india 0.058
+- Accessibility       : WCAG 2.0/2.1 Level A & AA (1440px & 390px)
+                        0 critical/serious · 0 moderate/minor · 0 allowlisted
+- Reduced Motion      : 0 moved layers · 0 hidden reveals when preference set
+- Automated Tests     : 63 total suites (39 backend + 8 frontend + 16 E2E)
+
+================================================================================
+10. HONEST LIMITATIONS & FUTURE SCOPE (SHOWS ACADEMIC RIGOR)
+================================================================================
+
+Current Boundaries (Be Transparent on the Poster & in Viva):
+- Live Flight/Hotel Fares: Amadeus public Self-Service decommissioned Jul 2026;
+  currently transparent distance estimates + official booking links unless
+  Amadeus Enterprise or Aviationstack keys are supplied.
+- Multi-Party Split Payouts: Razorpay Route disabled pending full KYB/KYC and
+  GSTR-3B (>₹40L) approval; Standard Checkout/offline ledger active instead.
+- SMS & Weather Free Tiers: SMS disabled unless Twilio credentials configured;
+  Open-Meteo free tier is non-commercial (commercial key needed at scale).
+- Synthetic Data Boundary: Wanderlust dataset (808 rows) stays quarantined
+  until coordinate/factual verification completes.
+
+Future Scope (Minor Project II / Production Roadmap):
+1. Amadeus Enterprise / NDC live fares & hotel room inventory integration.
+2. Full KYB/GST onboarding to enable RBI-compliant split marketplace payouts.
+3. Expand Travion & UI localization beyond 6 Indian languages (e.g., Tamil,
+   Bengali, Kannada, Punjabi) + offline PWA itinerary caching for low-signal zones.
+4. Community-verified GPS waypoints & operator-uploaded live departure tracking.
+5. Multimodal visual trip-poster/reel parser (OCR + vision) for AI Package Studio.
+
+================================================================================
+11. VISUAL ASSETS TO PULL FROM YOUR OWN APP FOR THE POSTER
+================================================================================
+
+Screenshot 3–4 real UI screens (at 2x Retina / 1440px) and frame in clean device
+mockups inside Band 6 or beside the Hero Diagram:
+1. Home / Explore India Page — showcases warm ivory theme + unique photos.
+2. Plan Your Trip (Dynamic Route Map + Multi-Modal Compare + Age Pricing).
+3. Travion Voice Assistant Widget open in Hindi or Marathi (huge crowd-pleaser!).
+4. Operator AI Package Studio turning a raw Instagram caption into a draft.
+5. (Optional) Trusted-Contact Safety Briefing modal or Admin Verification panel.
+
+================================================================================
+12. 90-SECOND JUDGE PITCH & VIVA Q&A CHEAT SHEET (BONUS)
+================================================================================
+
+90-SECOND ELEVATOR PITCH:
+"Indian group travel today lives inside chaotic Instagram captions and 'DM for
+details' messages, while generic AI planners hallucinate prices, reuse wrong
+photos, ignore regional languages, and expose phone numbers in chat. We built
+TraveX — a trust-first, multilingual platform covering discovery, DIY planning,
+group booking, and safety sharing. Every factual answer is strictly grounded:
+Ask This Trip verifies citations and whole-number matches, and we quarantine
+808 synthetic dataset rows away from 80,301-traveler Stravl preferences, 1,500
+GeoNames cities, and 232 official Ministry of Tourism stats. A central registry
+deduplicates 2,161 photos across 8,641 crop-insensitive hashes. Our voice
+assistant Travion speaks 6 Indian languages with 3-tier fallback. Our planner
+prices every traveller by exact age 0–110 with Indian rail/air concessions.
+Bookings use atomic 48-hour seat-holds; group chats auto-redact phone numbers
+and UPI IDs; and trusted-contact safety briefings notify families via Email/SMS.
+All verified with 63 test suites, 0 WCAG 2.1 AA violations, and 0 layout overflow
+across 85 viewport checks — running end-to-end even with zero paid API keys."
+
+LIKELY VIVA QUESTIONS (AND CRISP VERIFIED ANSWERS):
+Q1: How do you stop AI from hallucinating prices or dates?
+    -> Ask This Trip passes only listing JSON and requires field citations;
+       server checks cited fields and whole-token numbers (500 != 15,000) and
+       returns fixed NOT_CONFIRMED on failure. AI Package Studio lists explicit
+       warnings and falls back to deterministic rules when no LLM key exists.
+Q2: Why quarantine Wanderlust instead of merging all datasets?
+    -> Its 808 POIs lack source coordinates and are synthetic. Keeping verified
+       factual (GeoNames/OSM/Wikidata), empirical preference (Stravl), official
+       aggregate (MoT ITS 2026), and synthetic data strictly separated prevents
+       fake facts from polluting maps or recommendations.
+Q3: How do you prevent duplicate/cropped photos across listings?
+    -> CentralImageRegistry tracks 8,641 canonical keys: SHA-1 hash, Wikimedia
+       File: name, normalized crop/edit-stripped stem, Unsplash/Pexels/Google
+       Photo IDs, and URL path — blocking reuse across all 2,161 slots.
+Q4: What prevents double-booking or leaked seats on expired requests?
+    -> expireStaleBookings() transitions status='requested' -> 'expired' via
+       atomic findOneAndUpdate and releases seats inside MongoDB transactions;
+       offline payments enforce idempotencyKey + atomic $expr overpay guard.
+Q5: Does it actually work without paying for Google/OpenAI/Amadeus keys?
+    -> Yes. OpenStreetMap/Nominatim/OSRM/Overpass/Wikidata/Open-Meteo/Frankfurter
+       power geo/routing/weather/FX, Browser Web Speech powers voice, local NLP
+       handles extraction/Q&A, and embedded MongoDB runs dev with zero setup.
+Q6: How did you validate code quality & accessibility?
+    -> 39 backend + 8 frontend + 16 Playwright E2E specs; axe-core WCAG 2.1 AA
+       audit recorded 0 violations at 1440px & 390px, 0 overflow across 17
+       routes x 5 viewports, 0 console errors, 0 long tasks, CLS 0.001–0.058.
+
+================================================================================
+13. PRE-PRINT CHECKLIST (ISO A3)
+================================================================================
+
+[ ] Canvas set to 297 x 420 mm (Portrait) or 420 x 297 mm (Landscape), 300 DPI.
+[ ] 3 mm bleed + 15 mm safe inner margins; no text near edges.
+[ ] All placeholder tags ([Member Names], [Guide], [QR URLs]) replaced.
+[ ] SVG/vector export used for the Compass-to-Departure Diagram (no blurry PNG).
+[ ] All screenshots embedded at >= 250–300 DPI.
+[ ] Indic fonts (Noto Sans Devanagari/Telugu/Malayalam/Gujarati) embedded in PDF.
+[ ] QR codes tested with a real phone camera at arm's length (>= 28 x 28 mm).
+[ ] Proof-read all numbers against Section 4 & Section 9 above.
+[ ] Exported PDF/X-1a or high-quality Print PDF (CMYK if print shop requires).
+[ ] Optional: Print one A4 draft test sheet first to check font legibility!
+
+================================================================================
+END OF TRAVEX A3 POSTER KIT — Good luck with your Minor Project I presentation!
+================================================================================

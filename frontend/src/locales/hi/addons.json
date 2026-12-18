@@ -1,0 +1,21 @@
+{
+  "eyebrow": "गतिशील ऐड-ऑन और स्थानीय सेवाएँ",
+  "heading": "{{place}} के लिए उपयोगी सेवाएँ",
+  "fallbackPlace": "आपकी यात्रा",
+  "filters": {
+    "all": "सभी ऐड-ऑन",
+    "accommodation": "ठहराव",
+    "transportation": "स्थानीय परिवहन और किराया",
+    "activities": "गतिविधियाँ",
+    "services": "सेवाएँ और भोजन"
+  },
+  "badges": {
+    "verified": "सत्यापित लाइव दर",
+    "directoryOnly": "निर्देशिका · अनुमानित दर",
+    "estimate": "अनुमान"
+  },
+  "addToBudget": "बजट में जोड़ें",
+  "added": "जोड़ा गया",
+  "checkProvider": "{{provider}} देखें",
+  "emptyCategory": "इस श्रेणी में कोई ऐड-ऑन उपलब्ध नहीं है।"
+}

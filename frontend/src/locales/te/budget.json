@@ -1,0 +1,36 @@
+{
+  "eyebrow": "డైనమిక్ బడ్జెట్ కాలిక్యులేటర్",
+  "title": "అంచనా ట్రిప్ వ్యయం",
+  "totalGroup": "మొత్తం అంచనా గ్రూప్ బడ్జెట్",
+  "perPerson": "ఒకరికి అయ్యే ఖర్చు",
+  "perDayGroup": "రోజువారీ గ్రూప్ సగటు",
+  "dailyPerPerson": "ఒకరికి / రోజుకు",
+  "styleLabel": "ప్రయాణ స్థాయి",
+  "budgetCapLabel": "బడ్జెట్ పరిమితి (₹)",
+  "withinBudget": "బడ్జెట్‌లోపే ఉంది — ₹{{remaining}} మిగిలింది",
+  "overBudget": "బడ్జెట్ పరిమితి కంటే ₹{{over}} ఎక్కువ",
+  "noCapSet": "బఫర్‌ను పర్యవేక్షించడానికి ఐచ్ఛిక మొత్తం బడ్జెట్ పరిమితిని సెట్ చేయండి.",
+  "breakdownTitle": "ఖర్చుల వివరణ",
+  "categories": {
+    "transport": "రవాణా ఖర్చులు",
+    "accommodation": "వసతి ఖర్చులు",
+    "food": "ఆహార ఖర్చులు",
+    "activities": "కార్యకలాపాలు & సందర్శన",
+    "localTransport": "స్థానిక రవాణా",
+    "addons": "ఎంచుకున్న యాడ్-ఆన్లు",
+    "miscAndTaxes": "పన్నులు & అదనపు బఫర్"
+  },
+  "tierComparison": "శైలి వారీగా ఖర్చు పోలిక",
+  "whatIncluded": "చేర్చబడినవి",
+  "tiers": {
+    "budget": "బడ్జెట్",
+    "standard": "ప్రామాణికం",
+    "premium": "ప్రీమియం"
+  },
+  "perMemberPricing": "సభ్యుల వారీగా వ్యక్తిగత ధర",
+  "perPersonUnit": "/వ్యక్తి",
+  "travellerLabel": "ప్రయాణికుడు {{n}}",
+  "yrsUnit": "సం.లు",
+  "staySetupPrefix": "బస అమరిక · {{summary}}",
+  "defaultProvider": "ప్రొవైడర్"
+}

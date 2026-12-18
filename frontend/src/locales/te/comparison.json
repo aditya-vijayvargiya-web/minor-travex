@@ -1,0 +1,70 @@
+{
+  "eyebrow": "రూట్ పోలిక ఇంజిన్",
+  "routeCorridorKm": "({{km}} కి.మీ. రోడ్డు మార్గం)",
+  "enRouteCities": "మార్గంలోని నగరాలు:",
+  "driveTime": "డ్రైవ్ సమయం ~{{time}}",
+  "travellers_one": "{{count}} ప్రయాణికుడు",
+  "travellers_other": "{{count}} ప్రయాణికులు",
+  "picks": {
+    "cheapest": "అత్యంత చౌకైన ఎంపిక",
+    "fastest": "అత్యంత వేగవంతమైన ఎంపిక",
+    "bestBalanced": "ఉత్తమ సమతుల్య విలువ",
+    "inBudget": "బడ్జెట్‌లో ఉంది",
+    "useMode": "ఎంపిక చేసుకోండి",
+    "perPerson": "/వ్యక్తికి"
+  },
+  "controls": {
+    "filterSort": "ఫిల్టర్ & క్రమం:",
+    "sort": "క్రమం",
+    "sortOptions": {
+      "best": "ఉత్తమ సమతుల్యం",
+      "cheapest": "తక్కువ ధర",
+      "fastest": "వేగవంతమైన ప్రయాణం",
+      "shortest": "తక్కువ దూరం",
+      "transfers": "కనీస స్టాప్‌లు",
+      "convenience": "అత్యంత సౌకర్యవంతమైనది"
+    },
+    "maxFare": "గరిష్ట ఛార్జీ/వ్యక్తి (₹)",
+    "maxHours": "గరిష్ట గంటలు",
+    "directOnly": "నేరుగా / 0 స్టాప్‌లు మాత్రమే",
+    "anyPlaceholder": "ఏదైనా"
+  },
+  "modes": {
+    "flight": "విమానం",
+    "train": "రైలు",
+    "bus": "బస్సు",
+    "cab": "అవుట్‌స్టేషన్ క్యాబ్",
+    "self_drive": "సెల్ఫ్-డ్రైవ్ కారు",
+    "local": "లోకల్ క్యాబ్ / మెట్రో / ఆటో"
+  },
+  "labels": {
+    "estimatedCost": "అంచనా వ్యయం",
+    "fareRange": "ధర శ్రేణి",
+    "groupTotal": "సమూహ మొత్తం",
+    "duration": "వ్యవధి",
+    "distance": "దూరం",
+    "departure": "బయలుదేరు",
+    "arrival": "చేరుకునేది",
+    "stops": "స్టాప్‌లు",
+    "direct": "నేరుగా",
+    "transfersCount": "{{count}} స్టాప్‌లు",
+    "comfort": "సౌకర్యం & తరగతి",
+    "availability": "లభ్యత",
+    "tradeOff": "పోలిక గమనిక",
+    "booking": "బుకింగ్ లింక్‌లు",
+    "unavailable": "అందుబాటులో లేదు"
+  },
+  "routePriceCard": {
+    "eyebrow": "రూట్ ధరల పోలిక",
+    "distanceApprox": "(~{{km}} కి.మీ.)",
+    "fromLabel": "నుండి",
+    "fromPlaceholder": "ప్రారంభ నగరం (ఉదా. ఇండోర్)",
+    "planRoute": "రూట్ ప్లాన్",
+    "typicalFare": "ధరల పోలిక (సాధారణ ఛార్జీ)",
+    "cheapest": "తక్కువ ధర",
+    "fastest": "వేగవంతమైనది"
+  },
+  "lowestPriceAvailable": "అతి తక్కువ ధర అందుబాటులో ఉంది",
+  "liveApi": "లైవ్ API",
+  "matrixAria": "రవాణా పోలిక పట్టిక"
+}

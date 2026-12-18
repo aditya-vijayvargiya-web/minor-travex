@@ -1,0 +1,2509 @@
+{
+  "summary": {
+    "rowsAnalyzed": 80301,
+    "totalYesSwipes": 304055,
+    "totalNoSwipes": 518820,
+    "totalMaybeSwipes": 28258,
+    "totalSwipes": 851133,
+    "indianDestinationsCount": 13
+  },
+  "indianDestinations": [
+    {
+      "name": "Agra, India",
+      "cityName": "Agra",
+      "yesSwipes": 139,
+      "noSwipes": 275,
+      "maybeSwipes": 13,
+      "likeRatePct": 32.6,
+      "meta": {
+        "types": [
+          "heritage",
+          "culture"
+        ],
+        "seasons": [
+          "winter",
+          "autumn",
+          "spring"
+        ],
+        "budget": "budget"
+      }
+    },
+    {
+      "name": "Ajanta, India",
+      "cityName": "Ajanta",
+      "yesSwipes": 230,
+      "noSwipes": 452,
+      "maybeSwipes": 20,
+      "likeRatePct": 32.8,
+      "meta": {
+        "types": [
+          "heritage",
+          "culture",
+          "rural"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "budget"
+      }
+    },
+    {
+      "name": "Amritsar, India",
+      "cityName": "Amritsar",
+      "yesSwipes": 99,
+      "noSwipes": 250,
+      "maybeSwipes": 20,
+      "likeRatePct": 26.8,
+      "meta": {
+        "types": [
+          "spiritual",
+          "heritage",
+          "culture",
+          "food"
+        ],
+        "seasons": [
+          "winter",
+          "spring",
+          "autumn"
+        ],
+        "budget": "budget"
+      }
+    },
+    {
+      "name": "Bengaluru, India",
+      "cityName": "Bengaluru",
+      "yesSwipes": 321,
+      "noSwipes": 928,
+      "maybeSwipes": 43,
+      "likeRatePct": 24.8,
+      "meta": {
+        "types": [
+          "urban",
+          "food",
+          "nature",
+          "nightlife"
+        ],
+        "seasons": [
+          "winter",
+          "spring",
+          "summer",
+          "autumn"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Chennai, India",
+      "cityName": "Chennai",
+      "yesSwipes": 131,
+      "noSwipes": 266,
+      "maybeSwipes": 13,
+      "likeRatePct": 32,
+      "meta": {
+        "types": [
+          "coastal",
+          "heritage",
+          "culture",
+          "spiritual"
+        ],
+        "seasons": [
+          "winter"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Hyderabad, India",
+      "cityName": "Hyderabad",
+      "yesSwipes": 99,
+      "noSwipes": 260,
+      "maybeSwipes": 7,
+      "likeRatePct": 27,
+      "meta": {
+        "types": [
+          "heritage",
+          "urban",
+          "food",
+          "lakes"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Jaipur, India",
+      "cityName": "Jaipur",
+      "yesSwipes": 277,
+      "noSwipes": 569,
+      "maybeSwipes": 44,
+      "likeRatePct": 31.1,
+      "meta": {
+        "types": [
+          "heritage",
+          "culture",
+          "desert",
+          "shopping"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Kolkata, India",
+      "cityName": "Kolkata",
+      "yesSwipes": 113,
+      "noSwipes": 269,
+      "maybeSwipes": 13,
+      "likeRatePct": 28.6,
+      "meta": {
+        "types": [
+          "heritage",
+          "culture",
+          "food",
+          "urban"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "budget"
+      }
+    },
+    {
+      "name": "Mumbai, India",
+      "cityName": "Mumbai",
+      "yesSwipes": 325,
+      "noSwipes": 975,
+      "maybeSwipes": 51,
+      "likeRatePct": 24.1,
+      "meta": {
+        "types": [
+          "urban",
+          "coastal",
+          "food",
+          "nightlife"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "luxury"
+      }
+    },
+    {
+      "name": "Mysore, India",
+      "cityName": "Mysore",
+      "yesSwipes": 96,
+      "noSwipes": 250,
+      "maybeSwipes": 14,
+      "likeRatePct": 26.7,
+      "meta": {
+        "types": [
+          "heritage",
+          "culture",
+          "nature"
+        ],
+        "seasons": [
+          "winter",
+          "autumn",
+          "monsoon"
+        ],
+        "budget": "budget"
+      }
+    },
+    {
+      "name": "New Delhi, India",
+      "cityName": "New Delhi",
+      "yesSwipes": 350,
+      "noSwipes": 990,
+      "maybeSwipes": 34,
+      "likeRatePct": 25.5,
+      "meta": {
+        "types": [
+          "heritage",
+          "urban",
+          "culture",
+          "food",
+          "shopping"
+        ],
+        "seasons": [
+          "winter",
+          "spring",
+          "autumn"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Panaji, India",
+      "cityName": "Panaji",
+      "yesSwipes": 392,
+      "noSwipes": 728,
+      "maybeSwipes": 51,
+      "likeRatePct": 33.5,
+      "meta": {
+        "types": [
+          "coastal",
+          "beach",
+          "nightlife",
+          "relaxed",
+          "adventure"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "mid-range"
+      }
+    },
+    {
+      "name": "Varanasi, India",
+      "cityName": "Varanasi",
+      "yesSwipes": 93,
+      "noSwipes": 258,
+      "maybeSwipes": 11,
+      "likeRatePct": 25.7,
+      "meta": {
+        "types": [
+          "spiritual",
+          "heritage",
+          "culture"
+        ],
+        "seasons": [
+          "winter",
+          "autumn"
+        ],
+        "budget": "budget"
+      }
+    }
+  ],
+  "signals": [
+    {
+      "signalKey": "age:0",
+      "sourceId": "stravl",
+      "dimension": "age",
+      "optionCode": "0",
+      "optionLabel": "0-19",
+      "sampleCount": 23766,
+      "categoryWeights": {
+        "beach": 0.456,
+        "adventure": 0.413,
+        "nature": 0.526,
+        "food": 0.582,
+        "urban": 0.545,
+        "coastal": 0.568,
+        "lakes": 0.508,
+        "culture": 0.539,
+        "nightlife": 0.154,
+        "heritage": 0.44,
+        "shopping": 0.186,
+        "rural": 0.467,
+        "mountain": 0.424,
+        "jungle": 0.287,
+        "desert": 0.12,
+        "plains": 0.118,
+        "spiritual": 0.002,
+        "relaxed": 0.012
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 293,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 184,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 102,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 40,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 37,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 35,
+          "likeRatePct": 24.1
+        }
+      ]
+    },
+    {
+      "signalKey": "age:1",
+      "sourceId": "stravl",
+      "dimension": "age",
+      "optionCode": "1",
+      "optionLabel": "20-39",
+      "sampleCount": 70930,
+      "categoryWeights": {
+        "beach": 0.439,
+        "adventure": 0.464,
+        "nature": 0.56,
+        "food": 0.632,
+        "urban": 0.582,
+        "coastal": 0.574,
+        "lakes": 0.577,
+        "culture": 0.583,
+        "nightlife": 0.19,
+        "heritage": 0.473,
+        "shopping": 0.165,
+        "rural": 0.463,
+        "jungle": 0.349,
+        "mountain": 0.487,
+        "plains": 0.137,
+        "desert": 0.152,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 375,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 313,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 279,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 278,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 260,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 209,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "budget:1",
+      "sourceId": "stravl",
+      "dimension": "budget",
+      "optionCode": "1",
+      "optionLabel": "$50-$99/night (Mid-range)",
+      "sampleCount": 40235,
+      "categoryWeights": {
+        "beach": 0.418,
+        "adventure": 0.437,
+        "nature": 0.555,
+        "food": 0.606,
+        "urban": 0.569,
+        "coastal": 0.553,
+        "lakes": 0.548,
+        "culture": 0.576,
+        "nightlife": 0.18,
+        "jungle": 0.321,
+        "heritage": 0.469,
+        "shopping": 0.165,
+        "mountain": 0.463,
+        "desert": 0.142,
+        "plains": 0.136,
+        "rural": 0.475,
+        "spiritual": 0.003,
+        "relaxed": 0.008
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 313,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 211,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 163,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 141,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 131,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 123,
+          "likeRatePct": 24.1
+        }
+      ]
+    },
+    {
+      "signalKey": "season:2",
+      "sourceId": "stravl",
+      "dimension": "season",
+      "optionCode": "2",
+      "optionLabel": "summer",
+      "sampleCount": 39546,
+      "categoryWeights": {
+        "beach": 0.512,
+        "adventure": 0.482,
+        "nature": 0.558,
+        "food": 0.606,
+        "urban": 0.565,
+        "coastal": 0.629,
+        "lakes": 0.579,
+        "culture": 0.555,
+        "nightlife": 0.199,
+        "heritage": 0.459,
+        "shopping": 0.159,
+        "rural": 0.452,
+        "jungle": 0.348,
+        "mountain": 0.457,
+        "plains": 0.129,
+        "desert": 0.154,
+        "spiritual": 0.004,
+        "relaxed": 0.004
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "New Delhi",
+          "yesSwipes": 183,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 176,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 169,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 148,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 119,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 108,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:0",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "0",
+      "optionLabel": "beach",
+      "sampleCount": 35277,
+      "categoryWeights": {
+        "beach": 1,
+        "adventure": 0.521,
+        "nature": 0.578,
+        "food": 0.642,
+        "urban": 0.532,
+        "coastal": 0.894,
+        "lakes": 0.602,
+        "culture": 0.539,
+        "nightlife": 0.208,
+        "heritage": 0.443,
+        "shopping": 0.166,
+        "rural": 0.447,
+        "jungle": 0.402,
+        "mountain": 0.43,
+        "plains": 0.12,
+        "desert": 0.164,
+        "spiritual": 0.003,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 186,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 164,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 143,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 137,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 107,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 94,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:1",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "1",
+      "optionLabel": "adventure",
+      "sampleCount": 35909,
+      "categoryWeights": {
+        "beach": 0.513,
+        "adventure": 1,
+        "nature": 0.7,
+        "food": 0.617,
+        "urban": 0.558,
+        "coastal": 0.667,
+        "lakes": 0.697,
+        "culture": 0.57,
+        "nightlife": 0.213,
+        "jungle": 0.492,
+        "mountain": 0.612,
+        "plains": 0.16,
+        "rural": 0.477,
+        "heritage": 0.478,
+        "shopping": 0.142,
+        "desert": 0.212,
+        "spiritual": 0.005,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 204,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 200,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 181,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 162,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 141,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 125,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:2",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "2",
+      "optionLabel": "nature",
+      "sampleCount": 44435,
+      "categoryWeights": {
+        "beach": 0.461,
+        "adventure": 0.566,
+        "nature": 1,
+        "food": 0.618,
+        "urban": 0.51,
+        "coastal": 0.609,
+        "lakes": 0.729,
+        "mountain": 0.659,
+        "plains": 0.182,
+        "nightlife": 0.152,
+        "rural": 0.522,
+        "culture": 0.581,
+        "heritage": 0.511,
+        "jungle": 0.448,
+        "shopping": 0.134,
+        "desert": 0.196,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 247,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 213,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 204,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 190,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 163,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 149,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:7",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "7",
+      "optionLabel": "food",
+      "sampleCount": 49770,
+      "categoryWeights": {
+        "beach": 0.456,
+        "adventure": 0.444,
+        "nature": 0.55,
+        "food": 1,
+        "urban": 0.667,
+        "coastal": 0.613,
+        "lakes": 0.61,
+        "culture": 0.694,
+        "nightlife": 0.203,
+        "heritage": 0.532,
+        "shopping": 0.215,
+        "rural": 0.513,
+        "jungle": 0.372,
+        "mountain": 0.5,
+        "plains": 0.143,
+        "desert": 0.161,
+        "spiritual": 0.004,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 303,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 251,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 236,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 227,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 222,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 150,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:0",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "0",
+      "optionLabel": "urban",
+      "sampleCount": 45581,
+      "categoryWeights": {
+        "beach": 0.412,
+        "adventure": 0.438,
+        "nature": 0.495,
+        "food": 0.727,
+        "urban": 1,
+        "coastal": 0.566,
+        "lakes": 0.559,
+        "culture": 0.727,
+        "nightlife": 0.254,
+        "heritage": 0.557,
+        "shopping": 0.233,
+        "rural": 0.5,
+        "jungle": 0.328,
+        "mountain": 0.459,
+        "desert": 0.157,
+        "spiritual": 0.004,
+        "plains": 0.138,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 281,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 243,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 210,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 206,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 187,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 127,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:2",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "2",
+      "optionLabel": "coastal",
+      "sampleCount": 45903,
+      "categoryWeights": {
+        "beach": 0.689,
+        "adventure": 0.521,
+        "nature": 0.588,
+        "food": 0.664,
+        "urban": 0.562,
+        "coastal": 1,
+        "lakes": 0.64,
+        "culture": 0.585,
+        "nightlife": 0.195,
+        "heritage": 0.484,
+        "shopping": 0.163,
+        "rural": 0.472,
+        "jungle": 0.42,
+        "mountain": 0.503,
+        "plains": 0.148,
+        "desert": 0.19,
+        "spiritual": 0.004,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 269,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 221,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 197,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 191,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 158,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 132,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:4",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "4",
+      "optionLabel": "lakes",
+      "sampleCount": 45909,
+      "categoryWeights": {
+        "beach": 0.465,
+        "adventure": 0.546,
+        "nature": 0.707,
+        "food": 0.665,
+        "urban": 0.56,
+        "coastal": 0.643,
+        "lakes": 1,
+        "culture": 0.613,
+        "nightlife": 0.168,
+        "heritage": 0.534,
+        "shopping": 0.158,
+        "rural": 0.539,
+        "jungle": 0.439,
+        "mountain": 0.651,
+        "plains": 0.203,
+        "desert": 0.204,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 238,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 225,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 208,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 205,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 177,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 152,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "activity:1",
+      "sourceId": "stravl",
+      "dimension": "activity",
+      "optionCode": "1",
+      "optionLabel": "balanced",
+      "sampleCount": 52891,
+      "categoryWeights": {
+        "beach": 0.442,
+        "adventure": 0.495,
+        "nature": 0.584,
+        "food": 0.64,
+        "urban": 0.603,
+        "coastal": 0.585,
+        "lakes": 0.588,
+        "culture": 0.613,
+        "nightlife": 0.191,
+        "heritage": 0.499,
+        "shopping": 0.166,
+        "rural": 0.471,
+        "jungle": 0.365,
+        "mountain": 0.496,
+        "plains": 0.136,
+        "desert": 0.156,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 262,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 253,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 232,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 208,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 182,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 154,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "safety:1",
+      "sourceId": "stravl",
+      "dimension": "safety",
+      "optionCode": "1",
+      "optionLabel": "balanced",
+      "sampleCount": 47725,
+      "categoryWeights": {
+        "beach": 0.445,
+        "adventure": 0.457,
+        "nature": 0.56,
+        "food": 0.629,
+        "urban": 0.576,
+        "coastal": 0.58,
+        "lakes": 0.575,
+        "culture": 0.584,
+        "nightlife": 0.177,
+        "heritage": 0.482,
+        "shopping": 0.162,
+        "rural": 0.467,
+        "jungle": 0.341,
+        "mountain": 0.477,
+        "plains": 0.135,
+        "desert": 0.147,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 250,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 204,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 200,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 198,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 172,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 129,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "popularity:1",
+      "sourceId": "stravl",
+      "dimension": "popularity",
+      "optionCode": "1",
+      "optionLabel": "classic",
+      "sampleCount": 58342,
+      "categoryWeights": {
+        "beach": 0.442,
+        "adventure": 0.462,
+        "nature": 0.562,
+        "food": 0.623,
+        "urban": 0.566,
+        "coastal": 0.577,
+        "lakes": 0.572,
+        "culture": 0.575,
+        "nightlife": 0.182,
+        "heritage": 0.474,
+        "shopping": 0.161,
+        "rural": 0.466,
+        "jungle": 0.35,
+        "mountain": 0.483,
+        "plains": 0.136,
+        "desert": 0.149,
+        "spiritual": 0.004,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 352,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 238,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 228,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 227,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 225,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 181,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "budget:3",
+      "sourceId": "stravl",
+      "dimension": "budget",
+      "optionCode": "3",
+      "optionLabel": "$300+/night (Luxury)",
+      "sampleCount": 23539,
+      "categoryWeights": {
+        "beach": 0.444,
+        "culture": 0.538,
+        "nightlife": 0.176,
+        "heritage": 0.438,
+        "shopping": 0.187,
+        "food": 0.598,
+        "urban": 0.551,
+        "rural": 0.433,
+        "coastal": 0.564,
+        "lakes": 0.482,
+        "spiritual": 0.002,
+        "jungle": 0.292,
+        "nature": 0.503,
+        "mountain": 0.421,
+        "desert": 0.123,
+        "plains": 0.107,
+        "adventure": 0.417,
+        "relaxed": 0.013
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 297,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 178,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 99,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 40,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 39,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 31,
+          "likeRatePct": 24.1
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:3",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "3",
+      "optionLabel": "culture",
+      "sampleCount": 45962,
+      "categoryWeights": {
+        "beach": 0.414,
+        "culture": 1,
+        "nightlife": 0.207,
+        "heritage": 0.614,
+        "shopping": 0.216,
+        "food": 0.752,
+        "urban": 0.722,
+        "rural": 0.538,
+        "coastal": 0.585,
+        "lakes": 0.608,
+        "adventure": 0.445,
+        "jungle": 0.382,
+        "nature": 0.56,
+        "mountain": 0.508,
+        "desert": 0.177,
+        "spiritual": 0.005,
+        "plains": 0.158,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 294,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 267,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 234,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 227,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 219,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 158,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:4",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "4",
+      "optionLabel": "nightlife",
+      "sampleCount": 13780,
+      "categoryWeights": {
+        "beach": 0.51,
+        "culture": 0.651,
+        "nightlife": 1,
+        "heritage": 0.442,
+        "shopping": 0.252,
+        "food": 0.696,
+        "urban": 0.806,
+        "rural": 0.429,
+        "coastal": 0.618,
+        "lakes": 0.523,
+        "adventure": 0.527,
+        "jungle": 0.353,
+        "nature": 0.454,
+        "mountain": 0.419,
+        "desert": 0.156,
+        "plains": 0.119,
+        "spiritual": 0.005,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "New Delhi",
+          "yesSwipes": 84,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 81,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 67,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 55,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 53,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 42,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:5",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "5",
+      "optionLabel": "heritage",
+      "sampleCount": 37502,
+      "categoryWeights": {
+        "beach": 0.412,
+        "culture": 0.745,
+        "nightlife": 0.171,
+        "heritage": 1,
+        "shopping": 0.202,
+        "food": 0.7,
+        "urban": 0.672,
+        "rural": 0.558,
+        "coastal": 0.587,
+        "lakes": 0.645,
+        "adventure": 0.451,
+        "nature": 0.599,
+        "mountain": 0.556,
+        "jungle": 0.399,
+        "desert": 0.204,
+        "plains": 0.184,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 200,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 190,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 188,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 168,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 166,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 139,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "experience:6",
+      "sourceId": "stravl",
+      "dimension": "experience",
+      "optionCode": "6",
+      "optionLabel": "shopping",
+      "sampleCount": 12755,
+      "categoryWeights": {
+        "beach": 0.446,
+        "culture": 0.752,
+        "nightlife": 0.273,
+        "heritage": 0.577,
+        "shopping": 1,
+        "food": 0.811,
+        "urban": 0.807,
+        "rural": 0.542,
+        "coastal": 0.566,
+        "lakes": 0.543,
+        "adventure": 0.381,
+        "nature": 0.445,
+        "mountain": 0.419,
+        "desert": 0.139,
+        "jungle": 0.286,
+        "spiritual": 0.004,
+        "plains": 0.151,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 62,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 52,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 49,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 46,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 37,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 26,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:1",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "1",
+      "optionLabel": "rural",
+      "sampleCount": 37178,
+      "categoryWeights": {
+        "beach": 0.426,
+        "culture": 0.667,
+        "nightlife": 0.169,
+        "heritage": 0.568,
+        "shopping": 0.192,
+        "food": 0.689,
+        "urban": 0.617,
+        "rural": 1,
+        "coastal": 0.585,
+        "lakes": 0.664,
+        "adventure": 0.462,
+        "nature": 0.624,
+        "mountain": 0.53,
+        "jungle": 0.355,
+        "plains": 0.208,
+        "desert": 0.174,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 193,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 178,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 152,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 151,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 132,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 123,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:7",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "7",
+      "optionLabel": "jungle",
+      "sampleCount": 27532,
+      "categoryWeights": {
+        "beach": 0.52,
+        "adventure": 0.645,
+        "culture": 0.642,
+        "nightlife": 0.193,
+        "food": 0.678,
+        "urban": 0.551,
+        "coastal": 0.706,
+        "lakes": 0.733,
+        "jungle": 1,
+        "nature": 0.724,
+        "heritage": 0.553,
+        "rural": 0.481,
+        "mountain": 0.64,
+        "plains": 0.221,
+        "shopping": 0.143,
+        "desert": 0.298,
+        "spiritual": 0.006,
+        "relaxed": 0.009
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 256,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 188,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 168,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 165,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 146,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 107,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "safety:2",
+      "sourceId": "stravl",
+      "dimension": "safety",
+      "optionCode": "2",
+      "optionLabel": "adventurous",
+      "sampleCount": 14578,
+      "categoryWeights": {
+        "food": 0.587,
+        "lakes": 0.584,
+        "beach": 0.398,
+        "heritage": 0.43,
+        "urban": 0.542,
+        "coastal": 0.563,
+        "adventure": 0.645,
+        "nature": 0.625,
+        "culture": 0.55,
+        "shopping": 0.106,
+        "mountain": 0.585,
+        "desert": 0.225,
+        "jungle": 0.483,
+        "nightlife": 0.273,
+        "rural": 0.408,
+        "plains": 0.133,
+        "spiritual": 0.006,
+        "relaxed": 0.007
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 102,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 98,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 76,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 75,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 74,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 51,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "budget:0",
+      "sourceId": "stravl",
+      "dimension": "budget",
+      "optionCode": "0",
+      "optionLabel": "$0-$49/night (Budget)",
+      "sampleCount": 26057,
+      "categoryWeights": {
+        "nature": 0.548,
+        "coastal": 0.536,
+        "mountain": 0.446,
+        "lakes": 0.511,
+        "adventure": 0.436,
+        "nightlife": 0.187,
+        "urban": 0.55,
+        "rural": 0.469,
+        "culture": 0.554,
+        "heritage": 0.448,
+        "food": 0.576,
+        "beach": 0.409,
+        "jungle": 0.313,
+        "plains": 0.136,
+        "desert": 0.14,
+        "shopping": 0.161,
+        "relaxed": 0.011,
+        "spiritual": 0.002
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 287,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 187,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 116,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 65,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 61,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 57,
+          "likeRatePct": 25.5
+        }
+      ]
+    },
+    {
+      "signalKey": "season:1",
+      "sourceId": "stravl",
+      "dimension": "season",
+      "optionCode": "1",
+      "optionLabel": "spring",
+      "sampleCount": 17313,
+      "categoryWeights": {
+        "nature": 0.549,
+        "coastal": 0.523,
+        "mountain": 0.456,
+        "lakes": 0.55,
+        "food": 0.619,
+        "rural": 0.477,
+        "plains": 0.143,
+        "beach": 0.385,
+        "adventure": 0.413,
+        "heritage": 0.471,
+        "jungle": 0.321,
+        "culture": 0.588,
+        "urban": 0.591,
+        "shopping": 0.17,
+        "nightlife": 0.171,
+        "desert": 0.139,
+        "spiritual": 0.004,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 97,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 76,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 67,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 64,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 62,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 46,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:3",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "3",
+      "optionLabel": "mountain",
+      "sampleCount": 38518,
+      "categoryWeights": {
+        "nature": 0.762,
+        "coastal": 0.603,
+        "mountain": 1,
+        "lakes": 0.777,
+        "adventure": 0.573,
+        "food": 0.651,
+        "plains": 0.199,
+        "beach": 0.397,
+        "culture": 0.611,
+        "heritage": 0.549,
+        "urban": 0.549,
+        "rural": 0.513,
+        "jungle": 0.457,
+        "shopping": 0.146,
+        "desert": 0.232,
+        "nightlife": 0.162,
+        "spiritual": 0.004,
+        "relaxed": 0.005
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 206,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 199,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 176,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 175,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 153,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 130,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "activity:0",
+      "sourceId": "stravl",
+      "dimension": "activity",
+      "optionCode": "0",
+      "optionLabel": "relaxed",
+      "sampleCount": 19173,
+      "categoryWeights": {
+        "nature": 0.406,
+        "coastal": 0.577,
+        "mountain": 0.354,
+        "lakes": 0.517,
+        "beach": 0.498,
+        "heritage": 0.431,
+        "food": 0.632,
+        "urban": 0.526,
+        "culture": 0.513,
+        "nightlife": 0.144,
+        "rural": 0.485,
+        "plains": 0.128,
+        "jungle": 0.229,
+        "adventure": 0.218,
+        "shopping": 0.194,
+        "desert": 0.098,
+        "spiritual": 0.003,
+        "relaxed": 0.004
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 85,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 68,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 50,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 49,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 47,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 47,
+          "likeRatePct": 31.1
+        }
+      ]
+    },
+    {
+      "signalKey": "popularity:0",
+      "sourceId": "stravl",
+      "dimension": "popularity",
+      "optionCode": "0",
+      "optionLabel": "offbeat",
+      "sampleCount": 25446,
+      "categoryWeights": {
+        "nature": 0.549,
+        "coastal": 0.546,
+        "mountain": 0.451,
+        "lakes": 0.5,
+        "beach": 0.418,
+        "heritage": 0.434,
+        "food": 0.576,
+        "urban": 0.523,
+        "adventure": 0.449,
+        "culture": 0.537,
+        "nightlife": 0.178,
+        "rural": 0.452,
+        "jungle": 0.324,
+        "plains": 0.122,
+        "desert": 0.148,
+        "spiritual": 0.003,
+        "shopping": 0.16,
+        "relaxed": 0.012
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 299,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 194,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 114,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 75,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 68,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 58,
+          "likeRatePct": 24.1
+        }
+      ]
+    },
+    {
+      "signalKey": "budget:2",
+      "sourceId": "stravl",
+      "dimension": "budget",
+      "optionCode": "2",
+      "optionLabel": "$100-$249/night (Comfort)",
+      "sampleCount": 43342,
+      "categoryWeights": {
+        "adventure": 0.436,
+        "nature": 0.531,
+        "food": 0.631,
+        "coastal": 0.579,
+        "mountain": 0.46,
+        "lakes": 0.547,
+        "plains": 0.116,
+        "beach": 0.452,
+        "culture": 0.567,
+        "heritage": 0.47,
+        "urban": 0.572,
+        "rural": 0.449,
+        "jungle": 0.322,
+        "nightlife": 0.174,
+        "shopping": 0.178,
+        "desert": 0.135,
+        "spiritual": 0.003,
+        "relaxed": 0.007
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 329,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 223,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 149,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 140,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 131,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 130,
+          "likeRatePct": 24.8
+        }
+      ]
+    },
+    {
+      "signalKey": "season:3",
+      "sourceId": "stravl",
+      "dimension": "season",
+      "optionCode": "3",
+      "optionLabel": "autumn",
+      "sampleCount": 15532,
+      "categoryWeights": {
+        "adventure": 0.409,
+        "nature": 0.559,
+        "food": 0.679,
+        "coastal": 0.522,
+        "mountain": 0.531,
+        "lakes": 0.6,
+        "plains": 0.149,
+        "beach": 0.348,
+        "culture": 0.639,
+        "heritage": 0.532,
+        "urban": 0.601,
+        "rural": 0.503,
+        "jungle": 0.349,
+        "shopping": 0.174,
+        "desert": 0.153,
+        "nightlife": 0.153,
+        "spiritual": 0.004,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 91,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 68,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 63,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 62,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 51,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 49,
+          "likeRatePct": 24.1
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:6",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "6",
+      "optionLabel": "plains",
+      "sampleCount": 10876,
+      "categoryWeights": {
+        "adventure": 0.531,
+        "nature": 0.744,
+        "food": 0.66,
+        "coastal": 0.629,
+        "mountain": 0.706,
+        "lakes": 0.857,
+        "plains": 1,
+        "beach": 0.393,
+        "rural": 0.712,
+        "jungle": 0.56,
+        "heritage": 0.642,
+        "culture": 0.673,
+        "nightlife": 0.163,
+        "urban": 0.583,
+        "desert": 0.436,
+        "shopping": 0.186,
+        "spiritual": 0.005,
+        "relaxed": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 67,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 63,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 56,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 49,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 49,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 36,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "safety:0",
+      "sourceId": "stravl",
+      "dimension": "safety",
+      "optionCode": "0",
+      "optionLabel": "very_safe",
+      "sampleCount": 17996,
+      "categoryWeights": {
+        "adventure": 0.271,
+        "nature": 0.487,
+        "nightlife": 0.119,
+        "urban": 0.587,
+        "rural": 0.501,
+        "beach": 0.469,
+        "culture": 0.578,
+        "heritage": 0.493,
+        "mountain": 0.401,
+        "lakes": 0.555,
+        "jungle": 0.234,
+        "coastal": 0.571,
+        "food": 0.641,
+        "plains": 0.14,
+        "desert": 0.097,
+        "shopping": 0.22,
+        "spiritual": 0.002,
+        "relaxed": 0.002
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "New Delhi",
+          "yesSwipes": 52,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 50,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 47,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 46,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 40,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 31,
+          "likeRatePct": 31.1
+        }
+      ]
+    },
+    {
+      "signalKey": "age:2",
+      "sourceId": "stravl",
+      "dimension": "age",
+      "optionCode": "2",
+      "optionLabel": "40-59",
+      "sampleCount": 27066,
+      "categoryWeights": {
+        "beach": 0.445,
+        "adventure": 0.384,
+        "nature": 0.517,
+        "culture": 0.545,
+        "heritage": 0.464,
+        "urban": 0.53,
+        "rural": 0.459,
+        "mountain": 0.419,
+        "lakes": 0.497,
+        "jungle": 0.288,
+        "nightlife": 0.147,
+        "shopping": 0.177,
+        "food": 0.587,
+        "coastal": 0.565,
+        "plains": 0.112,
+        "desert": 0.122,
+        "relaxed": 0.011,
+        "spiritual": 0.002
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 297,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 192,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 111,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 56,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 49,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 46,
+          "likeRatePct": 25.5
+        }
+      ]
+    },
+    {
+      "signalKey": "popularity:2",
+      "sourceId": "stravl",
+      "dimension": "popularity",
+      "optionCode": "2",
+      "optionLabel": "mainstream",
+      "sampleCount": 31757,
+      "categoryWeights": {
+        "beach": 0.433,
+        "adventure": 0.382,
+        "nature": 0.496,
+        "rural": 0.452,
+        "coastal": 0.553,
+        "lakes": 0.51,
+        "plains": 0.115,
+        "jungle": 0.266,
+        "culture": 0.57,
+        "nightlife": 0.175,
+        "heritage": 0.467,
+        "urban": 0.598,
+        "food": 0.617,
+        "mountain": 0.416,
+        "shopping": 0.197,
+        "desert": 0.112,
+        "spiritual": 0.002,
+        "relaxed": 0.009
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 297,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 193,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 121,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 71,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 62,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 56,
+          "likeRatePct": 24.8
+        }
+      ]
+    },
+    {
+      "signalKey": "scenery:5",
+      "sourceId": "stravl",
+      "dimension": "scenery",
+      "optionCode": "5",
+      "optionLabel": "desert",
+      "sampleCount": 11818,
+      "categoryWeights": {
+        "beach": 0.487,
+        "adventure": 0.638,
+        "nature": 0.728,
+        "culture": 0.68,
+        "heritage": 0.644,
+        "shopping": 0.158,
+        "food": 0.67,
+        "urban": 0.603,
+        "coastal": 0.732,
+        "mountain": 0.748,
+        "lakes": 0.784,
+        "desert": 1,
+        "jungle": 0.686,
+        "rural": 0.54,
+        "nightlife": 0.196,
+        "plains": 0.399,
+        "spiritual": 0.007,
+        "relaxed": 0.008
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "New Delhi",
+          "yesSwipes": 98,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 94,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 94,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 74,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 60,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 59,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "season:0",
+      "sourceId": "stravl",
+      "dimension": "season",
+      "optionCode": "0",
+      "optionLabel": "winter",
+      "sampleCount": 7907,
+      "categoryWeights": {
+        "nature": 0.549,
+        "culture": 0.535,
+        "heritage": 0.448,
+        "food": 0.617,
+        "mountain": 0.544,
+        "jungle": 0.352,
+        "adventure": 0.447,
+        "nightlife": 0.173,
+        "urban": 0.511,
+        "rural": 0.422,
+        "lakes": 0.534,
+        "beach": 0.4,
+        "coastal": 0.523,
+        "desert": 0.147,
+        "shopping": 0.169,
+        "plains": 0.125,
+        "spiritual": 0.004,
+        "relaxed": 0.004
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 47,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 38,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 35,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 32,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 25,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 19,
+          "likeRatePct": 31.1
+        }
+      ]
+    },
+    {
+      "signalKey": "activity:2",
+      "sourceId": "stravl",
+      "dimension": "activity",
+      "optionCode": "2",
+      "optionLabel": "active",
+      "sampleCount": 8236,
+      "categoryWeights": {
+        "adventure": 0.699,
+        "nature": 0.721,
+        "culture": 0.492,
+        "nightlife": 0.206,
+        "heritage": 0.421,
+        "food": 0.502,
+        "urban": 0.485,
+        "rural": 0.374,
+        "mountain": 0.669,
+        "lakes": 0.599,
+        "beach": 0.313,
+        "coastal": 0.507,
+        "desert": 0.234,
+        "jungle": 0.466,
+        "plains": 0.149,
+        "shopping": 0.092,
+        "relaxed": 0.005,
+        "spiritual": 0.006
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "New Delhi",
+          "yesSwipes": 50,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 48,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Panaji",
+          "yesSwipes": 45,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 45,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 44,
+          "likeRatePct": 24.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 26,
+          "likeRatePct": 32.8
+        }
+      ]
+    },
+    {
+      "signalKey": "age:3",
+      "sourceId": "stravl",
+      "dimension": "age",
+      "optionCode": "3",
+      "optionLabel": "60+",
+      "sampleCount": 18546,
+      "categoryWeights": {
+        "beach": 0.418,
+        "adventure": 0.399,
+        "nature": 0.507,
+        "coastal": 0.537,
+        "mountain": 0.408,
+        "lakes": 0.465,
+        "jungle": 0.271,
+        "shopping": 0.186,
+        "desert": 0.116,
+        "culture": 0.54,
+        "heritage": 0.442,
+        "food": 0.58,
+        "urban": 0.546,
+        "rural": 0.451,
+        "nightlife": 0.168,
+        "plains": 0.108,
+        "relaxed": 0.015,
+        "spiritual": 0.001
+      },
+      "topMatchedIndiaDestinations": [
+        {
+          "name": "Panaji",
+          "yesSwipes": 279,
+          "likeRatePct": 33.5
+        },
+        {
+          "name": "Jaipur",
+          "yesSwipes": 175,
+          "likeRatePct": 31.1
+        },
+        {
+          "name": "Ajanta",
+          "yesSwipes": 97,
+          "likeRatePct": 32.8
+        },
+        {
+          "name": "Bengaluru",
+          "yesSwipes": 18,
+          "likeRatePct": 24.8
+        },
+        {
+          "name": "New Delhi",
+          "yesSwipes": 13,
+          "likeRatePct": 25.5
+        },
+        {
+          "name": "Mumbai",
+          "yesSwipes": 12,
+          "likeRatePct": 24.1
+        }
+      ]
+    }
+  ]
+}

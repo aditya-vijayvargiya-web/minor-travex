@@ -1,0 +1,111 @@
+[
+  {
+    "sourceId": "stravl",
+    "name": "Stravl Travel Preference Dataset",
+    "url": "https://github.com/Stravl/Stravl-Data",
+    "license": "Permissive Academic & Commercial Open Data (Stravl-Data README)",
+    "licenseUrl": "https://github.com/Stravl/Stravl-Data/blob/main/README.md",
+    "attributionText": "Traveler preference affinity derived from Stravl-Data (80,301 travelers)",
+    "verificationPolicy": "empirical_preference",
+    "usageNotes": "Used empirically to calibrate budget, season, scenery, activity, safety, and experience matching weights.",
+    "recordCount": 80301
+  },
+  {
+    "sourceId": "wanderlust",
+    "name": "Wanderlust AI Travel Dataset (India subset quarantined)",
+    "url": "https://huggingface.co/datasets/Omerinbar/wanderlust-ai-dataset",
+    "license": "MIT License",
+    "licenseUrl": "https://huggingface.co/datasets/Omerinbar/wanderlust-ai-dataset",
+    "attributionText": "Wanderlust AI Dataset (MIT) — synthetic experimental data (requires verification)",
+    "verificationPolicy": "unverified_synthetic",
+    "usageNotes": "Strictly separated from factual ground truth; POIs have no coordinates in source CSV and are quarantined as unverified_synthetic.",
+    "recordCount": 808,
+    "rejectedCount": 0
+  },
+  {
+    "sourceId": "geonames_india",
+    "name": "GeoNames India Geographical Database (IN.zip)",
+    "url": "https://download.geonames.org/export/dump/IN.zip",
+    "license": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attributionText": "Geographical names & coordinates © GeoNames (CC BY 4.0)",
+    "verificationPolicy": "verified_factual",
+    "usageNotes": "Validated Indian cities, towns, states, alternate names, and natural/heritage coordinates for location autocomplete and routing.",
+    "recordCount": 1500,
+    "rejectedCount": 0
+  },
+  {
+    "sourceId": "india_tourism_stats",
+    "name": "Ministry of Tourism, Government of India — India Tourism Statistics 2026",
+    "url": "https://data.tourism.gov.in/tourismdata",
+    "license": "Government Open Data License - India (NDSAP)",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "attributionText": "Statistics © Ministry of Tourism, Government of India (India Tourism Statistics 2026)",
+    "verificationPolicy": "statistical_aggregate",
+    "usageNotes": "Official annual state/UT DTV & FTV figures (2024–2025) and ASI monument visitor figures (2025–2026); never represented as live counts or ratings.",
+    "recordCount": 232
+  },
+  {
+    "sourceId": "osm_overpass",
+    "name": "OpenStreetMap India / Overpass API (ODbL)",
+    "url": "https://download.geofabrik.de/asia/india/index.html",
+    "license": "Open Database License (ODbL 1.0)",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attributionText": "Map & POI data © OpenStreetMap contributors (ODbL)",
+    "verificationPolicy": "verified_factual",
+    "usageNotes": "Live regional Overpass queries cached with TTL instead of bundling 1.6 GB Geofabrik india-latest.osm.pbf in repo."
+  },
+  {
+    "sourceId": "wikidata",
+    "name": "Wikidata SPARQL Endpoint",
+    "url": "https://query.wikidata.org/",
+    "license": "Creative Commons CC0 1.0 Public Domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attributionText": "Attraction structured facts © Wikidata contributors (CC0)",
+    "verificationPolicy": "verified_factual",
+    "usageNotes": "Geo-bounded SPARQL attraction enrichment with QID, image, coordinates, and Wikipedia URL."
+  },
+  {
+    "sourceId": "opentripmap",
+    "name": "OpenTripMap Places API",
+    "url": "https://dev.opentripmap.org/product",
+    "license": "Open Database License (ODbL 1.0)",
+    "licenseUrl": "https://dev.opentripmap.org/product",
+    "attributionText": "POI details © OpenTripMap (ODbL) when API key configured",
+    "verificationPolicy": "verified_factual",
+    "usageNotes": "Optional API requiring OPENTRIPMAP_API_KEY (free tier up to 5,000 req/day); activates XID attraction details & photos."
+  },
+  {
+    "sourceId": "open_meteo",
+    "name": "Open-Meteo Weather Forecast API",
+    "url": "https://open-meteo.com/en/terms",
+    "license": "CC BY 4.0 Non-Commercial (Free Tier) / Commercial API License",
+    "licenseUrl": "https://open-meteo.com/en/terms",
+    "attributionText": "Weather forecast by Open-Meteo (CC BY 4.0 — non-commercial free tier)",
+    "verificationPolicy": "verified_factual",
+    "usageNotes": "Free tier restricted to non-commercial deployments; set OPEN_METEO_API_KEY / commercial endpoint for commercial production."
+  },
+  {
+    "sourceId": "starter_curated",
+    "name": "Travel App Starter Datasets (Destinations, Attractions, Activities & Templates)",
+    "url": "local://travel_app_starter_datasets.zip",
+    "license": "Starter Curated Travel Pack (Indicative — verify before display)",
+    "licenseUrl": "",
+    "attributionText": "Starter Curated Dataset — indicative destinations, verify-before-display POIs, activity categories & illustrative itinerary templates",
+    "verificationPolicy": "curated_starter",
+    "usageNotes": "Coordinates are approximate (~3-4 decimals). POIs carry verify_before_display until live OpenStreetMap/Wikidata enrichment; itinerary templates are structural examples only (isConfirmedSchedule=false).",
+    "recordCount": 135,
+    "rejectedCount": 0
+  },
+  {
+    "sourceId": "starter_preferences",
+    "name": "Starter Travel Preference Taxonomy & Weights",
+    "url": "local://travel_app_starter_datasets.zip/travel_preferences.csv",
+    "license": "Starter Synthetic Taxonomy",
+    "licenseUrl": "",
+    "attributionText": "Starter synthetic traveller-type & seasonal weighting rules (supplementary to Stravl empirical data)",
+    "verificationPolicy": "synthetic_taxonomy",
+    "usageNotes": "Synthetic starter preference weight table used for travellerType (family/solo/couple/friends) and seasonal scoring alongside empirical Stravl weights.",
+    "recordCount": 15
+  }
+]

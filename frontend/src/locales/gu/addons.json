@@ -1,0 +1,21 @@
+{
+  "eyebrow": "ડાયનેમિક એડ-ઓન્સ અને સ્થાનિક સેવાઓ",
+  "heading": "{{place}} માટે ઉપયોગી સેવાઓ",
+  "fallbackPlace": "તમારી ટ્રિપ",
+  "filters": {
+    "all": "બધા એડ-ઓન્સ",
+    "accommodation": "રોકાણ",
+    "transportation": "સ્થાનિક પરિવહન અને ભાડું",
+    "activities": "પ્રવૃત્તિઓ",
+    "services": "સેવાઓ અને ભોજન"
+  },
+  "badges": {
+    "verified": "ચકાસાયેલ લાઇવ દર",
+    "directoryOnly": "ડિરેક્ટરી · અંદાજિત દર",
+    "estimate": "અંદાજ"
+  },
+  "addToBudget": "બજેટમાં ઉમેરો",
+  "added": "ઉમેરાયું",
+  "checkProvider": "{{provider}} જુઓ",
+  "emptyCategory": "આ શ્રેણીમાં કોઈ એડ-ઓન્સ નથી."
+}

@@ -1,0 +1,36 @@
+{
+  "eyebrow": "ડાયનેમિક બજેટ કેલ્ક્યુલેટર",
+  "title": "અંદાજિત ટ્રિપ ખર્ચ",
+  "totalGroup": "કુલ અંદાજિત જૂથ બજેટ",
+  "perPerson": "વ્યક્તિ દીઠ ખર્ચ",
+  "perDayGroup": "દૈનિક જૂથ સરેરાશ",
+  "dailyPerPerson": "વ્યક્તિ દીઠ / દિવસ",
+  "styleLabel": "પ્રવાસ શ્રેણી",
+  "budgetCapLabel": "બજેટ મર્યાદા (₹)",
+  "withinBudget": "બજેટની અંદર છે — ₹{{remaining}} બાકી",
+  "overBudget": "બજેટ મર્યાદા કરતાં ₹{{over}} વધુ",
+  "noCapSet": "ખર્ચ પર નજર રાખવા માટે વૈકલ્પિક કુલ બજેટ મર્યાદા સેટ કરો.",
+  "breakdownTitle": "ખર્ચનું વિભાજન",
+  "categories": {
+    "transport": "પરિવહન ખર્ચ",
+    "accommodation": "રોકાણ ખર્ચ",
+    "food": "ભોજન ખર્ચ",
+    "activities": "પ્રવૃત્તિ અને પ્રવાસ ખર્ચ",
+    "localTransport": "સ્થાનિક પરિવહન",
+    "addons": "પસંદ કરેલ એડ-ઓન્સ",
+    "miscAndTaxes": "કર અને વધારાનું બફર"
+  },
+  "tierComparison": "શ્રેણી મુજબ ખર્ચ તુલના",
+  "whatIncluded": "શામેલ છે",
+  "tiers": {
+    "budget": "બજેટ",
+    "standard": "સામાન્ય",
+    "premium": "પ્રીમિયમ"
+  },
+  "perMemberPricing": "સભ્ય મુજબ વ્યક્તિ દીઠ કિંમત",
+  "perPersonUnit": "/વ્યક્તિ",
+  "travellerLabel": "મુસાફર {{n}}",
+  "yrsUnit": "વર્ષ",
+  "staySetupPrefix": "રોકાણ વ્યવસ્થા · {{summary}}",
+  "defaultProvider": "પ્રદાતા"
+}

@@ -1,0 +1,36 @@
+{
+  "eyebrow": "Dynamic Budget Calculator",
+  "title": "Estimated Trip Cost",
+  "totalGroup": "Total Estimated Group Budget",
+  "perPerson": "Per Person",
+  "perDayGroup": "Daily Group Avg",
+  "dailyPerPerson": "Per Person / Day",
+  "styleLabel": "Travel tier",
+  "budgetCapLabel": "Budget Cap (₹)",
+  "withinBudget": "Within budget — ₹{{remaining}} remaining",
+  "overBudget": "Exceeds budget cap by ₹{{over}}",
+  "noCapSet": "Set an optional total budget cap to monitor buffer.",
+  "breakdownTitle": "Expense Breakdown",
+  "categories": {
+    "transport": "Transportation",
+    "accommodation": "Accommodation",
+    "food": "Meals & Dining",
+    "activities": "Activities & Sightseeing",
+    "localTransport": "Local Transport",
+    "addons": "Selected Add-ons",
+    "miscAndTaxes": "Taxes & Buffer"
+  },
+  "tierComparison": "Style Cost Comparison",
+  "whatIncluded": "Includes",
+  "tiers": {
+    "budget": "Budget",
+    "standard": "Standard",
+    "premium": "Premium"
+  },
+  "perMemberPricing": "Per-Person Pricing by Member",
+  "perPersonUnit": "/person",
+  "travellerLabel": "Traveller {{n}}",
+  "yrsUnit": "yrs",
+  "staySetupPrefix": "Stay Setup · {{summary}}",
+  "defaultProvider": "Provider"
+}

@@ -1,0 +1,21 @@
+{
+  "eyebrow": "ഡൈനാമിക് ആഡ്-ഓണുകളും പ്രാദേശിക സേവനങ്ങളും",
+  "heading": "{{place}}-ന് അനുയോജ്യമായ സേവനങ്ങൾ",
+  "fallbackPlace": "നിങ്ങളുടെ യാത്ര",
+  "filters": {
+    "all": "എല്ലാ ആഡ്-ഓണുകളും",
+    "accommodation": "താമസം",
+    "transportation": "പ്രാദേശിക ഗതാഗതവും വാടകയും",
+    "activities": "പ്രവർത്തനങ്ങൾ",
+    "services": "സേവനങ്ങളും ഭക്ഷണവും"
+  },
+  "badges": {
+    "verified": "പരിശോധിച്ച തത്സമയ നിരക്ക്",
+    "directoryOnly": "ഡയറക്ടറി · ഏകദേശ നിരക്ക്",
+    "estimate": "ഏകദേശ കണക്ക്"
+  },
+  "addToBudget": "ബജറ്റിൽ ചേർക്കുക",
+  "added": "ചേർത്തു",
+  "checkProvider": "{{provider}} കാണുക",
+  "emptyCategory": "ഈ വിഭാഗത്തിൽ ആഡ്-ഓണുകളില്ല."
+}

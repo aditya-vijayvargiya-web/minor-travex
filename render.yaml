@@ -1,0 +1,112 @@
+# Render Blueprint for TraveX.
+# Supports both:
+#   1) Full-stack single origin (serves API + built React SPA from Render)
+#   2) Backend API for a separate Vercel frontend (set FRONTEND_URL to your Vercel domain)
+services:
+  - type: web
+    name: travex-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix backend --omit=dev && npm install --include=dev --prefix frontend && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DB_NAME
+        value: travex
+      - key: JWT_SECRET
+        generateValue: true
+      - key: EMAIL_WEBHOOK_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # MongoDB Atlas connection string: mongodb+srv://USER:PASS@cluster.xxxx.mongodb.net/travex
+      - key: MONGODB_URI
+        sync: false
+      # Origins for CORS: Render injects RENDER_EXTERNAL_URL automatically on same-origin deploys.
+      # For separate frontends (e.g. Vercel/Static Site), set FRONTEND_URL (no trailing slash).
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Keeps uploaded photos in MongoDB GridFS (recommended on ephemeral container disks)
+      - key: UPLOAD_STORAGE
+        value: gridfs
+      # Set SEED_ON_EMPTY=true on initial deploy to populate curated trips on an empty database:
+      - key: DEMO_ACCOUNTS_ENABLED
+        value: "false"
+      - key: SEED_ON_EMPTY
+        value: "false"
+      # Optional initial administrator account (recommended on first deploy; remove after creation if preferred):
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        sync: false
+      # AI (Gemini OpenAI-compatible; set AI_API_KEY in Render Dashboard, or switch AI_PROVIDER=local)
+      - key: AI_PROVIDER
+        value: openai
+      - key: AI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: AI_MODEL
+        value: gemini-4-hydrogen
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_API_VERSION
+        value: ""
+      - key: AI_REQUEST_TIMEOUT
+        value: "30000"
+      # Optional Cloud Speech-to-Text / Text-to-Speech (defaults to browser Web Speech API)
+      - key: GOOGLE_CLOUD_SPEECH_API_KEY
+        value: NOT_REQUIRED
+      - key: GOOGLE_CLOUD_TTS_API_KEY
+        value: NOT_REQUIRED
+      # Maps (Leaflet + OpenStreetMap; no paid API keys required)
+      - key: MAP_PROVIDER
+        value: leaflet
+      - key: GOOGLE_MAPS_API_KEY
+        value: NOT_REQUIRED
+      - key: MAPBOX_ACCESS_TOKEN
+        value: NOT_REQUIRED
+      # SMS disabled in production unless Twilio is configured
+      - key: SMS_PROVIDER
+        value: disabled
+      # Production Nodemailer SMTP (never Ethereal or dev-fallback in production)
+      - key: MAIL_PROVIDER
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_SECURE
+        value: "false"
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: TraveX
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: OTP_LENGTH
+        value: "6"
+      - key: OTP_TTL_MINUTES
+        value: "3"
+      - key: OTP_MAX_ATTEMPTS
+        value: "5"
+      - key: OTP_RESEND_COOLDOWN_SECONDS
+        value: "60"
+      # Optional Render Key Value / Redis URL for distributed caching & rate limiting
+      - key: REDIS_URL
+        sync: false
+      # Google Identity Services Web Client ID (backend serves this cleanly via /api/auth/capabilities).
+      # Add BOTH local (http://localhost:5173) and your Render origin (https://your-app.onrender.com)
+      # under "Authorized JavaScript origins" in Google Cloud Console (no Client Secret needed).
+      - key: GOOGLE_CLIENT_ID
+        sync: false

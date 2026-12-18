@@ -1,0 +1,211 @@
+const router = require('express').Router();
+const { TripPackage, TripDeparture, Operator, Place, Landscape, ListingView, SearchLog, User } = require('../models');
+const { asyncHandler } = require('../middleware/errorHandler');
+const { optionalAuth } = require('../middleware/auth');
+const { badRequest, notFoundErr } = require('../utils/http');
+const { effectiveLang } = require('../utils/locale');
+const { msg } = require('../locales/messages');
+
+function parseTripDaysParam(raw, label, lang = 'en') {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+  const clean = String(raw).trim();
+  if (!/^-?\d+$/.test(clean)) throw badRequest(msg(lang, 'misc.tripDaysWholeNumber', { label }));
+  const n = Number(clean);
+  if (n < 1 || n > 60) throw badRequest(msg(lang, 'misc.tripDaysRange', { label }));
+  return n;
+}
+const { escapeRegex } = require('../utils/text');
+const { queryTripCards, listCards, presentCard, presentDeparture, publicOperator, ratingSummary, placeLookup, withPlaces } = require('../services/trips');
+const { expireStaleBookings } = require('../services/bookings');
+const { wrapCached } = require('../services/cache');
+const { normalizeLimit } = require('../utils/pagination');
+
+// GET /api/trips?q=&destination=&category=&minPrice=&maxPrice=&from=&to=&minDays=&maxDays=&city=&travellers=&sort=&page=&limit=
+router.get('/', optionalAuth, asyncHandler(async (req, res) => {
+  const lang = effectiveLang(req);
+  const { q, destination, category, city, sort } = req.query;
+  const pkgQuery = {};
+  const and = [];
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    and.push({ $or: [{ title: rx }, { destination: rx }, { region: rx }, { country: rx }, { summary: rx }, { highlights: rx }, { activities: rx }] });
+  }
+  if (destination) {
+    const rx = new RegExp(escapeRegex(destination), 'i');
+    and.push({ $or: [{ destination: rx }, { region: rx }, { country: rx }] });
+  }
+  if (category) pkgQuery.categories = { $in: String(category).split(',') };
+  if (city) pkgQuery.startLocation = new RegExp(escapeRegex(city), 'i');
+  const minDays = parseTripDaysParam(req.query.minDays, msg(lang, 'misc.minTripLabel'), lang);
+  const maxDays = parseTripDaysParam(req.query.maxDays, msg(lang, 'misc.maxTripLabel'), lang);
+  if (minDays !== null && maxDays !== null && minDays > maxDays) {
+    throw badRequest(msg(lang, 'misc.minTripExceedsMax'));
+  }
+  if (minDays !== null) pkgQuery.durationDays = { ...(pkgQuery.durationDays || {}), $gte: minDays };
+  if (maxDays !== null) pkgQuery.durationDays = { ...(pkgQuery.durationDays || {}), $lte: maxDays };
+  // Directory filters by slug
+  const slugs = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
+  if (req.query.place) {
+    const ids = (await Place.find({ slug: { $in: slugs(req.query.place) } }, '_id').lean()).map((p) => p._id);
+    and.push({ $or: [{ destinationRefs: { $in: ids } }, { departureCityRefs: { $in: ids } }] });
+  }
+  if (req.query.departureCity) {
+    const ids = (await Place.find({ slug: { $in: slugs(req.query.departureCity) }, kind: 'city' }, '_id').lean()).map((p) => p._id);
+    and.push({ departureCityRefs: { $in: ids } });
+  }
+  if (req.query.landscape) {
+    const lids = (await Landscape.find({ slug: { $in: slugs(req.query.landscape) } }, '_id').lean()).map((l) => l._id);
+    const ids = (await Place.find({ landscapes: { $in: lids } }, '_id').lean()).map((p) => p._id);
+    and.push({ destinationRefs: { $in: ids } });
+  }
+  if (req.query.slugs) and.push({ slug: { $in: slugs(req.query.slugs).slice(0, 10) } });
+  if (and.length) pkgQuery.$and = and;
+
+  const from = req.query.from ? new Date(req.query.from) : null;
+  const to = req.query.to ? new Date(`${req.query.to}T23:59:59`) : null;
+  const returnDate = req.query.returnDate ? new Date(`${req.query.returnDate}T23:59:59`) : null;
+  const minPrice = req.query.minPrice ? Number(req.query.minPrice) : null;
+  const maxPrice = req.query.maxPrice ? Number(req.query.maxPrice) : null;
+  const travellers = req.query.travellers ? Math.max(1, Number(req.query.travellers) || 1) : 1;
+  const limit = normalizeLimit(req.query.limit, 60, 100);
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const cursor = req.query.cursor ? String(req.query.cursor) : null;
+
+  const result = await queryTripCards(pkgQuery, {
+    from,
+    to,
+    returnDate,
+    travellers,
+    minPrice,
+    maxPrice,
+    availableOnly: req.query.available === 'true',
+    sort: String(sort || 'departure'),
+    page,
+    limit,
+    cursor,
+    lang,
+  });
+
+  if (q || destination || req.query.place || city || req.query.departureCity) {
+    SearchLog.create({
+      query: String(q || '').slice(0, 200),
+      destination: String(destination || req.query.place || q || '').slice(0, 120),
+      pickupCity: String(city || req.query.departureCity || '').slice(0, 120),
+      category: String(category || '').slice(0, 60),
+      resultCount: result.total,
+      source: 'search',
+      user: req.user?._id || null,
+    }).catch(() => { });
+  }
+
+  res.json({
+    success: true,
+    data: result,
+  });
+}));
+
+// GET /api/trips/meta — facets for filters and the destinations page (Redis/L1 cached).
+router.get('/meta', asyncHandler(async (req, res) => {
+  const ttlSec = Math.max(10, Number(process.env.CACHE_TTL_TRIPS_META_SEC) || 300);
+  const data = await wrapCached('trips:meta', {
+    ttlSec,
+    fetcher: async () => {
+      const rows = await listCards({});
+      const destinations = new Map();
+      const cities = new Set();
+      const categories = new Map();
+      for (const { card } of rows) {
+        const key = card.destination;
+        if (key) {
+          const cur = destinations.get(key) || { name: key, region: card.region, country: card.country, tripCount: 0, image: card.coverImage, priceFrom: null };
+          cur.tripCount += 1;
+          if (card.priceFrom != null) cur.priceFrom = cur.priceFrom == null ? card.priceFrom : Math.min(cur.priceFrom, card.priceFrom);
+          destinations.set(key, cur);
+        }
+        if (card.startLocation) cities.add(card.startLocation);
+        for (const c of card.categories || []) categories.set(c, (categories.get(c) || 0) + 1);
+      }
+      const placeFacet = (key) => {
+        const m = new Map();
+        for (const { card } of rows) for (const p of card.places[key]) m.set(p.slug, { slug: p.slug, name: p.name, tripCount: (m.get(p.slug)?.tripCount || 0) + 1 });
+        return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+      };
+      const prices = rows.map((r) => r.card.priceFrom).filter((p) => p != null);
+      return {
+        destinations: [...destinations.values()].sort((a, b) => b.tripCount - a.tripCount),
+        cities: [...cities].sort(),
+        categories: [...categories.entries()].map(([name, count]) => ({ name, count })),
+        priceRange: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
+        totalTrips: rows.length,
+        places: { destinations: placeFacet('destinations'), departureCities: placeFacet('departureCities') },
+        landscapes: [...new Set(rows.flatMap((r) => r.card.landscapes))].sort(),
+      };
+    },
+  });
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ success: true, data });
+}));
+
+// GET /api/trips/:slug — full detail. Owners and admins can preview unpublished packages.
+router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
+  const lang = effectiveLang(req);
+  const pkg = await TripPackage.findOne({ slug: req.params.slug }).lean();
+  if (!pkg) throw notFoundErr(msg(lang, 'discover.tripNotFound'));
+  const operator = await Operator.findById(pkg.operator).lean();
+  const isOwner = req.user && operator && String(operator.owner) === String(req.user._id);
+  const isAdmin = req.user && req.user.role === 'admin';
+  const isPublic = pkg.status === 'published' && operator && operator.status === 'approved';
+  if (!isPublic && !isOwner && !isAdmin) throw notFoundErr(msg(lang, 'discover.tripNotFound'));
+
+  // Organiser insights: one public page view. Owners, admins and obvious bots aren't counted.
+  // Fire-and-forget so a counting problem never breaks the page.
+  if (isPublic && !isOwner && !isAdmin && !/bot|crawl|spider|slurp|preview|monitor|lighthouse/i.test(req.get('user-agent') || '')) {
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    ListingView.updateOne({ package: pkg._id, day }, { $inc: { count: 1 }, $setOnInsert: { operator: pkg.operator } }, { upsert: true }).catch(() => { });
+  }
+
+  if (isPublic && req.user) {
+    User.updateOne({ _id: req.user._id }, { $pull: { recentlyViewed: { package: pkg._id } } })
+      .then(() => User.updateOne(
+        { _id: req.user._id },
+        { $push: { recentlyViewed: { $each: [{ package: pkg._id, viewedAt: new Date() }], $position: 0, $slice: 20 } } }
+      ))
+      .catch(() => { });
+  }
+
+  await expireStaleBookings();
+  const deps = await TripDeparture.find({ package: pkg._id, status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } }).sort({ startDate: 1 }).lean();
+  const reviews = await ratingSummary(pkg._id);
+
+  let similar = [];
+  if (isPublic) {
+    const rows = await listCards({ _id: { $ne: pkg._id }, $or: [{ categories: { $in: pkg.categories || [] } }, { region: pkg.region || '__none__' }] }, { limit: 12 });
+    similar = rows.map((r) => r.card).slice(0, 4);
+  }
+
+  // Linked places from the India content directory (empty when not linked yet).
+  const card = withPlaces(presentCard(pkg, deps, operator, { average: reviews.average, count: reviews.count }), pkg, await placeLookup([pkg]));
+  res.json({
+    success: true,
+    data: {
+      ...pkg,
+      ...card,
+      preview: !isPublic,
+      departures: deps.map(presentDeparture),
+      operator: {
+        ...publicOperator(operator),
+        description: operator.description,
+        contactEmail: operator.contactEmail,
+        contactPhone: operator.contactPhone,
+        instagram: operator.instagram,
+        website: operator.website,
+        foundedYear: operator.foundedYear,
+        memberSince: operator.createdAt,
+      },
+      reviews,
+      similar,
+    },
+  });
+}));
+
+module.exports = router;

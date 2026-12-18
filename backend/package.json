@@ -1,0 +1,52 @@
+{
+  "name": "travex-backend",
+  "version": "1.0.0",
+  "description": "TraveX API – Centralized Platform for Trip Discovery and Sharing",
+  "license": "AGPL-3.0-only",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "seed:trips": "node src/seedTrips.js",
+    "ingest:datasets": "node src/datasets/ingestDatasets.js",
+    "ingest:curated-trips": "node src/datasets/ingestCuratedTrips.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "lint": "eslint .",
+    "migrate": "node src/migrate.js",
+    "bootstrap-admin": "node src/bootstrapAdmin.js",
+    "set-password": "node src/setPassword.js"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@sentry/node": "^11.27.0",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.4",
+    "razorpay": "^2.9.8",
+    "sharp": "^0.35.6",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^10.14.0",
+    "globals": "^17.14.0",
+    "mongodb-memory-server": "^12.0.0",
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.2.6"
+    }
+  }
+}

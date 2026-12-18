@@ -1,0 +1,70 @@
+{
+  "eyebrow": "मार्ग तुलना इंजिन",
+  "routeCorridorKm": "({{km}} कि.मी. रस्ते मार्ग)",
+  "enRouteCities": "मार्गावरील शहरे:",
+  "driveTime": "प्रवास वेळ ~{{time}}",
+  "travellers_one": "{{count}} प्रवासी",
+  "travellers_other": "{{count}} प्रवासी",
+  "picks": {
+    "cheapest": "सर्वात स्वस्त पर्याय",
+    "fastest": "सर्वात वेगवान पर्याय",
+    "bestBalanced": "सर्वोत्तम संतुलित मूल्य",
+    "inBudget": "बजेटमध्ये समाविष्ट",
+    "useMode": "पर्याय निवडा",
+    "perPerson": "/व्यक्ती"
+  },
+  "controls": {
+    "filterSort": "फिल्टर आणि क्रमवारी:",
+    "sort": "क्रम",
+    "sortOptions": {
+      "best": "सर्वोत्तम संतुलन",
+      "cheapest": "सर्वात कमी खर्च",
+      "fastest": "सर्वात जलद प्रवास",
+      "shortest": "सर्वात जवळचे अंतर",
+      "transfers": "किमान थांबे",
+      "convenience": "सर्वात सोयीस्कर"
+    },
+    "maxFare": "कमाल भाडे/व्यक्ती (₹)",
+    "maxHours": "कमाल तास",
+    "directOnly": "केवळ थेट / ० थांबे",
+    "anyPlaceholder": "कोणतेही"
+  },
+  "modes": {
+    "flight": "विमान",
+    "train": "रेल्वे",
+    "bus": "बस",
+    "cab": "आउटस्टेशन कॅब",
+    "self_drive": "सेल्फ-ड्राइव्ह कार",
+    "local": "लोकल कॅब / मेट्रो / ऑटो"
+  },
+  "labels": {
+    "estimatedCost": "अंदाजे खर्च",
+    "fareRange": "भाडे श्रेणी",
+    "groupTotal": "गटाचा एकूण खर्च",
+    "duration": "कालावधी",
+    "distance": "अंतर",
+    "departure": "प्रस्थान",
+    "arrival": "आगमन",
+    "stops": "थांबे",
+    "direct": "थेट",
+    "transfersCount": "{{count}} थांबे",
+    "comfort": "सुविधा आणि श्रेणी",
+    "availability": "उपलब्धता",
+    "tradeOff": "तुलनात्मक टीप",
+    "booking": "बुकिंग लिंक्स",
+    "unavailable": "लागू नाही / अनुपलब्ध"
+  },
+  "routePriceCard": {
+    "eyebrow": "मार्ग दर तुलना",
+    "distanceApprox": "(~{{km}} कि.मी.)",
+    "fromLabel": "पासून",
+    "fromPlaceholder": "सुरुवातीचे शहर (उदा. इंदूर)",
+    "planRoute": "मार्ग पहा",
+    "typicalFare": "किंमत तुलना (सामान्य भाडे)",
+    "cheapest": "सर्वात स्वस्त",
+    "fastest": "सर्वात वेगवान"
+  },
+  "lowestPriceAvailable": "सर्वात कमी किंमत उपलब्ध",
+  "liveApi": "लाइव्ह API",
+  "matrixAria": "प्रवास तुलना तक्ता"
+}

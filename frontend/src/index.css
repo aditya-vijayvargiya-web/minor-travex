@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Malayalam", "Noto Sans Gujarati", "Nirmala UI", "Kohinoor Devanagari", "Kohinoor Telugu", "Kohinoor Gujarati", "Malayalam Sangam MN", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand: #FF6B2B;
+  --color-brand-hover: #EA5315;
+  --color-brand-ink: #A93B10;
+  /* orange text on light surfaces, AA contrast */
+  --color-brand-soft: #FFAA80;
+  --color-action: #CC430B;
+  /* interactive elements with white text, WCAG AA */
+  --color-action-hover: #A13205;
+  /* hover state, WCAG AA */
+  --color-peach: #FFE2CC;
+  --color-ivory: #FFF9F2;
+  --color-sand: #FFF0E0;
+  --color-ink: #241F1B;
+  --color-muted: #81766D;
+  --color-subtle: #665B53;
+  /* secondary text at small sizes, AA on ivory */
+  --color-line: #F0DEC9;
+  --color-success: #1E6E46;
+  /* AA for small pill text on success-bg */
+  --color-success-bg: #DCF5E7;
+  --color-warning: #8C5808;
+  /* AA on warning-bg */
+  --color-warning-bg: #FEF0CE;
+  --color-danger: #B03A30;
+  --color-danger-bg: #FDE5E2;
+
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+
+  --shadow-soft: 0 1px 2px rgb(36 31 27 / 0.04), 0 8px 24px -12px rgb(36 31 27 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(36 31 27 / 0.04), 0 18px 40px -18px rgb(36 31 27 / 0.22);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --header-height: 4rem;
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+  }
+
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 8% 0%, rgba(255, 226, 204, 0.55) 0%, transparent 42%),
+      radial-gradient(circle at 92% 10%, rgba(255, 240, 224, 0.7) 0%, transparent 40%);
+    font-feature-settings: "tnum" 0;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: var(--color-peach);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  /* Generous line-height & safe wrapping for Devanagari, Telugu, Malayalam & Gujarati vowel signs/conjuncts */
+  :is(html[lang="hi"], html[lang="hi-IN"], html[lang="mr"], html[lang="mr-IN"], html[lang="te"], html[lang="te-IN"], html[lang="ml"], html[lang="ml-IN"], html[lang="gu"], html[lang="gu-IN"]) body {
+    line-height: 1.65;
+  }
+
+  :is(html[lang="hi"], html[lang="hi-IN"], html[lang="mr"], html[lang="mr-IN"], html[lang="te"], html[lang="te-IN"], html[lang="ml"], html[lang="ml-IN"], html[lang="gu"], html[lang="gu-IN"]) :is(h1, h2, h3, h4, p, span, a, button) {
+    overflow-wrap: break-word;
+  }
+
+  :is(html[lang="hi"], html[lang="hi-IN"], html[lang="mr"], html[lang="mr-IN"], html[lang="te"], html[lang="te-IN"], html[lang="ml"], html[lang="ml-IN"], html[lang="gu"], html[lang="gu-IN"]) :is(h1, h2, h3, h4) {
+    line-height: 1.24;
+    letter-spacing: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@utility glass {
+  background: rgba(255, 252, 248, 0.78);
+  border: 1px solid rgba(255, 226, 204, 0.8);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Flight cursor (components/FlightCursor.jsx). The class is only present on fine-pointer devices
+   with motion allowed, and only on public pages. Native cursors return on every control. */
+@layer base {
+
+  html.flight-cursor,
+  html.flight-cursor * {
+    cursor: none;
+  }
+
+  html.flight-cursor :is(a, button, select, summary, label, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [data-native-cursor]),
+  html.flight-cursor :is(a, button, select, summary, label, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [data-native-cursor]) * {
+    cursor: pointer;
+  }
+
+  html.flight-cursor :is(input, textarea, [contenteditable="true"]) {
+    cursor: text;
+  }
+
+  html.flight-cursor :is(input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="submit"], input[type="button"]) {
+    cursor: pointer;
+  }
+
+  html.flight-cursor :is(:disabled, [aria-disabled="true"]),
+  html.flight-cursor :is(:disabled, [aria-disabled="true"]) * {
+    cursor: not-allowed;
+  }
+
+  html.flight-cursor [data-cursor-passthrough] {
+    cursor: none;
+  }
+}

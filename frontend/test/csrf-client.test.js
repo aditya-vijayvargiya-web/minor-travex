@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import api, { clearCsrfToken, resolveApiBase, resolveAssetUrl } from '../src/lib/api.js';
+
+test('Axios api client fetches /auth/csrf for mutations, sends X-CSRF-Token, and retries once on CSRF error', async () => {
+  const originalAdapter = api.defaults.adapter;
+  const calls = [];
+  let csrfIssueCount = 0;
+  let forceStaleOnce = true;
+
+  clearCsrfToken();
+
+  api.defaults.adapter = async (config) => {
+    calls.push({ method: config.method, url: config.url, header: config.headers?.get?.('X-CSRF-Token') || config.headers?.['X-CSRF-Token'] || '' });
+
+    if (config.url === '/auth/csrf' && config.method === 'get') {
+      csrfIssueCount += 1;
+      const token = `token-${csrfIssueCount}`;
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: { 'x-csrf-token': token },
+        config,
+        data: { success: true, data: { csrfToken: token } },
+      };
+    }
+
+    if (config.url === '/bookings' && config.method === 'post') {
+      const sent = config.headers?.get?.('X-CSRF-Token') || config.headers?.['X-CSRF-Token'];
+      if (forceStaleOnce && sent === 'token-1') {
+        forceStaleOnce = false;
+        const err = new Error('CSRF mismatch');
+        err.response = { status: 403, data: { success: false, code: 'CSRF_TOKEN_INVALID', message: 'Invalid CSRF token' } };
+        err.config = config;
+        throw err;
+      }
+      return {
+        status: 201,
+        statusText: 'Created',
+        headers: { 'x-csrf-token': sent },
+        config,
+        data: { success: true, data: { id: 'booking-1' } },
+      };
+    }
+
+    return {
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+      data: { success: true, data: { ok: true } },
+    };
+  };
+
+  try {
+    // GET does not eagerly trigger /auth/csrf
+    await api.get('/trips');
+    assert.equal(csrfIssueCount, 0);
+
+    // First POST fetches /auth/csrf -> receives token-1 -> gets 403 CSRF_TOKEN_INVALID -> retries with token-2
+    const res = await api.post('/bookings', { departureId: 'd1', seats: 1 });
+    assert.deepEqual(res, { id: 'booking-1' });
+    assert.equal(csrfIssueCount, 2);
+
+    // Subsequent PUT reuses token-2 without extra /auth/csrf call
+    await api.put('/auth/me', { name: 'Asha' });
+    assert.equal(csrfIssueCount, 2);
+    const putCall = calls.find((c) => c.method === 'put' && c.url === '/auth/me');
+    assert.equal(putCall.header, 'token-2');
+  } finally {
+    api.defaults.adapter = originalAdapter;
+    clearCsrfToken();
+  }
+});
+
+test('resolveApiBase and resolveAssetUrl normalize same-origin and split-origin URLs safely', () => {
+  assert.equal(resolveApiBase(), '/api');
+  assert.equal(resolveAssetUrl('/uploads/photo.webp'), '/uploads/photo.webp');
+  assert.equal(resolveAssetUrl('https://cdn.example.com/img.jpg'), 'https://cdn.example.com/img.jpg');
+});

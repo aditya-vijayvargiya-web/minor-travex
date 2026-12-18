@@ -1,0 +1,156 @@
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
+const { requestLog } = require('./middleware/requestLog');
+const { attachLocale } = require('./middleware/locale');
+const { msg } = require('./locales/messages');
+const { requestSelfOrigin, resolveAllowedOrigins } = require('./config/origins');
+const { csrfProtection } = require('./middleware/csrf');
+const { getCacheStats } = require('./services/cache');
+const { getDbTopology } = require('./config/db');
+const { getObservabilityMetrics } = require('./services/observability');
+const { getRealtimeInfo } = require('./realtime');
+
+const app = express();
+app.set('trust proxy', 1);
+
+// First middleware in: every response gets an X-Request-Id and one JSON log line records
+// the request (requestLog runs before the database 503 gate, so that path gets an id too).
+app.use(requestLog());
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'script-src': ["'self'", 'https://accounts.google.com/gsi/client', 'https://checkout.razorpay.com'],
+      'frame-src': ["'self'", 'https://accounts.google.com', 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
+      'connect-src': ["'self'", 'ws:', 'wss:', 'https://accounts.google.com', 'https://oauth2.googleapis.com', 'https://api.razorpay.com', 'https://lumberjack.razorpay.com'],
+      'font-src': ["'self'", 'https://fonts.gstatic.com'],
+      'media-src': ["'self'", 'blob:', 'data:'],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
+    },
+  },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginEmbedderPolicy: false,
+}));
+
+app.use(cors((req, cb) => {
+  const origin = req.headers.origin;
+  const selfOrigin = requestSelfOrigin(req);
+  const allowed = !origin
+    || (selfOrigin && origin === selfOrigin)
+    || resolveAllowedOrigins(process.env).includes(origin);
+  cb(null, {
+    origin: allowed,
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Request-Id', 'X-TraveX-Lang', 'Accept-Language'],
+    exposedHeaders: ['X-Request-Id', 'X-CSRF-Token', 'Content-Language'],
+  });
+}));
+// Razorpay webhook signature verification requires exact raw JSON bytes; keep strict JSON parsing elsewhere.
+app.use((req, res, next) => {
+  if (req.originalUrl === '/api/webhooks/razorpay') return next();
+  return express.json({ limit: '5mb' })(req, res, next);
+});
+app.use(cookieParser());
+app.use(attachLocale());
+
+// Uploaded photos come from the active storage adapter (UPLOAD_STORAGE=disk|gridfs).
+app.use('/uploads', require('./routes/files'));
+
+// Health reports database readiness so hosts and humans can see why the API isn't serving.
+// In production the reason (host names, raw driver errors) stays in the server logs, not in public responses.
+const hideDbError = () => process.env.NODE_ENV === 'production';
+
+app.get('/api/health', (req, res) => {
+  const db = req.app.locals.db;
+  const ok = !db || db.ready;
+  const reason = db?.error && hideDbError() ? 'unavailable' : db?.error;
+  const c = getCacheStats();
+  const dbTopology = getDbTopology();
+  const observability = getObservabilityMetrics();
+  res.status(ok ? 200 : 503).json({
+    success: ok,
+    data: {
+      status: ok ? 'ok' : db.state,
+      database: db ? (db.ready ? 'ready' : reason || 'connecting') : 'ready',
+      dbTopology,
+      cache: {
+        backend: c.backend,
+        redisConnected: c.redisConnected,
+        hits: c.hits,
+        misses: c.misses,
+        errors: c.errors,
+      },
+      observability,
+      realtime: getRealtimeInfo(),
+    },
+  });
+});
+
+app.get('/api/health/ready', (req, res) => {
+  const db = req.app.locals.db;
+  const ready = !db || db.ready;
+  res.status(ready ? 200 : 503).json({
+    success: ready,
+    data: {
+      ready,
+      state: db ? db.state : 'ready',
+      uptimeSec: Math.round(process.uptime()),
+    },
+  });
+});
+
+// Until the database is connected, answer API calls immediately with a readable 503
+// rather than letting them hang. (Tests attach the DB before creating the app, so no state = ready.)
+app.use('/api', (req, res, next) => {
+  const db = req.app.locals.db;
+  if (!db || db.ready) return next();
+  let message = msg(req.lang, 'http.dbStarting');
+  if (db.error) message = hideDbError() ? msg(req.lang, 'http.dbUnavailable') : `${msg(req.lang, 'http.dbUnavailable')} ${db.error}`;
+  return res.status(503).json({ success: false, code: 'DB_UNAVAILABLE', message });
+});
+app.use('/api', csrfProtection);
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/trips', require('./routes/trips'));
+app.use('/api/india', require('./routes/india'));
+app.use('/api/saved', require('./routes/saved'));
+app.use('/api/discover', require('./routes/discover'));
+app.use('/api/groups', require('./routes/groups'));
+app.use('/api/organisers', require('./routes/organisers'));
+app.use('/api/bookings', require('./routes/bookings'));
+app.use('/api/operator', require('./routes/operator'));
+app.use('/api/ai', require('./routes/ai'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api/reports', require('./routes/reports'));
+app.use('/api/uploads', require('./routes/uploads'));
+app.use('/api/trusted-contacts', require('./routes/trustedContacts'));
+app.use('/api/shares', require('./routes/shares'));
+app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/webhooks', require('./routes/webhooks'));
+app.use('/api/locations', require('./routes/locations'));
+app.use('/api/planner', require('./routes/planner'));
+app.use('/api', notFound);
+
+// In production the built SPA is served from the same origin.
+const clientDist = path.join(__dirname, '..', '..', 'frontend', 'dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist, { maxAge: '1h', index: false }));
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/assets/')) return notFound(req, res);
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
+
+app.use(notFound);
+app.use(errorHandler);
+
+app.resolveAllowedOrigins = resolveAllowedOrigins;
+module.exports = app;

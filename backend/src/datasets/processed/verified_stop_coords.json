@@ -1,0 +1,1821 @@
+{
+  "sam dunes": {
+    "name": "sam dunes",
+    "state": "Rajasthan",
+    "lat": 26.8284,
+    "lng": 70.5075,
+    "address": "Sam, Jaisalmer Tehsil, Jaisalmer, Rajasthan, 345030, India",
+    "source": "osm_nominatim_verified"
+  },
+  "nathdwara": {
+    "name": "Nathdwara",
+    "state": "Rajasthan",
+    "lat": 24.93,
+    "lng": 73.82,
+    "source": "wikipedia:Nathdwara"
+  },
+  "kumbhalgarh": {
+    "name": "Kumbhalgarh",
+    "state": "Rajasthan",
+    "lat": 25.1489,
+    "lng": 73.5803,
+    "source": "wikipedia:Kumbhalgarh"
+  },
+  "dilwara": {
+    "name": "Dilwara",
+    "state": "Rajasthan",
+    "lat": 24.6093,
+    "lng": 72.7231,
+    "source": "wikipedia:Dilwara Temples"
+  },
+  "guru shikhar": {
+    "name": "Guru Shikhar",
+    "state": "Rajasthan",
+    "lat": 24.6499,
+    "lng": 72.7763,
+    "source": "wikipedia:Guru Shikhar"
+  },
+  "savitri hill": {
+    "name": "Savitri Hill",
+    "state": "Rajasthan",
+    "lat": 26.4872,
+    "lng": 74.5542,
+    "source": "wikipedia:Brahma Temple, Pushkar"
+  },
+  "junagarh fort": {
+    "name": "junagarh fort",
+    "state": "Rajasthan",
+    "lat": 28.0223,
+    "lng": 73.3181,
+    "address": "Junagarh Fort, Junagarh Fort Road, Lalgarh, Bikaner, Bikaner Tehsil, Bikaner, Rajasthan, 334001, India",
+    "source": "osm_nominatim_verified"
+  },
+  "deshnok": {
+    "name": "Deshnok",
+    "state": "Rajasthan",
+    "lat": 27.7906,
+    "lng": 73.3408,
+    "source": "wikipedia:Karni Mata Temple"
+  },
+  "ranthambore fort": {
+    "name": "Ranthambore Fort",
+    "state": "Rajasthan",
+    "lat": 26.0203,
+    "lng": 76.455,
+    "source": "wikipedia:Ranthambore Fort"
+  },
+  "bundi palace": {
+    "name": "Bundi Palace",
+    "state": "Rajasthan",
+    "lat": 25.44,
+    "lng": 75.64,
+    "source": "wikipedia:Bundi"
+  },
+  "jibhi": {
+    "name": "Jibhi",
+    "state": "Himachal Pradesh",
+    "lat": 31.6375,
+    "lng": 77.3444,
+    "source": "wikipedia:Banjar, India"
+  },
+  "jalori pass": {
+    "name": "Jalori Pass",
+    "state": "Himachal Pradesh",
+    "lat": 31.6375,
+    "lng": 77.3444,
+    "source": "wikipedia:Banjar, India"
+  },
+  "khajjiar": {
+    "name": "Khajjiar",
+    "state": "Himachal Pradesh",
+    "lat": 32.5462,
+    "lng": 76.0581,
+    "source": "wikipedia:Khajjiar"
+  },
+  "kalatop": {
+    "name": "Kalatop",
+    "state": "Himachal Pradesh",
+    "lat": 32.55,
+    "lng": 76.01,
+    "source": "wikipedia:Kalatop Khajjiar Sanctuary"
+  },
+  "chamba": {
+    "name": "Chamba",
+    "state": "Himachal Pradesh",
+    "lat": 32.1482,
+    "lng": 76.4186,
+    "source": "wikipedia:Chamba, Himachal Pradesh"
+  },
+  "naggar castle": {
+    "name": "Naggar Castle",
+    "state": "Himachal Pradesh",
+    "lat": 32.112,
+    "lng": 77.165,
+    "source": "wikipedia:Naggar Castle"
+  },
+  "roerich gallery": {
+    "name": "roerich gallery",
+    "state": "Himachal Pradesh",
+    "lat": 32.112,
+    "lng": 77.1646,
+    "address": "Naggar Castle, Old Kulu Highway, Shroh, Sakar Vehad, Patar, Kullu, Himachal Pradesh, 175130, India",
+    "source": "osm_nominatim_verified"
+  },
+  "kushalnagar": {
+    "name": "Kushalnagar",
+    "state": "Karnataka",
+    "lat": 12.4574,
+    "lng": 75.9603,
+    "source": "wikipedia:Kushalanagar"
+  },
+  "north bay": {
+    "name": "North Bay",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.5775,
+    "lng": 92.2444,
+    "source": "wikipedia:North Sentinel Island"
+  },
+  "paradise beach": {
+    "name": "Paradise Beach",
+    "state": "Puducherry",
+    "lat": 11.8747,
+    "lng": 79.8157,
+    "source": "wikipedia:Eden Beach Puducherry"
+  },
+  "chilika lake": {
+    "name": "Chilika Lake",
+    "state": "Odisha",
+    "lat": 19.7167,
+    "lng": 85.3167,
+    "source": "wikipedia:Chilika Lake"
+  },
+  "rumtek": {
+    "name": "Rumtek",
+    "state": "Sikkim",
+    "lat": 27.2886,
+    "lng": 88.5614,
+    "source": "wikipedia:Rumtek Monastery"
+  },
+  "tsomgo lake": {
+    "name": "Tsomgo Lake",
+    "state": "Sikkim",
+    "lat": 27.3753,
+    "lng": 88.7639,
+    "source": "wikipedia:Lake Tsomgo"
+  },
+  "loktak lake": {
+    "name": "Loktak Lake",
+    "state": "Manipur",
+    "lat": 24.55,
+    "lng": 93.7833,
+    "source": "wikipedia:Loktak Lake"
+  },
+  "modhera": {
+    "name": "Modhera",
+    "state": "Gujarat",
+    "lat": 23.5838,
+    "lng": 72.1327,
+    "source": "wikipedia:Sun Temple, Modhera"
+  },
+  "garudeshwar": {
+    "name": "Garudeshwar",
+    "state": "Gujarat",
+    "lat": 21.838,
+    "lng": 73.7191,
+    "source": "wikipedia:Statue of Unity"
+  },
+  "gwalior fort": {
+    "name": "Gwalior Fort",
+    "state": "Madhya Pradesh",
+    "lat": 26.2125,
+    "lng": 78.1775,
+    "source": "wikipedia:Gwalior"
+  },
+  "malpe": {
+    "name": "Malpe",
+    "state": "Karnataka",
+    "lat": 13.3795,
+    "lng": 74.673,
+    "source": "wikipedia:Malpe"
+  },
+  "sarnath": {
+    "name": "Sarnath",
+    "state": "Uttar Pradesh",
+    "lat": 25.378,
+    "lng": 83.0251,
+    "source": "wikipedia:Sarnath"
+  },
+  "mukteshwar": {
+    "name": "Mukteshwar",
+    "state": "Uttarakhand",
+    "lat": 29.4722,
+    "lng": 79.6479,
+    "source": "wikipedia:Mukteshwar"
+  },
+  "kannur": {
+    "name": "Kannur",
+    "state": "Kerala",
+    "lat": 11.8745,
+    "lng": 75.3704,
+    "source": "wikipedia:Kannur"
+  },
+  "kapurthala": {
+    "name": "Kapurthala",
+    "state": "Punjab",
+    "lat": 31.38,
+    "lng": 75.38,
+    "source": "wikipedia:Kapurthala"
+  },
+  "kuldhara": {
+    "name": "Kuldhara",
+    "state": "Rajasthan",
+    "lat": 26.8351,
+    "lng": 70.859,
+    "address": "Kuldhar, Jaisalmer, Rajasthan",
+    "source": "arcgis_world"
+  },
+  "nawalgarh": {
+    "name": "Nawalgarh",
+    "state": "Rajasthan",
+    "lat": 27.8459,
+    "lng": 75.255,
+    "address": "Nawalgarh, Jhunjhunu, Rajasthan",
+    "source": "arcgis_world"
+  },
+  "chambal": {
+    "name": "chambal",
+    "state": "Rajasthan",
+    "lat": 25.1179,
+    "lng": 75.7256,
+    "address": "Garadia Mahadev Temple Road, Kota, Ladpura Tehsil, Kota, Rajasthan, 324001, India",
+    "source": "osm_nominatim_verified"
+  },
+  "nishat": {
+    "name": "Nishat",
+    "state": "Jammu & Kashmir",
+    "lat": 34.1301,
+    "lng": 74.8792,
+    "address": "Nishat, Srinagar, Jammu and Kashmir",
+    "source": "arcgis_world"
+  },
+  "shalimar": {
+    "name": "Shalimar",
+    "state": "Jammu & Kashmir",
+    "lat": 34.1518,
+    "lng": 74.8773,
+    "address": "Shalimar, Banigam, Srinagar, Jammu and Kashmir",
+    "source": "arcgis_world"
+  },
+  "hazratbal": {
+    "name": "Hazratbal",
+    "state": "Jammu & Kashmir",
+    "lat": 34.1236,
+    "lng": 74.8368,
+    "address": "Hazrat Bal, Srinagar, Jammu and Kashmir",
+    "source": "arcgis_world"
+  },
+  "kalpa": {
+    "name": "Kalpa",
+    "state": "Himachal Pradesh",
+    "lat": 31.5349,
+    "lng": 78.2761,
+    "address": "Kalpa, Kinnaur, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "nako": {
+    "name": "Nako",
+    "state": "Himachal Pradesh",
+    "lat": 31.8818,
+    "lng": 78.6296,
+    "address": "Nako, Kinnaur, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "kibber": {
+    "name": "kibber",
+    "state": "Himachal Pradesh",
+    "lat": 32.3322,
+    "lng": 78.0086,
+    "address": "Kibber, Spiti, Lahaul and Spiti, Himachal Pradesh, India",
+    "source": "osm_nominatim_verified"
+  },
+  "hadimba": {
+    "name": "Hadimba",
+    "state": "Himachal Pradesh",
+    "lat": 32.2463,
+    "lng": 77.1827,
+    "address": "Hidimba Devi Temple",
+    "source": "arcgis_world"
+  },
+  "naggar": {
+    "name": "Naggar",
+    "state": "Himachal Pradesh",
+    "lat": 32.1381,
+    "lng": 77.1739,
+    "address": "Naggar, Kulu, Himāchal Pradesh",
+    "source": "arcgis_world"
+  },
+  "mcleod ganj": {
+    "name": "McLeod Ganj",
+    "state": "Himachal Pradesh",
+    "lat": 32.2396,
+    "lng": 76.3237,
+    "address": "McLeod Ganj, Dharamshala, Kangra, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "bhagsu": {
+    "name": "Bhagsu",
+    "state": "Himachal Pradesh",
+    "lat": 32.2201,
+    "lng": 76.3201,
+    "address": "Bhagsu, Kāngra, Himāchal Pradesh",
+    "source": "arcgis_world"
+  },
+  "naddi": {
+    "name": "Naddi",
+    "state": "Himachal Pradesh",
+    "lat": 32.2478,
+    "lng": 76.3033,
+    "address": "Naddi, Dharamshala, Kangra, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "chalal": {
+    "name": "Chalal",
+    "state": "Himachal Pradesh",
+    "lat": 31.3684,
+    "lng": 76.8615,
+    "address": "Kasol, Bilaspur, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "manikaran": {
+    "name": "Manikaran",
+    "state": "Himachal Pradesh",
+    "lat": 32.008,
+    "lng": 77.2777,
+    "address": "Manikaran, Kullu, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "neer garh": {
+    "name": "Neer Garh",
+    "state": "Uttarakhand",
+    "lat": 30.1342,
+    "lng": 78.3292,
+    "address": "Neer Garh Waterfall",
+    "source": "arcgis_world"
+  },
+  "beatles ashram": {
+    "name": "Beatles Ashram",
+    "state": "Uttarakhand",
+    "lat": 30.1114,
+    "lng": 78.3082,
+    "address": "Beatles Ashram",
+    "source": "arcgis_world"
+  },
+  "bhimtal": {
+    "name": "Bhimtal",
+    "state": "Uttarakhand",
+    "lat": 29.3552,
+    "lng": 79.5541,
+    "address": "Bhimtal, Nainital, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "sattal": {
+    "name": "Sattal",
+    "state": "Uttarakhand",
+    "lat": 29.6422,
+    "lng": 80.1876,
+    "address": "Satgal, Pithoragarh, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "landour": {
+    "name": "Landour",
+    "state": "Uttarakhand",
+    "lat": 30.4667,
+    "lng": 78.1,
+    "address": "Landour",
+    "source": "arcgis_world"
+  },
+  "gun hill": {
+    "name": "Gun Hill",
+    "state": "Uttarakhand",
+    "lat": 30.4594,
+    "lng": 78.0703,
+    "address": "Gun Hill",
+    "source": "arcgis_world"
+  },
+  "kempty": {
+    "name": "Kempty",
+    "state": "Uttarakhand",
+    "lat": 30.4817,
+    "lng": 78.0446,
+    "address": "Kempty Road, Dehradun, Uttarakhand, 248179",
+    "source": "arcgis_world"
+  },
+  "gorson meadow": {
+    "name": "Gorson meadow",
+    "state": "Uttarakhand",
+    "lat": 30.5554,
+    "lng": 79.5546,
+    "address": "Auli",
+    "source": "arcgis_world"
+  },
+  "ghangaria": {
+    "name": "Ghangaria",
+    "state": "Uttarakhand",
+    "lat": 30.7007,
+    "lng": 79.593,
+    "address": "Ghangaria, Chamoli, Uttarākhand",
+    "source": "arcgis_world"
+  },
+  "hemkund": {
+    "name": "Hemkund",
+    "state": "Uttarakhand",
+    "lat": 30.6938,
+    "lng": 79.6164,
+    "address": "Hemkund, Chamoli, Uttarākhand",
+    "source": "arcgis_world"
+  },
+  "tungnath": {
+    "name": "Tungnath",
+    "state": "Uttarakhand",
+    "lat": 30.4927,
+    "lng": 79.2136,
+    "address": "Tungnath, Ukhimath, Rudraprayag, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "chandrashila": {
+    "name": "Chandrashila",
+    "state": "Uttarakhand",
+    "lat": 30.4863,
+    "lng": 79.2213,
+    "address": "Chandrashila",
+    "source": "arcgis_world"
+  },
+  "har ki pauri": {
+    "name": "Har Ki Pauri",
+    "state": "Uttarakhand",
+    "lat": 29.9613,
+    "lng": 78.1769,
+    "address": "Har Ki Pauri, Haridwar, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "triveni ghat": {
+    "name": "Triveni Ghat",
+    "state": "Uttarakhand",
+    "lat": 30.1031,
+    "lng": 78.2998,
+    "address": "Triveni Ghat",
+    "source": "arcgis_world"
+  },
+  "kasar devi": {
+    "name": "Kasar Devi",
+    "state": "Uttarakhand",
+    "lat": 30.1562,
+    "lng": 79.2089,
+    "address": "Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "ranikhet": {
+    "name": "Ranikhet",
+    "state": "Uttarakhand",
+    "lat": 29.6404,
+    "lng": 79.4229,
+    "address": "Ranikhet, Almora, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "gangotri": {
+    "name": "Gangotri",
+    "state": "Uttarakhand",
+    "lat": 30.9975,
+    "lng": 78.9234,
+    "address": "Gangotri, Uttarkashi, Uttarakhand",
+    "source": "arcgis_world"
+  },
+  "badrinath": {
+    "name": "Badrinath",
+    "state": "Uttarakhand",
+    "lat": 30.7333,
+    "lng": 79.2833,
+    "address": "Badrīnāth",
+    "source": "arcgis_world"
+  },
+  "old goa": {
+    "name": "Old Goa",
+    "state": "Goa",
+    "lat": 15.4946,
+    "lng": 73.933,
+    "address": "Old Goa, North Goa, Goa",
+    "source": "arcgis_world"
+  },
+  "candolim": {
+    "name": "Candolim",
+    "state": "Goa",
+    "lat": 15.5235,
+    "lng": 73.7743,
+    "address": "Candolim, Pindus Vaddo, North Goa, Goa",
+    "source": "arcgis_world"
+  },
+  "benaulim": {
+    "name": "Benaulim",
+    "state": "Goa",
+    "lat": 15.3614,
+    "lng": 73.9078,
+    "address": "Benaulim, South Goa, Goa",
+    "source": "arcgis_world"
+  },
+  "agonda": {
+    "name": "Agonda",
+    "state": "Goa",
+    "lat": 15.0415,
+    "lng": 73.9912,
+    "address": "Agonda, Canacona, South Goa, Goa",
+    "source": "arcgis_world"
+  },
+  "colaba": {
+    "name": "Colaba",
+    "state": "Maharashtra",
+    "lat": 18.9249,
+    "lng": 72.8301,
+    "address": "Colaba, Mumbai, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "elephanta": {
+    "name": "Elephanta",
+    "state": "Maharashtra",
+    "lat": 18.9624,
+    "lng": 72.934,
+    "address": "Elephanta",
+    "source": "arcgis_world"
+  },
+  "marine drive": {
+    "name": "Marine Drive",
+    "state": "Maharashtra",
+    "lat": 18.9325,
+    "lng": 72.8238,
+    "address": "Marine Drive, Church Gate, Mumbai, Maharashtra, 400020",
+    "source": "arcgis_world"
+  },
+  "bandra": {
+    "name": "bandra",
+    "state": "Maharashtra",
+    "lat": 19.055,
+    "lng": 72.8402,
+    "address": "Bandra, Gurunanak Marg (Turner Road), Lal Mati (Lal Mitti), Khar, H/W Ward, Mumbai Zone 3, Mumbai, Mumbai Suburban District, Maharashtra, 400052, India",
+    "source": "osm_nominatim_verified"
+  },
+  "shaniwar wada": {
+    "name": "Shaniwar Wada",
+    "state": "Maharashtra",
+    "lat": 18.5162,
+    "lng": 73.846,
+    "address": "Shaniwar Wada",
+    "source": "arcgis_world"
+  },
+  "khandala": {
+    "name": "Khandala",
+    "state": "Maharashtra",
+    "lat": 18.0578,
+    "lng": 74.0262,
+    "address": "Khandala, Satara, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "bibi ka maqbara": {
+    "name": "Bibi Ka Maqbara",
+    "state": "Maharashtra",
+    "lat": 19.8885,
+    "lng": 75.3107,
+    "address": "Bibi Ka Maqbara",
+    "source": "arcgis_world"
+  },
+  "venna lake": {
+    "name": "Venna Lake",
+    "state": "Maharashtra",
+    "lat": 17.9343,
+    "lng": 73.6688,
+    "address": "Venna Lake",
+    "source": "arcgis_world"
+  },
+  "panchgani": {
+    "name": "Panchgani",
+    "state": "Maharashtra",
+    "lat": 18.6653,
+    "lng": 73.1469,
+    "address": "Panchgani, Pen, Raigad, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "wai": {
+    "name": "Wai",
+    "state": "Maharashtra",
+    "lat": 17.9501,
+    "lng": 73.8853,
+    "address": "Wai, Satara, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "murud": {
+    "name": "Murud",
+    "state": "Maharashtra",
+    "lat": 18.3269,
+    "lng": 72.9605,
+    "address": "Murud, Raigad, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "ganpatipule": {
+    "name": "Ganpatipule",
+    "state": "Maharashtra",
+    "lat": 17.8493,
+    "lng": 73.271,
+    "address": "Ganpatipule, Dapoli, Ratnagiri, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "ratnagiri": {
+    "name": "Ratnagiri",
+    "state": "Maharashtra",
+    "lat": 16.9925,
+    "lng": 73.2942,
+    "address": "Ratnagiri, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "panchavati": {
+    "name": "Panchavati",
+    "state": "Maharashtra",
+    "lat": 20.0061,
+    "lng": 73.79,
+    "address": "Panchavati, Nashik, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "trimbakeshwar": {
+    "name": "Trimbakeshwar",
+    "state": "Maharashtra",
+    "lat": 19.9351,
+    "lng": 73.5371,
+    "address": "Trimbakeshwar, Nashik, Maharashtra",
+    "source": "arcgis_world"
+  },
+  "charlotte lake": {
+    "name": "Charlotte Lake",
+    "state": "Maharashtra",
+    "lat": 18.9809,
+    "lng": 73.2615,
+    "address": "Charlotte Lake",
+    "source": "arcgis_world"
+  },
+  "mattupetty": {
+    "name": "Mattupetty",
+    "state": "Kerala",
+    "lat": 10.1167,
+    "lng": 77.1396,
+    "address": "Mattupetty",
+    "source": "arcgis_world"
+  },
+  "top station": {
+    "name": "Top Station",
+    "state": "Kerala",
+    "lat": 10.1234,
+    "lng": 77.2455,
+    "address": "Top Station",
+    "source": "arcgis_world"
+  },
+  "eravikulam": {
+    "name": "Eravikulam",
+    "state": "Kerala",
+    "lat": 9.9688,
+    "lng": 76.288,
+    "address": "Eranakulam, Ernakulam, Keralam",
+    "source": "arcgis_world"
+  },
+  "vythiri": {
+    "name": "Vythiri",
+    "state": "Kerala",
+    "lat": 11.5569,
+    "lng": 76.0399,
+    "address": "Vythiri, Wayanad, Keralam",
+    "source": "arcgis_world"
+  },
+  "edakkal": {
+    "name": "Edakkal",
+    "state": "Kerala",
+    "lat": 11.8121,
+    "lng": 75.44,
+    "address": "Edakkad, Kannur, Keralam",
+    "source": "arcgis_world"
+  },
+  "pookode": {
+    "name": "Pookode",
+    "state": "Kerala",
+    "lat": 10.4391,
+    "lng": 76.2993,
+    "address": "Pookode, Thrissur, Keralam",
+    "source": "arcgis_world"
+  },
+  "mattancherry": {
+    "name": "Mattancherry",
+    "state": "Kerala",
+    "lat": 9.569,
+    "lng": 76.3552,
+    "address": "Mannancherry, Alappuzha, Keralam",
+    "source": "arcgis_world"
+  },
+  "jew town": {
+    "name": "Jew Town",
+    "state": "Kerala",
+    "lat": 9.9382,
+    "lng": 76.2684,
+    "address": "Jew Town",
+    "source": "arcgis_world"
+  },
+  "poovar": {
+    "name": "Poovar",
+    "state": "Kerala",
+    "lat": 8.319,
+    "lng": 77.07,
+    "address": "Poovar, Neyyattinkara, Thiruvananthapuram, Keralam",
+    "source": "arcgis_world"
+  },
+  "kumily": {
+    "name": "Kumily",
+    "state": "Kerala",
+    "lat": 9.6129,
+    "lng": 77.161,
+    "address": "Kumily, Idukki, Keralam",
+    "source": "arcgis_world"
+  },
+  "periyar tiger reserve": {
+    "name": "Periyar Tiger Reserve",
+    "state": "Kerala",
+    "lat": 9.5976,
+    "lng": 77.1727,
+    "address": "Periyar Tiger Reserve",
+    "source": "arcgis_world"
+  },
+  "beypore": {
+    "name": "Beypore",
+    "state": "Kerala",
+    "lat": 11.1715,
+    "lng": 75.8061,
+    "address": "Beypore, Kozhikode, Keralam",
+    "source": "arcgis_world"
+  },
+  "kappad": {
+    "name": "Kappad",
+    "state": "Kerala",
+    "lat": 11.8818,
+    "lng": 75.4297,
+    "address": "Kappad, Kannur, Keralam",
+    "source": "arcgis_world"
+  },
+  "mylapore": {
+    "name": "Mylapore",
+    "state": "Tamil Nadu",
+    "lat": 13.2551,
+    "lng": 79.9002,
+    "address": "Mylapore, Uthukottai, Tiruvallur, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "fort st george": {
+    "name": "Fort St George",
+    "state": "Tamil Nadu",
+    "lat": 13.0791,
+    "lng": 80.2853,
+    "address": "Fort Saint George, George Town, Chennai, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "meenakshi temple": {
+    "name": "meenakshi temple",
+    "state": "Tamil Nadu",
+    "lat": 9.9195,
+    "lng": 78.1188,
+    "address": "Meenakshi Amman Temple, Mela Aadi Veethi, Jaihindpuram, Madurai, Madurai South, Madurai, Tamil Nadu, 625001, India",
+    "source": "osm_nominatim_verified"
+  },
+  "karaikudi": {
+    "name": "Karaikudi",
+    "state": "Tamil Nadu",
+    "lat": 10.0616,
+    "lng": 78.767,
+    "address": "Karāīkuḍī, Sīvgāṅgā, Tamilnaadu",
+    "source": "arcgis_world"
+  },
+  "chettinad": {
+    "name": "Chettinad",
+    "state": "Tamil Nadu",
+    "lat": 10.1614,
+    "lng": 78.7773,
+    "address": "Chettinad, Karaikkudi, Sivaganga, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "coonoor": {
+    "name": "Coonoor",
+    "state": "Tamil Nadu",
+    "lat": 11.3437,
+    "lng": 76.7938,
+    "address": "Coonoor, The Nilgiris, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "nilgiri railway": {
+    "name": "Nilgiri Railway",
+    "state": "Tamil Nadu",
+    "lat": 11.3442,
+    "lng": 76.7913,
+    "address": "Coonoor Railway Station",
+    "source": "arcgis_world"
+  },
+  "coaker’s walk": {
+    "name": "Coaker’s Walk",
+    "state": "Tamil Nadu",
+    "lat": 10.2287,
+    "lng": 77.4933,
+    "address": "Coakers Walk",
+    "source": "arcgis_world"
+  },
+  "pillar rocks": {
+    "name": "Pillar Rocks",
+    "state": "Tamil Nadu",
+    "lat": 10.2099,
+    "lng": 77.4654,
+    "address": "Pillar Rocks",
+    "source": "arcgis_world"
+  },
+  "poombarai": {
+    "name": "Poombarai",
+    "state": "Tamil Nadu",
+    "lat": 10.2341,
+    "lng": 77.4231,
+    "address": "Poombarai, Kodaikanal, Dindigul, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "pamban": {
+    "name": "Pamban",
+    "state": "Tamil Nadu",
+    "lat": 9.279,
+    "lng": 79.2109,
+    "address": "Pāmban, Virudhunagar, Tamil Nādu",
+    "source": "arcgis_world"
+  },
+  "dhanushkodi": {
+    "name": "Dhanushkodi",
+    "state": "Tamil Nadu",
+    "lat": 9.1827,
+    "lng": 79.4101,
+    "address": "Dhanushkodi, Virudhunagar, Tamil Nādu",
+    "source": "arcgis_world"
+  },
+  "darasuram": {
+    "name": "Darasuram",
+    "state": "Tamil Nadu",
+    "lat": 10.9499,
+    "lng": 79.3561,
+    "address": "Dārāsuram, Thanjavur, Tamil Nādu",
+    "source": "arcgis_world"
+  },
+  "suchindram": {
+    "name": "Suchindram",
+    "state": "Tamil Nadu",
+    "lat": 8.1542,
+    "lng": 77.4651,
+    "address": "Suchindram, Kanyakumari, Tamil Nadu",
+    "source": "arcgis_world"
+  },
+  "qutb shahi tombs": {
+    "name": "Qutb Shahi Tombs",
+    "state": "Telangana",
+    "lat": 17.3874,
+    "lng": 78.4,
+    "address": "Qutb Shahi Tombs",
+    "source": "arcgis_world"
+  },
+  "salar jung": {
+    "name": "Salar Jung",
+    "state": "Telangana",
+    "lat": 17.3957,
+    "lng": 78.4219,
+    "address": "Salar Jung Colony, Toli Chowki, Tolichowki South, Hyderabad, Telangana",
+    "source": "arcgis_world"
+  },
+  "thousand pillar temple": {
+    "name": "Thousand Pillar Temple",
+    "state": "Telangana",
+    "lat": 18.0037,
+    "lng": 79.5748,
+    "address": "Thousand Pillar Temple",
+    "source": "arcgis_world"
+  },
+  "ramappa": {
+    "name": "Ramappa",
+    "state": "Telangana",
+    "lat": 17.8007,
+    "lng": 79.0099,
+    "address": "Telangana",
+    "source": "arcgis_world"
+  },
+  "nandi hills": {
+    "name": "Nandi Hills",
+    "state": "Karnataka",
+    "lat": 13.3713,
+    "lng": 77.679,
+    "address": "Nandi Hills, Chikkaballapura, Karnataka",
+    "source": "arcgis_world"
+  },
+  "chamundi hill": {
+    "name": "Chamundi Hill",
+    "state": "Karnataka",
+    "lat": 12.276,
+    "lng": 76.6793,
+    "address": "Chamundi Hill, Kurubarahalli, Mysuru, Karnataka",
+    "source": "arcgis_world"
+  },
+  "srirangapatna": {
+    "name": "Srirangapatna",
+    "state": "Karnataka",
+    "lat": 12.4242,
+    "lng": 76.6781,
+    "address": "Srirangapatna, Mandya, Karnataka",
+    "source": "arcgis_world"
+  },
+  "abbey falls": {
+    "name": "Abbey Falls",
+    "state": "Karnataka",
+    "lat": 12.4584,
+    "lng": 75.7169,
+    "address": "Abbey Falls",
+    "source": "arcgis_world"
+  },
+  "vittala temple": {
+    "name": "Vittala Temple",
+    "state": "Karnataka",
+    "lat": 15.3422,
+    "lng": 76.4755,
+    "address": "Vitthala Mandir, Hampi",
+    "source": "arcgis_world"
+  },
+  "royal enclosure": {
+    "name": "Royal Enclosure",
+    "state": "Karnataka",
+    "lat": 15.3349,
+    "lng": 76.462,
+    "address": "Hampi, Hospet, Vijayanagara, Karnataka",
+    "source": "arcgis_world"
+  },
+  "anegundi": {
+    "name": "Anegundi",
+    "state": "Karnataka",
+    "lat": 15.3574,
+    "lng": 76.4866,
+    "address": "Anegundi, Gangawati, Koppal, Karnataka",
+    "source": "arcgis_world"
+  },
+  "kudle": {
+    "name": "Kudle",
+    "state": "Karnataka",
+    "lat": 14.5463,
+    "lng": 74.324,
+    "address": "Gokarna, Uttara Kannada, Karnataka",
+    "source": "arcgis_world"
+  },
+  "mahabaleshwar temple": {
+    "name": "Mahabaleshwar Temple",
+    "state": "Karnataka",
+    "lat": 14.5435,
+    "lng": 74.3165,
+    "address": "Mahabaleshvar Mandir",
+    "source": "arcgis_world"
+  },
+  "aihole": {
+    "name": "aihole",
+    "state": "Karnataka",
+    "lat": 16.0268,
+    "lng": 75.8835,
+    "address": "PHC Aihole, SH133, Sulibhavi, Hunagunda taluku, Bagalkote, Karnataka, 587124, India",
+    "source": "osm_nominatim_verified"
+  },
+  "pattadakal": {
+    "name": "Pattadakal",
+    "state": "Karnataka",
+    "lat": 15.949,
+    "lng": 75.8106,
+    "address": "Pattadakal, Bagalkot, Karnataka",
+    "source": "arcgis_world"
+  },
+  "swaraj dweep": {
+    "name": "swaraj dweep",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.9652,
+    "lng": 92.9956,
+    "address": "Havelock Island, Vijay Nagar, South Andaman, Andaman and Nicobar Islands, 744211, India",
+    "source": "osm_nominatim_verified"
+  },
+  "shaheed dweep": {
+    "name": "shaheed dweep",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.8314,
+    "lng": 93.0419,
+    "address": "Neil Island, South Andaman, Andaman and Nicobar Islands, India",
+    "source": "osm_nominatim_verified"
+  },
+  "cellular jail": {
+    "name": "Cellular Jail",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.7006,
+    "lng": 92.6752,
+    "address": "Andaman and Nicobar Islands",
+    "source": "arcgis_world"
+  },
+  "netaji subhas chandra bose island": {
+    "name": "Netaji Subhas Chandra Bose Island",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.8193,
+    "lng": 93.0436,
+    "address": "Andaman, Port Blair, South Andaman, Andaman and Nicobar",
+    "source": "arcgis_world"
+  },
+  "raghurajpur": {
+    "name": "Raghurajpur",
+    "state": "Odisha",
+    "lat": 20.4287,
+    "lng": 85.5039,
+    "address": "Raghurampur, Tigiria, Cuttack, Odisha",
+    "source": "arcgis_world"
+  },
+  "satapada": {
+    "name": "Satapada",
+    "state": "Odisha",
+    "lat": 19.6706,
+    "lng": 85.4567,
+    "address": "Satapada, Krushnaprasad, Puri, Odisha",
+    "source": "arcgis_world"
+  },
+  "ghoom": {
+    "name": "Ghoom",
+    "state": "West Bengal",
+    "lat": 27.0056,
+    "lng": 88.2496,
+    "address": "Ghum, Darjeeling, West Bengal",
+    "source": "arcgis_world"
+  },
+  "batasia loop": {
+    "name": "Batasia Loop",
+    "state": "West Bengal",
+    "lat": 27.0161,
+    "lng": 88.2471,
+    "address": "Batasia Loop, Phulbari, Darjeeling, West Bengal",
+    "source": "arcgis_world"
+  },
+  "gosaba": {
+    "name": "Gosaba",
+    "state": "West Bengal",
+    "lat": 22.0503,
+    "lng": 88.8772,
+    "address": "Gosaba, South 24 Parganas, West Bengal",
+    "source": "arcgis_world"
+  },
+  "sundarbans": {
+    "name": "sundarbans",
+    "state": "West Bengal",
+    "lat": 22.3104,
+    "lng": 88.6579,
+    "address": "Canning, Canning - I, South 24 Parganas, West Bengal, 743329, India",
+    "source": "osm_nominatim_verified"
+  },
+  "college street": {
+    "name": "College Street",
+    "state": "West Bengal",
+    "lat": 22.5793,
+    "lng": 88.3678,
+    "address": "College Street, Raja Bazar, Kolkata, West Bengal",
+    "source": "arcgis_world"
+  },
+  "indian museum": {
+    "name": "Indian Museum",
+    "state": "West Bengal",
+    "lat": 22.558,
+    "lng": 88.3507,
+    "address": "Indian Museum",
+    "source": "arcgis_world"
+  },
+  "dakshineswar": {
+    "name": "Dakshineswar",
+    "state": "West Bengal",
+    "lat": 22.6557,
+    "lng": 88.3672,
+    "address": "Dakshineswar, North 24 Parganas, Bengal",
+    "source": "arcgis_world"
+  },
+  "yumthang": {
+    "name": "Yumthang",
+    "state": "Sikkim",
+    "lat": 27.8028,
+    "lng": 88.6997,
+    "address": "Yumthang, North District, Sikkim",
+    "source": "arcgis_world"
+  },
+  "nongriat": {
+    "name": "Nongriat",
+    "state": "Meghalaya",
+    "lat": 25.2444,
+    "lng": 91.6866,
+    "address": "Nongriat, Shella Bholaganj, East Khasi Hills, Meghalaya",
+    "source": "arcgis_world"
+  },
+  "mawlynnong": {
+    "name": "Mawlynnong",
+    "state": "Meghalaya",
+    "lat": 25.2007,
+    "lng": 91.8914,
+    "address": "Mawlynnong, Pynursla, East Khasi Hills, Meghalaya",
+    "source": "arcgis_world"
+  },
+  "dawki": {
+    "name": "Dawki",
+    "state": "Meghalaya",
+    "lat": 25.1904,
+    "lng": 92.028,
+    "address": "Dawki, Amlarem, West Jaintia Hills, Meghalaya",
+    "source": "arcgis_world"
+  },
+  "shnongpdeng": {
+    "name": "Shnongpdeng",
+    "state": "Meghalaya",
+    "lat": 25.2185,
+    "lng": 92.0066,
+    "address": "Shnongpdeng, Amlarem, West Jaintia Hills, Meghalaya",
+    "source": "arcgis_world"
+  },
+  "kaziranga national park": {
+    "name": "Kaziranga National Park",
+    "state": "Assam",
+    "lat": 26.6994,
+    "lng": 93.4778,
+    "address": "Kaziranga National Park, Bokakhat, Golaghat, Assam",
+    "source": "arcgis_world"
+  },
+  "majuli": {
+    "name": "Majuli",
+    "state": "Assam",
+    "lat": 26.9533,
+    "lng": 94.1941,
+    "address": "Majuli, Assam",
+    "source": "arcgis_world"
+  },
+  "sela pass": {
+    "name": "Sela Pass",
+    "state": "Arunachal Pradesh",
+    "lat": 27.5034,
+    "lng": 92.1043,
+    "address": "Sela Pass",
+    "source": "arcgis_world"
+  },
+  "hapoli": {
+    "name": "Hapoli",
+    "state": "Arunachal Pradesh",
+    "lat": 27.5167,
+    "lng": 93.8068,
+    "address": "Hapoli, Ziro, Lower Subansiri, Arunachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "apatani villages": {
+    "name": "Apatani villages",
+    "state": "Arunachal Pradesh",
+    "lat": 27.5288,
+    "lng": 93.9094,
+    "address": "Ziro, Lower Subansiri, Arunachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "kisama": {
+    "name": "Kisama",
+    "state": "Nagaland",
+    "lat": 26.0619,
+    "lng": 94.4682,
+    "address": "Nagaland",
+    "source": "arcgis_world"
+  },
+  "khonoma": {
+    "name": "Khonoma",
+    "state": "Nagaland",
+    "lat": 25.6505,
+    "lng": 94.0247,
+    "address": "Khonoma, Sechu-Zubza, Kohima, Nagaland",
+    "source": "arcgis_world"
+  },
+  "sendra": {
+    "name": "sendra",
+    "state": "Manipur",
+    "lat": 24.5006,
+    "lng": 93.7767,
+    "address": "Moirang, Moirang block, Bishnupur district, Manipur, 795133, India",
+    "source": "osm_nominatim_verified"
+  },
+  "keibul lamjao": {
+    "name": "Keibul Lamjao",
+    "state": "Manipur",
+    "lat": 24.5437,
+    "lng": 93.857,
+    "address": "Keibul Lamjao National Park",
+    "source": "arcgis_world"
+  },
+  "ujjayanta palace": {
+    "name": "ujjayanta palace",
+    "state": "Tripura",
+    "lat": 23.837,
+    "lng": 91.2828,
+    "address": "Ujjayanta Palace, B.K. Road, Haradhan Sangha, Radha Nagar, Agartala, Mohanpur, West Tripura, Tripura, 799001, India",
+    "source": "osm_nominatim_verified"
+  },
+  "neermahal": {
+    "name": "Neermahal",
+    "state": "Tripura",
+    "lat": 23.5065,
+    "lng": 91.3154,
+    "address": "Neermahal",
+    "source": "arcgis_world"
+  },
+  "unakoti": {
+    "name": "Unakoti",
+    "state": "Tripura",
+    "lat": 24.3275,
+    "lng": 92.0179,
+    "address": "Unākoṭi, Tripuraa",
+    "source": "arcgis_world"
+  },
+  "dhordo": {
+    "name": "Dhordo",
+    "state": "Gujarat",
+    "lat": 23.5937,
+    "lng": 69.186,
+    "address": "Dhoro, Nakhatrana, Kachchh, Gujarat",
+    "source": "arcgis_world"
+  },
+  "white rann": {
+    "name": "White Rann",
+    "state": "Gujarat",
+    "lat": 23.5937,
+    "lng": 69.186,
+    "address": "Dhoro, Nakhatrana, Kutch, Gujarat",
+    "source": "arcgis_world"
+  },
+  "mandvi": {
+    "name": "Mandvi",
+    "state": "Gujarat",
+    "lat": 22.8349,
+    "lng": 69.3504,
+    "address": "Mandvi, Kachchh, Gujarat",
+    "source": "arcgis_world"
+  },
+  "adalaj": {
+    "name": "Adalaj",
+    "state": "Gujarat",
+    "lat": 23.167,
+    "lng": 72.587,
+    "address": "Adalaj, Gandhinagar, Gujarat",
+    "source": "arcgis_world"
+  },
+  "statue of unity": {
+    "name": "Statue of Unity",
+    "state": "Gujarat",
+    "lat": 21.8381,
+    "lng": 73.7199,
+    "address": "Statue of Unity",
+    "source": "arcgis_world"
+  },
+  "gir national park": {
+    "name": "Gir National Park",
+    "state": "Gujarat",
+    "lat": 21.1149,
+    "lng": 70.6993,
+    "address": "Gir National Park",
+    "source": "arcgis_world"
+  },
+  "nagoa": {
+    "name": "Nagoa",
+    "state": "Dadra and Nagar Haveli and Daman and Diu",
+    "lat": 20.7077,
+    "lng": 70.9156,
+    "address": "Nagoa Beach",
+    "source": "arcgis_world"
+  },
+  "ghoghla": {
+    "name": "Ghoghla",
+    "state": "Dadra and Nagar Haveli and Daman and Diu",
+    "lat": 20.738,
+    "lng": 71.0049,
+    "address": "Ghoghala Beach",
+    "source": "arcgis_world"
+  },
+  "udayagiri": {
+    "name": "Udayagiri",
+    "state": "Madhya Pradesh",
+    "lat": 23.0738,
+    "lng": 78.204,
+    "address": "Udayagiri, Raisen, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "bhimbetka": {
+    "name": "bhimbetka",
+    "state": "Madhya Pradesh",
+    "lat": 22.9374,
+    "lng": 77.6112,
+    "address": "Bhimbetka Rock Shelters, NH46, Bhiyanpur, Obaidullaganj, Goharganj Tahsil, Raisen, Madhya Pradesh, 464990, India",
+    "source": "osm_nominatim_verified"
+  },
+  "panna national park": {
+    "name": "Panna National Park",
+    "state": "Madhya Pradesh",
+    "lat": 24.5945,
+    "lng": 80.018,
+    "address": "Panna National Park",
+    "source": "arcgis_world"
+  },
+  "khatia": {
+    "name": "Khatia",
+    "state": "Madhya Pradesh",
+    "lat": 21.88,
+    "lng": 80.5634,
+    "address": "Kanha National Park, Bālāghāt, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "mukki": {
+    "name": "Mukki",
+    "state": "Madhya Pradesh",
+    "lat": 21.88,
+    "lng": 80.5634,
+    "address": "Kanha National Park, Bālāghāt, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "datia": {
+    "name": "Datia",
+    "state": "Madhya Pradesh",
+    "lat": 25.6577,
+    "lng": 78.4578,
+    "address": "Datia, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "jai vilas palace": {
+    "name": "Jai Vilas Palace",
+    "state": "Madhya Pradesh",
+    "lat": 26.2024,
+    "lng": 78.1574,
+    "address": "Jai Vilas Palace",
+    "source": "arcgis_world"
+  },
+  "bee falls": {
+    "name": "Bee Falls",
+    "state": "Madhya Pradesh",
+    "lat": 22.4749,
+    "lng": 78.4075,
+    "address": "Bee Fall",
+    "source": "arcgis_world"
+  },
+  "jata shankar": {
+    "name": "Jata Shankar",
+    "state": "Madhya Pradesh",
+    "lat": 22.6558,
+    "lng": 76.379,
+    "address": "Jatashankar, Bagli, Dewas, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "chitrakote": {
+    "name": "Chitrakote",
+    "state": "Chhattisgarh",
+    "lat": 19.1955,
+    "lng": 81.7166,
+    "address": "Chitrakot, Lohandiguda, Bastar, Chhattisgarh",
+    "source": "arcgis_world"
+  },
+  "tirathgarh": {
+    "name": "Tirathgarh",
+    "state": "Chhattisgarh",
+    "lat": 18.9308,
+    "lng": 81.8409,
+    "address": "Tirathgarh, Darbha, Bastar, Chhattisgarh",
+    "source": "arcgis_world"
+  },
+  "kanger valley": {
+    "name": "Kanger Valley",
+    "state": "Chhattisgarh",
+    "lat": 19.4421,
+    "lng": 81.5427,
+    "address": "Changer, Kondagaon, Chhattisgarh",
+    "source": "arcgis_world"
+  },
+  "jallianwala bagh": {
+    "name": "Jallianwala Bagh",
+    "state": "Punjab",
+    "lat": 31.6206,
+    "lng": 74.8801,
+    "address": "Jallianwala Bagh",
+    "source": "arcgis_world"
+  },
+  "wagah": {
+    "name": "Wagah",
+    "state": "Punjab",
+    "lat": 31.6052,
+    "lng": 74.5795,
+    "address": "Wagah Border",
+    "source": "arcgis_world"
+  },
+  "rock garden": {
+    "name": "Rock Garden",
+    "state": "Chandigarh",
+    "lat": 30.7514,
+    "lng": 76.81,
+    "address": "Rock Garden, Sector 1, Chandigarh",
+    "source": "arcgis_world"
+  },
+  "pinjore": {
+    "name": "Pinjore",
+    "state": "Chandigarh",
+    "lat": 30.7334,
+    "lng": 76.779,
+    "address": "Chandigarh",
+    "source": "arcgis_world"
+  },
+  "morni": {
+    "name": "Morni",
+    "state": "Chandigarh",
+    "lat": 30.7334,
+    "lng": 76.779,
+    "address": "Chandigarh",
+    "source": "arcgis_world"
+  },
+  "kurukshetra": {
+    "name": "Kurukshetra",
+    "state": "Delhi",
+    "lat": 30.0389,
+    "lng": 76.7885,
+    "address": "Kurukshetra, Haryana",
+    "source": "arcgis_world"
+  },
+  "bangaram": {
+    "name": "Bangaram",
+    "state": "Lakshadweep",
+    "lat": 10.9365,
+    "lng": 72.2898,
+    "address": "Bangaram, Lakshadweep",
+    "source": "arcgis_world"
+  },
+  "maravanthe": {
+    "name": "Maravanthe",
+    "state": "Karnataka",
+    "lat": 13.7263,
+    "lng": 74.6432,
+    "address": "Maravanthe, Bainduru, Udupi, Karnataka",
+    "source": "arcgis_world"
+  },
+  "murudeshwar": {
+    "name": "Murudeshwar",
+    "state": "Karnataka",
+    "lat": 14.0942,
+    "lng": 74.4847,
+    "address": "Murudeshwar",
+    "source": "arcgis_world"
+  },
+  "panna": {
+    "name": "Panna",
+    "state": "Madhya Pradesh",
+    "lat": 24.7046,
+    "lng": 80.1798,
+    "address": "Panna, Madhya Pradesh",
+    "source": "arcgis_world"
+  },
+  "chilika": {
+    "name": "Chilika",
+    "state": "Odisha",
+    "lat": 19.7149,
+    "lng": 85.1877,
+    "address": "Chilika, Khordha, Odisha",
+    "source": "arcgis_world"
+  },
+  "amaravati": {
+    "name": "Amaravati",
+    "state": "Andhra Pradesh",
+    "lat": 16.514,
+    "lng": 80.516,
+    "address": "Amaravati, Guntūr, Andhra Pradesh",
+    "source": "arcgis_world"
+  },
+  "borra caves": {
+    "name": "Borra Caves",
+    "state": "Andhra Pradesh",
+    "lat": 17.748,
+    "lng": 83.3475,
+    "address": "Borra Caves",
+    "source": "arcgis_world"
+  },
+  "tirumala": {
+    "name": "Tirumala",
+    "state": "Andhra Pradesh",
+    "lat": 13.6809,
+    "lng": 79.3507,
+    "address": "Tirumala, Tirupati, Andhra Pradesh",
+    "source": "arcgis_world"
+  },
+  "rumi darwaza": {
+    "name": "rumi darwaza",
+    "state": "Uttar Pradesh",
+    "lat": 26.8712,
+    "lng": 80.9122,
+    "address": "Rumi Gate, Azadari Road, Khadra, Lucknow, Uttar Pradesh, 226007, India",
+    "source": "osm_nominatim_verified"
+  },
+  "chitrakoot": {
+    "name": "Chitrakoot",
+    "state": "Uttar Pradesh",
+    "lat": 25.206,
+    "lng": 81.0724,
+    "address": "Chitrakoot, Uttar Pradesh",
+    "source": "arcgis_world"
+  },
+  "hundru falls": {
+    "name": "Hundru Falls",
+    "state": "Jharkhand",
+    "lat": 23.4491,
+    "lng": 85.6664,
+    "address": "Hundru Falls",
+    "source": "arcgis_world"
+  },
+  "dassam falls": {
+    "name": "Dassam Falls",
+    "state": "Jharkhand",
+    "lat": 23.1453,
+    "lng": 85.4679,
+    "address": "Dassam Falls",
+    "source": "arcgis_world"
+  },
+  "koraput": {
+    "name": "Koraput",
+    "state": "Odisha",
+    "lat": 18.8132,
+    "lng": 82.7126,
+    "address": "Koraput, Odisha",
+    "source": "arcgis_world"
+  },
+  "deomali": {
+    "name": "Deomali",
+    "state": "Odisha",
+    "lat": 18.6433,
+    "lng": 82.9851,
+    "address": "Deomali Road, Pottangi, Koraput, Odisha, 764039",
+    "source": "arcgis_world"
+  },
+  "reiek": {
+    "name": "Reiek",
+    "state": "Mizoram",
+    "lat": 23.6962,
+    "lng": 92.5948,
+    "address": "Reiek, Mamit, Mizoram",
+    "source": "arcgis_world"
+  },
+  "jowai": {
+    "name": "Jowai",
+    "state": "Meghalaya",
+    "lat": 25.436,
+    "lng": 92.1913,
+    "address": "Jowai, Jaintia Hills, Meghālaya",
+    "source": "arcgis_world"
+  },
+  "krang suri": {
+    "name": "Krang Suri",
+    "state": "Meghalaya",
+    "lat": 25.3151,
+    "lng": 91.7907,
+    "address": "Khrang, Shella Bholaganj, East Khasi Hills, Meghalaya",
+    "source": "arcgis_world"
+  },
+  "sangti valley": {
+    "name": "Sangti Valley",
+    "state": "Arunachal Pradesh",
+    "lat": 27.4036,
+    "lng": 92.2768,
+    "address": "Sangti Valley",
+    "source": "arcgis_world"
+  },
+  "viswema/jakhama trailhead": {
+    "name": "Viswema/Jakhama trailhead",
+    "state": "Nagaland",
+    "lat": 25.5845,
+    "lng": 94.1295,
+    "address": "Jakhama, Kohima, Nagaland",
+    "source": "arcgis_world"
+  },
+  "dzukou valley": {
+    "name": "Dzukou Valley",
+    "state": "Nagaland",
+    "lat": 25.5506,
+    "lng": 94.1193,
+    "address": "Dzukou Valley",
+    "source": "arcgis_world"
+  },
+  "kangla": {
+    "name": "Kangla",
+    "state": "Manipur",
+    "lat": 24.813,
+    "lng": 93.9426,
+    "address": "Kangla, Porompat, Imphal East, Manipur",
+    "source": "arcgis_world"
+  },
+  "loktak": {
+    "name": "loktak",
+    "state": "Manipur",
+    "lat": 24.5584,
+    "lng": 93.8132,
+    "address": "Loktak Lake, Karang, Nambol block, Bishnupur block, Bishnupur district, Manipur, India",
+    "source": "osm_nominatim_verified"
+  },
+  "moirang": {
+    "name": "Moirang",
+    "state": "Manipur",
+    "lat": 24.4964,
+    "lng": 93.7654,
+    "address": "Moirang, Bishnupur, Manipur",
+    "source": "arcgis_world"
+  },
+  "udaipur tripura": {
+    "name": "Udaipur Tripura",
+    "state": "Tripura",
+    "lat": 23.5464,
+    "lng": 91.4686,
+    "address": "Udaipur, Gomati, Tripura",
+    "source": "arcgis_world"
+  },
+  "tsomgo": {
+    "name": "Tsomgo",
+    "state": "Sikkim",
+    "lat": 27.3768,
+    "lng": 88.7725,
+    "address": "Tsomgo, East District, Sikkim",
+    "source": "arcgis_world"
+  },
+  "ravangla": {
+    "name": "Ravangla",
+    "state": "Sikkim",
+    "lat": 27.3051,
+    "lng": 88.3646,
+    "address": "Ravangla, South Sikkim, Sikkim",
+    "source": "arcgis_world"
+  },
+  "bandipora": {
+    "name": "Bandipora",
+    "state": "Jammu & Kashmir",
+    "lat": 34.4232,
+    "lng": 74.636,
+    "address": "Bandipura, Jammu and Kashmir",
+    "source": "arcgis_world"
+  },
+  "gurez valley": {
+    "name": "Gurez Valley",
+    "state": "Jammu & Kashmir",
+    "lat": 34.6492,
+    "lng": 74.7506,
+    "address": "Gurez Vallay, Gurez, Bandipura, Jammu and Kashmir",
+    "source": "arcgis_world"
+  },
+  "narkanda": {
+    "name": "Narkanda",
+    "state": "Himachal Pradesh",
+    "lat": 31.2542,
+    "lng": 77.4579,
+    "address": "Narkanda, Kumarsain, Shimla, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "sangla": {
+    "name": "Sangla",
+    "state": "Himachal Pradesh",
+    "lat": 31.4257,
+    "lng": 78.2654,
+    "address": "Sangla, Kinnaur, Himachal Pradesh",
+    "source": "arcgis_world"
+  },
+  "grishneshwar": {
+    "name": "grishneshwar",
+    "state": "Maharashtra",
+    "lat": 20.0231,
+    "lng": 75.1631,
+    "address": "Ellora, Khuldabad, Chhatrapati Sambhajinagar, Maharashtra, 431102, India",
+    "source": "osm_nominatim_verified"
+  },
+  "thalassery": {
+    "name": "Thalassery",
+    "state": "Kerala",
+    "lat": 11.753,
+    "lng": 75.4934,
+    "address": "Thalassery, Kannur, Keralam",
+    "source": "arcgis_world"
+  },
+  "muzhappilangad": {
+    "name": "Muzhappilangad",
+    "state": "Kerala",
+    "lat": 11.793,
+    "lng": 75.4535,
+    "address": "Muzhappilangad, Kannur, Keralam",
+    "source": "arcgis_world"
+  },
+  "neil": {
+    "name": "Neil",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 12.5003,
+    "lng": 92.75,
+    "address": "Andaman",
+    "source": "arcgis_world"
+  },
+  "baratang": {
+    "name": "Baratang",
+    "state": "Andaman & Nicobar Islands",
+    "lat": 11.7006,
+    "lng": 92.6752,
+    "address": "Andaman and Nicobar Islands",
+    "source": "arcgis_world"
+  },
+  "satpura": {
+    "name": "satpura",
+    "state": "Madhya Pradesh",
+    "lat": 22.4831,
+    "lng": 78.3217,
+    "address": "Satpura National Park, Sohagpur Tahsil, Narmadapuram, Madhya Pradesh, India",
+    "source": "osm_nominatim_verified"
+  },
+  "pawapuri": {
+    "name": "Pawapuri",
+    "state": "Bihar",
+    "lat": 25.0898,
+    "lng": 85.531,
+    "address": "Pawapuri, Nalanda, Bihar",
+    "source": "arcgis_world"
+  },
+  "bheemili": {
+    "name": "Bheemili",
+    "state": "Andhra Pradesh",
+    "lat": 17.8872,
+    "lng": 83.4449,
+    "address": "Bheemili, Bheemunipatnam, Visakhapatnam, Andhra Pradesh",
+    "source": "arcgis_world"
+  },
+  "araku": {
+    "name": "Araku",
+    "state": "Andhra Pradesh",
+    "lat": 18.3135,
+    "lng": 82.8207,
+    "address": "Araku, Dumbriguda, Alluri Sitharama Raju, Andhra Pradesh",
+    "source": "arcgis_world"
+  },
+  "srikakulam coast": {
+    "name": "Srikakulam coast",
+    "state": "Andhra Pradesh",
+    "lat": 18.2989,
+    "lng": 83.8975,
+    "address": "Srikakulam, Srīkākulam, Andhra Pradesh",
+    "source": "arcgis_world"
+  },
+  "samode": {
+    "name": "Samode",
+    "state": "Rajasthan",
+    "lat": 27.2021,
+    "lng": 75.8104,
+    "address": "Samode, Jaipur, Rājasthān",
+    "source": "arcgis_world"
+  },
+  "bishnoi villages": {
+    "name": "bishnoi villages",
+    "state": "Rajasthan",
+    "lat": 26.1393,
+    "lng": 73.0141,
+    "address": "Salawas, mogra to depo road, Mogra kalan, Luni Tehsil, Jodhpur, Rajasthan, 342802, India",
+    "source": "osm_nominatim_verified"
+  },
+  "taragarh": {
+    "name": "taragarh",
+    "state": "Rajasthan",
+    "lat": 25.4521,
+    "lng": 75.6379,
+    "address": "Taragarh Fort, Garh Palace Road, Bundi, Bundi Tehsil, Bundi, Rajasthan, 323001, India",
+    "source": "osm_nominatim_verified"
+  },
+  "sham valley": {
+    "name": "Sham Valley",
+    "state": "Ladakh",
+    "lat": 34.3028,
+    "lng": 76.9575,
+    "address": "Sham, Ladakh, 194106, India",
+    "source": "osm_nominatim"
+  },
+  "fatehpur, rajasthan": {
+    "name": "fatehpur, rajasthan",
+    "state": "Rajasthan",
+    "lat": 28.0001,
+    "lng": 74.9706,
+    "address": "Fatehpur Shekhawati, NH11, Balao, Fatehpur Tehsil, Sikar, Rajasthan, 332303, India",
+    "source": "osm_nominatim_verified"
+  },
+  "sam sand dunes": {
+    "name": "sam sand dunes",
+    "state": "Rajasthan",
+    "lat": 26.8284,
+    "lng": 70.5075,
+    "address": "Sam, Jaisalmer Tehsil, Jaisalmer, Rajasthan, 345030, India",
+    "source": "osm_nominatim_verified"
+  },
+  "shivpuri": {
+    "name": "shivpuri",
+    "state": "Uttarakhand",
+    "lat": 30.1381,
+    "lng": 78.3922,
+    "address": "Shivpuri, Baral, Narendra Nagar, Tehri Garhwal, Uttarakhand, 249192, India",
+    "source": "osm_nominatim_verified"
+  }
+}

@@ -1,0 +1,3677 @@
+{
+  "audit": {
+    "destinations": 40,
+    "invalidDestinationsSkipped": 0,
+    "attractions": 68,
+    "invalidAttractionsSkipped": 0,
+    "duplicateAttractionsSkipped": 0,
+    "activities": 15,
+    "itineraryTemplates": 12,
+    "preferenceRules": 15
+  },
+  "destinations": [
+    {
+      "externalDestinationId": "IN001",
+      "slug": "indore",
+      "name": "Indore",
+      "normalizedName": "indore",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "food",
+        "culture",
+        "heritage",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "budget",
+      "lat": 22.7196,
+      "lng": 75.8577,
+      "description": "Urban food and heritage destination; useful base for nearby central India trips.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN002",
+      "slug": "bhopal",
+      "name": "Bhopal",
+      "normalizedName": "bhopal",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "lakes",
+        "history",
+        "nature",
+        "museums",
+        "culture"
+      ],
+      "sceneries": [
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "budget",
+      "lat": 23.2599,
+      "lng": 77.4126,
+      "description": "Lake city with museums, heritage sites and nearby nature attractions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN003",
+      "slug": "ujjain",
+      "name": "Ujjain",
+      "normalizedName": "ujjain",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "religious_city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "spirituality",
+        "heritage",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "budget",
+      "lat": 23.1765,
+      "lng": 75.7885,
+      "description": "Pilgrimage destination known for temples and religious heritage.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN004",
+      "slug": "mandu",
+      "name": "Mandu",
+      "normalizedName": "mandu",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "heritage_town",
+      "destinationTypes": [
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "history",
+        "architecture",
+        "nature",
+        "culture"
+      ],
+      "sceneries": [
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "monsoon"
+      ],
+      "recommendedSeasonText": "Jul-Feb",
+      "budgetTier": "budget",
+      "lat": 22.3333,
+      "lng": 75.4,
+      "description": "Historic hilltop town with Afghan-era architecture and scenic surroundings.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN005",
+      "slug": "pachmarhi",
+      "name": "Pachmarhi",
+      "normalizedName": "pachmarhi",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature",
+        "adventure"
+      ],
+      "experiences": [
+        "nature",
+        "waterfalls",
+        "trekking",
+        "wildlife",
+        "adventure"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Jun",
+      "budgetTier": "mid-range",
+      "lat": 22.4674,
+      "lng": 78.4331,
+      "description": "Hill station with forest landscapes, viewpoints and waterfalls.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN006",
+      "slug": "khajuraho",
+      "name": "Khajuraho",
+      "normalizedName": "khajuraho",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "destinationType": "heritage_town",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "architecture",
+        "history",
+        "culture"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 24.8318,
+      "lng": 79.9199,
+      "description": "UNESCO-listed temple complex and heritage destination.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN007",
+      "slug": "jaipur",
+      "name": "Jaipur",
+      "normalizedName": "jaipur",
+      "state": "Rajasthan",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "shopping",
+        "food",
+        "architecture",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 26.9124,
+      "lng": 75.7873,
+      "description": "Historic Pink City with forts, palaces, markets and food experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN008",
+      "slug": "udaipur",
+      "name": "Udaipur",
+      "normalizedName": "udaipur",
+      "state": "Rajasthan",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "lakes",
+        "heritage",
+        "romance",
+        "food",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "spring",
+        "monsoon",
+        "autumn",
+        "winter"
+      ],
+      "recommendedSeasonText": "Sep-Mar",
+      "budgetTier": "mid-range",
+      "lat": 24.5854,
+      "lng": 73.7125,
+      "description": "Lakefront city with palaces, heritage streets and boat experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN009",
+      "slug": "jaisalmer",
+      "name": "Jaisalmer",
+      "normalizedName": "jaisalmer",
+      "state": "Rajasthan",
+      "country": "India",
+      "destinationType": "desert_city",
+      "destinationTypes": [
+        "heritage",
+        "cultural",
+        "adventure"
+      ],
+      "experiences": [
+        "desert",
+        "heritage",
+        "culture",
+        "adventure",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 26.9157,
+      "lng": 70.9083,
+      "description": "Desert destination known for its fort, havelis and desert experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN010",
+      "slug": "jodhpur",
+      "name": "Jodhpur",
+      "normalizedName": "jodhpur",
+      "state": "Rajasthan",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "architecture",
+        "food",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 26.2389,
+      "lng": 73.0243,
+      "description": "Blue City with a major hilltop fort, old city lanes and markets.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN011",
+      "slug": "goa",
+      "name": "Goa",
+      "normalizedName": "goa",
+      "state": "Goa",
+      "country": "India",
+      "destinationType": "coastal_region",
+      "destinationTypes": [
+        "beach"
+      ],
+      "experiences": [
+        "beaches",
+        "nightlife",
+        "food",
+        "water_sports"
+      ],
+      "sceneries": [
+        "coast"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Nov-Feb",
+      "budgetTier": "mid-range",
+      "lat": 15.2993,
+      "lng": 74.124,
+      "description": "Coastal destination with beaches, heritage quarters and water activities.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN012",
+      "slug": "mumbai",
+      "name": "Mumbai",
+      "normalizedName": "mumbai",
+      "state": "Maharashtra",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "food",
+        "heritage",
+        "shopping",
+        "coast",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Nov-Feb",
+      "budgetTier": "luxury",
+      "lat": 19.076,
+      "lng": 72.8777,
+      "description": "Major coastal metropolis with heritage architecture, food and arts.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN013",
+      "slug": "pune",
+      "name": "Pune",
+      "normalizedName": "pune",
+      "state": "Maharashtra",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "history",
+        "food",
+        "nature",
+        "education",
+        "culture"
+      ],
+      "sceneries": [
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "mid-range",
+      "lat": 18.5204,
+      "lng": 73.8567,
+      "description": "City destination with historic sites, food and access to hill getaways.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN014",
+      "slug": "mahabaleshwar",
+      "name": "Mahabaleshwar",
+      "normalizedName": "mahabaleshwar",
+      "state": "Maharashtra",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature",
+        "adventure"
+      ],
+      "experiences": [
+        "nature",
+        "viewpoints",
+        "strawberries",
+        "trekking",
+        "adventure"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Jun",
+      "budgetTier": "mid-range",
+      "lat": 17.9307,
+      "lng": 73.6477,
+      "description": "Western Ghats hill station with viewpoints, valleys and seasonal produce.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN015",
+      "slug": "manali",
+      "name": "Manali",
+      "normalizedName": "manali",
+      "state": "Himachal Pradesh",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature",
+        "adventure"
+      ],
+      "experiences": [
+        "mountains",
+        "snow",
+        "adventure",
+        "nature"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-Jun,Oct-Feb",
+      "budgetTier": "mid-range",
+      "lat": 32.2396,
+      "lng": 77.1887,
+      "description": "Mountain destination with valley scenery and seasonal outdoor activities.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN016",
+      "slug": "shimla",
+      "name": "Shimla",
+      "normalizedName": "shimla",
+      "state": "Himachal Pradesh",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "mountains",
+        "heritage",
+        "walking",
+        "nature",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "mountains",
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "monsoon",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-Jun,Sep-Nov",
+      "budgetTier": "mid-range",
+      "lat": 31.1048,
+      "lng": 77.1734,
+      "description": "Hill town with colonial-era architecture, walking areas and mountain views.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN017",
+      "slug": "dharamshala",
+      "name": "Dharamshala",
+      "normalizedName": "dharamshala",
+      "state": "Himachal Pradesh",
+      "country": "India",
+      "destinationType": "town",
+      "destinationTypes": [
+        "mountains",
+        "heritage",
+        "cultural",
+        "adventure"
+      ],
+      "experiences": [
+        "mountains",
+        "culture",
+        "spirituality",
+        "trekking",
+        "history",
+        "adventure"
+      ],
+      "sceneries": [
+        "mountains",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "monsoon",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-Jun,Sep-Nov",
+      "budgetTier": "mid-range",
+      "lat": 32.219,
+      "lng": 76.3234,
+      "description": "Mountain town with Tibetan cultural influences and nearby trekking routes.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN018",
+      "slug": "srinagar",
+      "name": "Srinagar",
+      "normalizedName": "srinagar",
+      "state": "Jammu and Kashmir",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "mountains",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "lakes",
+        "gardens",
+        "mountains",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "mountains",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn",
+        "monsoon"
+      ],
+      "recommendedSeasonText": "Apr-Oct",
+      "budgetTier": "luxury",
+      "lat": 34.0837,
+      "lng": 74.7973,
+      "description": "Kashmir Valley destination known for its lake, gardens and mountain setting.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN019",
+      "slug": "varanasi",
+      "name": "Varanasi",
+      "normalizedName": "varanasi",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "destinationType": "religious_city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "spirituality",
+        "heritage",
+        "food",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "budget",
+      "lat": 25.3176,
+      "lng": 82.9739,
+      "description": "Historic river city with ghats, temples, music and cultural traditions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN020",
+      "slug": "agra",
+      "name": "Agra",
+      "normalizedName": "agra",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "architecture",
+        "history",
+        "culture"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 27.1767,
+      "lng": 78.0081,
+      "description": "Heritage destination known for the Taj Mahal and Mughal-era monuments.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN021",
+      "slug": "rishikesh",
+      "name": "Rishikesh",
+      "normalizedName": "rishikesh",
+      "state": "Uttarakhand",
+      "country": "India",
+      "destinationType": "town",
+      "destinationTypes": [
+        "spiritual",
+        "cultural",
+        "nature",
+        "adventure"
+      ],
+      "experiences": [
+        "yoga",
+        "adventure",
+        "river",
+        "nature"
+      ],
+      "sceneries": [
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "monsoon",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Sep-Nov,Mar-May",
+      "budgetTier": "budget",
+      "lat": 30.0869,
+      "lng": 78.2676,
+      "description": "River destination associated with yoga, rafting and foothill scenery.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN022",
+      "slug": "nainital",
+      "name": "Nainital",
+      "normalizedName": "nainital",
+      "state": "Uttarakhand",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature"
+      ],
+      "experiences": [
+        "lakes",
+        "mountains",
+        "nature",
+        "boating"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "monsoon",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-Jun,Sep-Nov",
+      "budgetTier": "mid-range",
+      "lat": 29.3803,
+      "lng": 79.4636,
+      "description": "Lake town surrounded by hills, with boating and nearby viewpoints.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN023",
+      "slug": "kochi",
+      "name": "Kochi",
+      "normalizedName": "kochi",
+      "state": "Kerala",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "coast",
+        "food",
+        "arts",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 9.9312,
+      "lng": 76.2673,
+      "description": "Coastal city with historic quarters, arts, cuisine and backwater access.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN024",
+      "slug": "munnar",
+      "name": "Munnar",
+      "normalizedName": "munnar",
+      "state": "Kerala",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature"
+      ],
+      "experiences": [
+        "tea",
+        "nature",
+        "mountains",
+        "waterfalls"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "summer",
+        "monsoon",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Sep-May",
+      "budgetTier": "mid-range",
+      "lat": 10.0889,
+      "lng": 77.0595,
+      "description": "Hill destination known for tea landscapes, mountain views and nature.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN025",
+      "slug": "alappuzha",
+      "name": "Alappuzha",
+      "normalizedName": "alappuzha",
+      "state": "Kerala",
+      "country": "India",
+      "destinationType": "town",
+      "destinationTypes": [
+        "beach",
+        "nature"
+      ],
+      "experiences": [
+        "backwaters",
+        "houseboats",
+        "nature"
+      ],
+      "sceneries": [
+        "coast",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Nov-Feb",
+      "budgetTier": "mid-range",
+      "lat": 9.4981,
+      "lng": 76.3388,
+      "description": "Backwater destination with canals, lagoons and houseboat experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN026",
+      "slug": "mysuru",
+      "name": "Mysuru",
+      "normalizedName": "mysuru",
+      "state": "Karnataka",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "palaces",
+        "culture",
+        "food",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "budget",
+      "lat": 12.2958,
+      "lng": 76.6394,
+      "description": "Cultural city with palace architecture, markets and nearby nature sites.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN027",
+      "slug": "bengaluru",
+      "name": "Bengaluru",
+      "normalizedName": "bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "food",
+        "parks",
+        "technology",
+        "arts",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "luxury",
+      "lat": 12.9716,
+      "lng": 77.5946,
+      "description": "Urban destination with parks, food, arts and technology attractions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN028",
+      "slug": "hampi",
+      "name": "Hampi",
+      "normalizedName": "hampi",
+      "state": "Karnataka",
+      "country": "India",
+      "destinationType": "heritage_town",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "history",
+        "ruins",
+        "architecture",
+        "cycling",
+        "culture"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "budget",
+      "lat": 15.335,
+      "lng": 76.46,
+      "description": "Historic landscape of temple ruins, boulder formations and monuments.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN029",
+      "slug": "ooty",
+      "name": "Ooty",
+      "normalizedName": "ooty",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature"
+      ],
+      "experiences": [
+        "tea",
+        "nature",
+        "train",
+        "gardens"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Jun",
+      "budgetTier": "mid-range",
+      "lat": 11.4102,
+      "lng": 76.695,
+      "description": "Nilgiri hill station with gardens, tea estates and scenic rail experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN030",
+      "slug": "chennai",
+      "name": "Chennai",
+      "normalizedName": "chennai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "coast",
+        "temples",
+        "food",
+        "arts",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Nov-Feb",
+      "budgetTier": "mid-range",
+      "lat": 13.0827,
+      "lng": 80.2707,
+      "description": "Coastal metropolis with temples, museums, food and cultural institutions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN031",
+      "slug": "madurai",
+      "name": "Madurai",
+      "normalizedName": "madurai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "temples",
+        "heritage",
+        "food",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "budget",
+      "lat": 9.9252,
+      "lng": 78.1198,
+      "description": "Historic temple city with active markets and distinctive Tamil architecture.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN032",
+      "slug": "puducherry",
+      "name": "Puducherry",
+      "normalizedName": "puducherry",
+      "state": "Puducherry",
+      "country": "India",
+      "destinationType": "coastal_town",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "coast",
+        "heritage",
+        "cafes",
+        "cycling",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Nov-Feb",
+      "budgetTier": "mid-range",
+      "lat": 11.9416,
+      "lng": 79.8083,
+      "description": "Coastal town with heritage streets, cafes and seaside promenades.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN033",
+      "slug": "hyderabad",
+      "name": "Hyderabad",
+      "normalizedName": "hyderabad",
+      "state": "Telangana",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "food",
+        "technology",
+        "shopping",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "mid-range",
+      "lat": 17.385,
+      "lng": 78.4867,
+      "description": "Historic city known for forts, monuments, markets and cuisine.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN034",
+      "slug": "visakhapatnam",
+      "name": "Visakhapatnam",
+      "normalizedName": "visakhapatnam",
+      "state": "Andhra Pradesh",
+      "country": "India",
+      "destinationType": "coastal_city",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "beaches",
+        "hills",
+        "nature",
+        "coast",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Mar",
+      "budgetTier": "mid-range",
+      "lat": 17.6868,
+      "lng": 83.2185,
+      "description": "Coastal city with beaches, viewpoints and nearby nature attractions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN035",
+      "slug": "darjeeling",
+      "name": "Darjeeling",
+      "normalizedName": "darjeeling",
+      "state": "West Bengal",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "nature"
+      ],
+      "experiences": [
+        "tea",
+        "mountains",
+        "train",
+        "nature"
+      ],
+      "sceneries": [
+        "mountains",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-May,Oct-Nov",
+      "budgetTier": "mid-range",
+      "lat": 27.041,
+      "lng": 88.2663,
+      "description": "Himalayan hill station with tea estates and mountain scenery.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN036",
+      "slug": "kolkata",
+      "name": "Kolkata",
+      "normalizedName": "kolkata",
+      "state": "West Bengal",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "heritage",
+        "food",
+        "arts",
+        "museums",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "budget",
+      "lat": 22.5726,
+      "lng": 88.3639,
+      "description": "Cultural metropolis with museums, colonial-era buildings and food heritage.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN037",
+      "slug": "gangtok",
+      "name": "Gangtok",
+      "normalizedName": "gangtok",
+      "state": "Sikkim",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "mountains",
+        "heritage",
+        "cultural",
+        "nature",
+        "adventure"
+      ],
+      "experiences": [
+        "mountains",
+        "monasteries",
+        "nature",
+        "adventure",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "mountains",
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Mar-May,Oct-Dec",
+      "budgetTier": "mid-range",
+      "lat": 27.3389,
+      "lng": 88.6065,
+      "description": "Mountain city and gateway to Himalayan landscapes and monasteries.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN038",
+      "slug": "shillong",
+      "name": "Shillong",
+      "normalizedName": "shillong",
+      "state": "Meghalaya",
+      "country": "India",
+      "destinationType": "hill_station",
+      "destinationTypes": [
+        "mountains",
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "nature",
+        "waterfalls",
+        "music",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "mountains",
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Apr",
+      "budgetTier": "mid-range",
+      "lat": 25.5788,
+      "lng": 91.8933,
+      "description": "Hill city with waterfalls, viewpoints and music culture.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN039",
+      "slug": "guwahati",
+      "name": "Guwahati",
+      "normalizedName": "guwahati",
+      "state": "Assam",
+      "country": "India",
+      "destinationType": "city",
+      "destinationTypes": [
+        "heritage",
+        "cultural",
+        "nature"
+      ],
+      "experiences": [
+        "river",
+        "temples",
+        "nature",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "cities",
+        "forests"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Apr",
+      "budgetTier": "budget",
+      "lat": 26.1445,
+      "lng": 91.7362,
+      "description": "Gateway city for Assam with river, temple and regional culture experiences.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    },
+    {
+      "externalDestinationId": "IN040",
+      "slug": "puri",
+      "name": "Puri",
+      "normalizedName": "puri",
+      "state": "Odisha",
+      "country": "India",
+      "destinationType": "coastal_town",
+      "destinationTypes": [
+        "beach",
+        "heritage",
+        "cultural"
+      ],
+      "experiences": [
+        "beaches",
+        "temples",
+        "heritage",
+        "culture",
+        "history"
+      ],
+      "sceneries": [
+        "coast",
+        "cities"
+      ],
+      "bestSeasons": [
+        "winter",
+        "spring",
+        "autumn"
+      ],
+      "recommendedSeasonText": "Oct-Feb",
+      "budgetTier": "budget",
+      "lat": 19.8135,
+      "lng": 85.8312,
+      "description": "Coastal pilgrimage destination with temple heritage and beach access.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "starter_approximate"
+    }
+  ],
+  "attractions": [
+    {
+      "poiKey": "starter:POI0001",
+      "externalId": "POI0001",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0001) — approximate coordinates; verify before display",
+      "name": "Rajwada Palace",
+      "normalizedName": "rajwada palace",
+      "destinationName": "Indore",
+      "normalizedDestination": "indore",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 22.7196,
+      "lng": 75.8577,
+      "coordsVerified": false,
+      "description": "Historic palace in the old city area; check current visitor access.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0002",
+      "externalId": "POI0002",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0002) — approximate coordinates; verify before display",
+      "name": "Lal Bagh Palace",
+      "normalizedName": "lal bagh palace",
+      "destinationName": "Indore",
+      "normalizedDestination": "indore",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 22.699,
+      "lng": 75.8619,
+      "coordsVerified": false,
+      "description": "Palace museum showcasing Holkar-era heritage.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0003",
+      "externalId": "POI0003",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0003) — approximate coordinates; verify before display",
+      "name": "Sarafa Bazaar",
+      "normalizedName": "sarafa bazaar",
+      "destinationName": "Indore",
+      "normalizedDestination": "indore",
+      "country": "India",
+      "category": "food",
+      "subtype": "food",
+      "vibeTags": [
+        "food"
+      ],
+      "lat": 22.719,
+      "lng": 75.854,
+      "coordsVerified": false,
+      "description": "Popular evening food market; operating hours and stalls vary.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0004",
+      "externalId": "POI0004",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0004) — approximate coordinates; verify before display",
+      "name": "Chappan Dukan",
+      "normalizedName": "chappan dukan",
+      "destinationName": "Indore",
+      "normalizedDestination": "indore",
+      "country": "India",
+      "category": "food",
+      "subtype": "food",
+      "vibeTags": [
+        "food"
+      ],
+      "lat": 22.723,
+      "lng": 75.883,
+      "coordsVerified": false,
+      "description": "Food street known for local snacks and casual dining.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0005",
+      "externalId": "POI0005",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0005) — approximate coordinates; verify before display",
+      "name": "Upper Lake",
+      "normalizedName": "upper lake",
+      "destinationName": "Bhopal",
+      "normalizedDestination": "bhopal",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 23.25,
+      "lng": 77.35,
+      "coordsVerified": false,
+      "description": "Large urban lake with boating and waterfront views.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0006",
+      "externalId": "POI0006",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0006) — approximate coordinates; verify before display",
+      "name": "Van Vihar National Park",
+      "normalizedName": "van vihar national park",
+      "destinationName": "Bhopal",
+      "normalizedDestination": "bhopal",
+      "country": "India",
+      "category": "wildlife",
+      "subtype": "wildlife",
+      "vibeTags": [
+        "wildlife"
+      ],
+      "lat": 23.238,
+      "lng": 77.365,
+      "coordsVerified": false,
+      "description": "Urban national park beside Upper Lake; follow park rules.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0007",
+      "externalId": "POI0007",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0007) — approximate coordinates; verify before display",
+      "name": "Taj-ul-Masajid",
+      "normalizedName": "taj-ul-masajid",
+      "destinationName": "Bhopal",
+      "normalizedDestination": "bhopal",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 23.259,
+      "lng": 77.399,
+      "coordsVerified": false,
+      "description": "Major historic mosque; respect visitor and prayer protocols.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0008",
+      "externalId": "POI0008",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0008) — approximate coordinates; verify before display",
+      "name": "Tribal Museum",
+      "normalizedName": "tribal museum",
+      "destinationName": "Bhopal",
+      "normalizedDestination": "bhopal",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 23.233,
+      "lng": 77.402,
+      "coordsVerified": false,
+      "description": "Museum presenting tribal cultures and material heritage.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0009",
+      "externalId": "POI0009",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0009) — approximate coordinates; verify before display",
+      "name": "Mahakaleshwar Temple",
+      "normalizedName": "mahakaleshwar temple",
+      "destinationName": "Ujjain",
+      "normalizedDestination": "ujjain",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 23.1828,
+      "lng": 75.7682,
+      "coordsVerified": false,
+      "description": "Major Jyotirlinga temple; check official darshan and booking rules.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0010",
+      "externalId": "POI0010",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0010) — approximate coordinates; verify before display",
+      "name": "Ram Ghat",
+      "normalizedName": "ram ghat",
+      "destinationName": "Ujjain",
+      "normalizedDestination": "ujjain",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 23.183,
+      "lng": 75.77,
+      "coordsVerified": false,
+      "description": "Historic bathing ghat on the Shipra River.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0011",
+      "externalId": "POI0011",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0011) — approximate coordinates; verify before display",
+      "name": "Jahaz Mahal",
+      "normalizedName": "jahaz mahal",
+      "destinationName": "Mandu",
+      "normalizedDestination": "mandu",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 22.3335,
+      "lng": 75.396,
+      "coordsVerified": false,
+      "description": "Palace complex between two artificial lakes.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0012",
+      "externalId": "POI0012",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0012) — approximate coordinates; verify before display",
+      "name": "Hindola Mahal",
+      "normalizedName": "hindola mahal",
+      "destinationName": "Mandu",
+      "normalizedDestination": "mandu",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 22.333,
+      "lng": 75.394,
+      "coordsVerified": false,
+      "description": "Historic palace known for sloping walls.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0013",
+      "externalId": "POI0013",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0013) — approximate coordinates; verify before display",
+      "name": "Bee Falls",
+      "normalizedName": "bee falls",
+      "destinationName": "Pachmarhi",
+      "normalizedDestination": "pachmarhi",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 22.467,
+      "lng": 78.43,
+      "coordsVerified": false,
+      "description": "Waterfall reached by a walk and steps; check seasonal access.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0014",
+      "externalId": "POI0014",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0014) — approximate coordinates; verify before display",
+      "name": "Dhoopgarh",
+      "normalizedName": "dhoopgarh",
+      "destinationName": "Pachmarhi",
+      "normalizedDestination": "pachmarhi",
+      "country": "India",
+      "category": "viewpoint",
+      "subtype": "viewpoint",
+      "vibeTags": [
+        "viewpoint"
+      ],
+      "lat": 22.477,
+      "lng": 78.435,
+      "coordsVerified": false,
+      "description": "High viewpoint in the Satpura range; access can be regulated.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0015",
+      "externalId": "POI0015",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0015) — approximate coordinates; verify before display",
+      "name": "Western Group of Temples",
+      "normalizedName": "western group of temples",
+      "destinationName": "Khajuraho",
+      "normalizedDestination": "khajuraho",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 24.852,
+      "lng": 79.919,
+      "coordsVerified": false,
+      "description": "UNESCO World Heritage temple group.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0016",
+      "externalId": "POI0016",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0016) — approximate coordinates; verify before display",
+      "name": "Kandariya Mahadeva Temple",
+      "normalizedName": "kandariya mahadeva temple",
+      "destinationName": "Khajuraho",
+      "normalizedDestination": "khajuraho",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 24.852,
+      "lng": 79.92,
+      "coordsVerified": false,
+      "description": "Prominent temple within the Western Group.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0017",
+      "externalId": "POI0017",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0017) — approximate coordinates; verify before display",
+      "name": "Amber Fort",
+      "normalizedName": "amber fort",
+      "destinationName": "Jaipur",
+      "normalizedDestination": "jaipur",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.9855,
+      "lng": 75.8513,
+      "coordsVerified": false,
+      "description": "Hilltop fort complex; check entry and access details.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0018",
+      "externalId": "POI0018",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0018) — approximate coordinates; verify before display",
+      "name": "Hawa Mahal",
+      "normalizedName": "hawa mahal",
+      "destinationName": "Jaipur",
+      "normalizedDestination": "jaipur",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.9239,
+      "lng": 75.8267,
+      "coordsVerified": false,
+      "description": "Iconic palace facade in Jaipur's old city.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0019",
+      "externalId": "POI0019",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0019) — approximate coordinates; verify before display",
+      "name": "City Palace Jaipur",
+      "normalizedName": "city palace jaipur",
+      "destinationName": "Jaipur",
+      "normalizedDestination": "jaipur",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 26.9258,
+      "lng": 75.8237,
+      "coordsVerified": false,
+      "description": "Royal residence and museum complex.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0020",
+      "externalId": "POI0020",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0020) — approximate coordinates; verify before display",
+      "name": "Jantar Mantar Jaipur",
+      "normalizedName": "jantar mantar jaipur",
+      "destinationName": "Jaipur",
+      "normalizedDestination": "jaipur",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 26.9248,
+      "lng": 75.8246,
+      "coordsVerified": false,
+      "description": "UNESCO-listed astronomical observatory.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0021",
+      "externalId": "POI0021",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0021) — approximate coordinates; verify before display",
+      "name": "City Palace Udaipur",
+      "normalizedName": "city palace udaipur",
+      "destinationName": "Udaipur",
+      "normalizedDestination": "udaipur",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 24.5764,
+      "lng": 73.6835,
+      "coordsVerified": false,
+      "description": "Palace complex overlooking Lake Pichola.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0022",
+      "externalId": "POI0022",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0022) — approximate coordinates; verify before display",
+      "name": "Lake Pichola",
+      "normalizedName": "lake pichola",
+      "destinationName": "Udaipur",
+      "normalizedDestination": "udaipur",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 24.576,
+      "lng": 73.681,
+      "coordsVerified": false,
+      "description": "Lake with boat rides and views of the old city.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0023",
+      "externalId": "POI0023",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0023) — approximate coordinates; verify before display",
+      "name": "Saheliyon Ki Bari",
+      "normalizedName": "saheliyon ki bari",
+      "destinationName": "Udaipur",
+      "normalizedDestination": "udaipur",
+      "country": "India",
+      "category": "garden",
+      "subtype": "garden",
+      "vibeTags": [
+        "garden"
+      ],
+      "lat": 24.601,
+      "lng": 73.685,
+      "coordsVerified": false,
+      "description": "Historic garden with fountains and pavilions.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0024",
+      "externalId": "POI0024",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0024) — approximate coordinates; verify before display",
+      "name": "Jaisalmer Fort",
+      "normalizedName": "jaisalmer fort",
+      "destinationName": "Jaisalmer",
+      "normalizedDestination": "jaisalmer",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.9124,
+      "lng": 70.912,
+      "coordsVerified": false,
+      "description": "Living fort with lanes, residences and shops.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0025",
+      "externalId": "POI0025",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0025) — approximate coordinates; verify before display",
+      "name": "Patwon Ki Haveli",
+      "normalizedName": "patwon ki haveli",
+      "destinationName": "Jaisalmer",
+      "normalizedDestination": "jaisalmer",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.9135,
+      "lng": 70.915,
+      "coordsVerified": false,
+      "description": "Cluster of historic merchant havelis.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0026",
+      "externalId": "POI0026",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0026) — approximate coordinates; verify before display",
+      "name": "Mehrangarh Fort",
+      "normalizedName": "mehrangarh fort",
+      "destinationName": "Jodhpur",
+      "normalizedDestination": "jodhpur",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.297,
+      "lng": 73.018,
+      "coordsVerified": false,
+      "description": "Large hilltop fort and museum overlooking the Blue City.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0027",
+      "externalId": "POI0027",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0027) — approximate coordinates; verify before display",
+      "name": "Jaswant Thada",
+      "normalizedName": "jaswant thada",
+      "destinationName": "Jodhpur",
+      "normalizedDestination": "jodhpur",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 26.303,
+      "lng": 73.019,
+      "coordsVerified": false,
+      "description": "Marble memorial and garden near Mehrangarh Fort.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0028",
+      "externalId": "POI0028",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0028) — approximate coordinates; verify before display",
+      "name": "Basilica of Bom Jesus",
+      "normalizedName": "basilica of bom jesus",
+      "destinationName": "Goa",
+      "normalizedDestination": "goa",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 15.5009,
+      "lng": 73.911,
+      "coordsVerified": false,
+      "description": "Historic church in Old Goa and UNESCO-listed site.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0029",
+      "externalId": "POI0029",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0029) — approximate coordinates; verify before display",
+      "name": "Dudhsagar Falls",
+      "normalizedName": "dudhsagar falls",
+      "destinationName": "Goa",
+      "normalizedDestination": "goa",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 15.3144,
+      "lng": 74.3143,
+      "coordsVerified": false,
+      "description": "Waterfall; access depends on season and authorized transport.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0030",
+      "externalId": "POI0030",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0030) — approximate coordinates; verify before display",
+      "name": "Baga Beach",
+      "normalizedName": "baga beach",
+      "destinationName": "Goa",
+      "normalizedDestination": "goa",
+      "country": "India",
+      "category": "beach",
+      "subtype": "beach",
+      "vibeTags": [
+        "beach"
+      ],
+      "lat": 15.5553,
+      "lng": 73.7517,
+      "coordsVerified": false,
+      "description": "Popular North Goa beach; conditions and facilities vary.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0031",
+      "externalId": "POI0031",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0031) — approximate coordinates; verify before display",
+      "name": "Gateway of India",
+      "normalizedName": "gateway of india",
+      "destinationName": "Mumbai",
+      "normalizedDestination": "mumbai",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 18.922,
+      "lng": 72.8347,
+      "coordsVerified": false,
+      "description": "Waterfront monument in South Mumbai.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0032",
+      "externalId": "POI0032",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0032) — approximate coordinates; verify before display",
+      "name": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya",
+      "normalizedName": "chhatrapati shivaji maharaj vastu sangrahalaya",
+      "destinationName": "Mumbai",
+      "normalizedDestination": "mumbai",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 18.9269,
+      "lng": 72.8326,
+      "coordsVerified": false,
+      "description": "Major art and history museum.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0033",
+      "externalId": "POI0033",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0033) — approximate coordinates; verify before display",
+      "name": "Shaniwar Wada",
+      "normalizedName": "shaniwar wada",
+      "destinationName": "Pune",
+      "normalizedDestination": "pune",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 18.5195,
+      "lng": 73.8553,
+      "coordsVerified": false,
+      "description": "Historic fortification and palace complex.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0034",
+      "externalId": "POI0034",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0034) — approximate coordinates; verify before display",
+      "name": "Aga Khan Palace",
+      "normalizedName": "aga khan palace",
+      "destinationName": "Pune",
+      "normalizedDestination": "pune",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 18.5527,
+      "lng": 73.9015,
+      "coordsVerified": false,
+      "description": "Historic palace with a museum and memorial.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0035",
+      "externalId": "POI0035",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0035) — approximate coordinates; verify before display",
+      "name": "Arthur's Seat",
+      "normalizedName": "arthur's seat",
+      "destinationName": "Mahabaleshwar",
+      "normalizedDestination": "mahabaleshwar",
+      "country": "India",
+      "category": "viewpoint",
+      "subtype": "viewpoint",
+      "vibeTags": [
+        "viewpoint"
+      ],
+      "lat": 17.937,
+      "lng": 73.656,
+      "coordsVerified": false,
+      "description": "Popular viewpoint over the surrounding valleys.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0036",
+      "externalId": "POI0036",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0036) — approximate coordinates; verify before display",
+      "name": "Hidimba Devi Temple",
+      "normalizedName": "hidimba devi temple",
+      "destinationName": "Manali",
+      "normalizedDestination": "manali",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 32.2432,
+      "lng": 77.1892,
+      "coordsVerified": false,
+      "description": "Wooden temple in a cedar forest setting.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0037",
+      "externalId": "POI0037",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0037) — approximate coordinates; verify before display",
+      "name": "Solang Valley",
+      "normalizedName": "solang valley",
+      "destinationName": "Manali",
+      "normalizedDestination": "manali",
+      "country": "India",
+      "category": "adventure",
+      "subtype": "adventure",
+      "vibeTags": [
+        "adventure"
+      ],
+      "lat": 32.3167,
+      "lng": 77.158,
+      "coordsVerified": false,
+      "description": "Valley used for seasonal outdoor and snow activities.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0038",
+      "externalId": "POI0038",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0038) — approximate coordinates; verify before display",
+      "name": "The Ridge",
+      "normalizedName": "the ridge",
+      "destinationName": "Shimla",
+      "normalizedDestination": "shimla",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 31.1048,
+      "lng": 77.173,
+      "coordsVerified": false,
+      "description": "Central open promenade with mountain views.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0039",
+      "externalId": "POI0039",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0039) — approximate coordinates; verify before display",
+      "name": "Jakhu Temple",
+      "normalizedName": "jakhu temple",
+      "destinationName": "Shimla",
+      "normalizedDestination": "shimla",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 31.103,
+      "lng": 77.182,
+      "coordsVerified": false,
+      "description": "Hilltop temple; access involves a steep route or transport.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0040",
+      "externalId": "POI0040",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0040) — approximate coordinates; verify before display",
+      "name": "Namgyal Monastery",
+      "normalizedName": "namgyal monastery",
+      "destinationName": "Dharamshala",
+      "normalizedDestination": "dharamshala",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 32.237,
+      "lng": 76.325,
+      "coordsVerified": false,
+      "description": "Important Tibetan Buddhist monastery in McLeod Ganj.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0041",
+      "externalId": "POI0041",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0041) — approximate coordinates; verify before display",
+      "name": "Dal Lake",
+      "normalizedName": "dal lake",
+      "destinationName": "Srinagar",
+      "normalizedDestination": "srinagar",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 34.083,
+      "lng": 74.88,
+      "coordsVerified": false,
+      "description": "Lake known for shikara rides and houseboats.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0042",
+      "externalId": "POI0042",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0042) — approximate coordinates; verify before display",
+      "name": "Mughal Gardens",
+      "normalizedName": "mughal gardens",
+      "destinationName": "Srinagar",
+      "normalizedDestination": "srinagar",
+      "country": "India",
+      "category": "garden",
+      "subtype": "garden",
+      "vibeTags": [
+        "garden"
+      ],
+      "lat": 34.087,
+      "lng": 74.883,
+      "coordsVerified": false,
+      "description": "Historic gardens including Shalimar and Nishat; verify opening status.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0043",
+      "externalId": "POI0043",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0043) — approximate coordinates; verify before display",
+      "name": "Dashashwamedh Ghat",
+      "normalizedName": "dashashwamedh ghat",
+      "destinationName": "Varanasi",
+      "normalizedDestination": "varanasi",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 25.306,
+      "lng": 83.01,
+      "coordsVerified": false,
+      "description": "Major riverfront ghat; ceremony timings can change.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0044",
+      "externalId": "POI0044",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0044) — approximate coordinates; verify before display",
+      "name": "Sarnath",
+      "normalizedName": "sarnath",
+      "destinationName": "Varanasi",
+      "normalizedDestination": "varanasi",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 25.381,
+      "lng": 83.022,
+      "coordsVerified": false,
+      "description": "Important Buddhist archaeological and pilgrimage site.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0045",
+      "externalId": "POI0045",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0045) — approximate coordinates; verify before display",
+      "name": "Taj Mahal",
+      "normalizedName": "taj mahal",
+      "destinationName": "Agra",
+      "normalizedDestination": "agra",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 27.1751,
+      "lng": 78.0421,
+      "coordsVerified": false,
+      "description": "UNESCO World Heritage mausoleum; check official ticket and opening rules.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0046",
+      "externalId": "POI0046",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0046) — approximate coordinates; verify before display",
+      "name": "Agra Fort",
+      "normalizedName": "agra fort",
+      "destinationName": "Agra",
+      "normalizedDestination": "agra",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 27.1795,
+      "lng": 78.0211,
+      "coordsVerified": false,
+      "description": "UNESCO-listed Mughal fort complex.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0047",
+      "externalId": "POI0047",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0047) — approximate coordinates; verify before display",
+      "name": "Ram Jhula",
+      "normalizedName": "ram jhula",
+      "destinationName": "Rishikesh",
+      "normalizedDestination": "rishikesh",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 30.122,
+      "lng": 78.316,
+      "coordsVerified": false,
+      "description": "Suspension bridge area across the Ganges.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0048",
+      "externalId": "POI0048",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0048) — approximate coordinates; verify before display",
+      "name": "Triveni Ghat",
+      "normalizedName": "triveni ghat",
+      "destinationName": "Rishikesh",
+      "normalizedDestination": "rishikesh",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 30.105,
+      "lng": 78.293,
+      "coordsVerified": false,
+      "description": "Riverfront ghat associated with evening rituals.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0049",
+      "externalId": "POI0049",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0049) — approximate coordinates; verify before display",
+      "name": "Naini Lake",
+      "normalizedName": "naini lake",
+      "destinationName": "Nainital",
+      "normalizedDestination": "nainital",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 29.391,
+      "lng": 79.454,
+      "coordsVerified": false,
+      "description": "Central lake with boating subject to local conditions.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0050",
+      "externalId": "POI0050",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0050) — approximate coordinates; verify before display",
+      "name": "Fort Kochi",
+      "normalizedName": "fort kochi",
+      "destinationName": "Kochi",
+      "normalizedDestination": "kochi",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 9.965,
+      "lng": 76.242,
+      "coordsVerified": false,
+      "description": "Historic coastal quarter with mixed architectural influences.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0051",
+      "externalId": "POI0051",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0051) — approximate coordinates; verify before display",
+      "name": "Chinese Fishing Nets",
+      "normalizedName": "chinese fishing nets",
+      "destinationName": "Kochi",
+      "normalizedDestination": "kochi",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 9.965,
+      "lng": 76.243,
+      "coordsVerified": false,
+      "description": "Iconic waterfront fishing structures.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0052",
+      "externalId": "POI0052",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0052) — approximate coordinates; verify before display",
+      "name": "Eravikulam National Park",
+      "normalizedName": "eravikulam national park",
+      "destinationName": "Munnar",
+      "normalizedDestination": "munnar",
+      "country": "India",
+      "category": "wildlife",
+      "subtype": "wildlife",
+      "vibeTags": [
+        "wildlife"
+      ],
+      "lat": 10.152,
+      "lng": 77.061,
+      "coordsVerified": false,
+      "description": "Protected high-altitude habitat; seasonal closures may apply.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0053",
+      "externalId": "POI0053",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0053) — approximate coordinates; verify before display",
+      "name": "Tea Museum",
+      "normalizedName": "tea museum",
+      "destinationName": "Munnar",
+      "normalizedDestination": "munnar",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 10.089,
+      "lng": 77.06,
+      "coordsVerified": false,
+      "description": "Museum covering the region's tea history.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0054",
+      "externalId": "POI0054",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0054) — approximate coordinates; verify before display",
+      "name": "Alappuzha Beach",
+      "normalizedName": "alappuzha beach",
+      "destinationName": "Alappuzha",
+      "normalizedDestination": "alappuzha",
+      "country": "India",
+      "category": "beach",
+      "subtype": "beach",
+      "vibeTags": [
+        "beach"
+      ],
+      "lat": 9.49,
+      "lng": 76.321,
+      "coordsVerified": false,
+      "description": "Coastal promenade and beach area.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0055",
+      "externalId": "POI0055",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0055) — approximate coordinates; verify before display",
+      "name": "Mysore Palace",
+      "normalizedName": "mysore palace",
+      "destinationName": "Mysuru",
+      "normalizedDestination": "mysuru",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 12.3052,
+      "lng": 76.6552,
+      "coordsVerified": false,
+      "description": "Royal palace and major city attraction.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0056",
+      "externalId": "POI0056",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0056) — approximate coordinates; verify before display",
+      "name": "Virupaksha Temple",
+      "normalizedName": "virupaksha temple",
+      "destinationName": "Hampi",
+      "normalizedDestination": "hampi",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 15.335,
+      "lng": 76.46,
+      "coordsVerified": false,
+      "description": "Historic temple within the Hampi monument landscape.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0057",
+      "externalId": "POI0057",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0057) — approximate coordinates; verify before display",
+      "name": "Government Botanical Garden",
+      "normalizedName": "government botanical garden",
+      "destinationName": "Ooty",
+      "normalizedDestination": "ooty",
+      "country": "India",
+      "category": "garden",
+      "subtype": "garden",
+      "vibeTags": [
+        "garden"
+      ],
+      "lat": 11.411,
+      "lng": 76.711,
+      "coordsVerified": false,
+      "description": "Botanical garden on the hillside.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0058",
+      "externalId": "POI0058",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0058) — approximate coordinates; verify before display",
+      "name": "Marina Beach",
+      "normalizedName": "marina beach",
+      "destinationName": "Chennai",
+      "normalizedDestination": "chennai",
+      "country": "India",
+      "category": "beach",
+      "subtype": "beach",
+      "vibeTags": [
+        "beach"
+      ],
+      "lat": 13.05,
+      "lng": 80.282,
+      "coordsVerified": false,
+      "description": "Long urban beach; swimming may be unsafe in some conditions.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0059",
+      "externalId": "POI0059",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0059) — approximate coordinates; verify before display",
+      "name": "Meenakshi Amman Temple",
+      "normalizedName": "meenakshi amman temple",
+      "destinationName": "Madurai",
+      "normalizedDestination": "madurai",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 9.9195,
+      "lng": 78.1193,
+      "coordsVerified": false,
+      "description": "Major historic temple complex; check visitor rules.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0060",
+      "externalId": "POI0060",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0060) — approximate coordinates; verify before display",
+      "name": "Promenade Beach",
+      "normalizedName": "promenade beach",
+      "destinationName": "Puducherry",
+      "normalizedDestination": "puducherry",
+      "country": "India",
+      "category": "beach",
+      "subtype": "beach",
+      "vibeTags": [
+        "beach"
+      ],
+      "lat": 11.934,
+      "lng": 79.835,
+      "coordsVerified": false,
+      "description": "Seafront promenade in the heritage quarter.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0061",
+      "externalId": "POI0061",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0061) — approximate coordinates; verify before display",
+      "name": "Charminar",
+      "normalizedName": "charminar",
+      "destinationName": "Hyderabad",
+      "normalizedDestination": "hyderabad",
+      "country": "India",
+      "category": "heritage",
+      "subtype": "heritage",
+      "vibeTags": [
+        "heritage"
+      ],
+      "lat": 17.3616,
+      "lng": 78.4747,
+      "coordsVerified": false,
+      "description": "Historic monument and landmark in the old city.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0062",
+      "externalId": "POI0062",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0062) — approximate coordinates; verify before display",
+      "name": "RK Beach",
+      "normalizedName": "rk beach",
+      "destinationName": "Visakhapatnam",
+      "normalizedDestination": "visakhapatnam",
+      "country": "India",
+      "category": "beach",
+      "subtype": "beach",
+      "vibeTags": [
+        "beach"
+      ],
+      "lat": 17.712,
+      "lng": 83.322,
+      "coordsVerified": false,
+      "description": "Urban beachfront with public attractions nearby.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0063",
+      "externalId": "POI0063",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0063) — approximate coordinates; verify before display",
+      "name": "Batasia Loop",
+      "normalizedName": "batasia loop",
+      "destinationName": "Darjeeling",
+      "normalizedDestination": "darjeeling",
+      "country": "India",
+      "category": "viewpoint",
+      "subtype": "viewpoint",
+      "vibeTags": [
+        "viewpoint"
+      ],
+      "lat": 27.041,
+      "lng": 88.266,
+      "coordsVerified": false,
+      "description": "Railway loop and landscaped viewpoint.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0064",
+      "externalId": "POI0064",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0064) — approximate coordinates; verify before display",
+      "name": "Victoria Memorial",
+      "normalizedName": "victoria memorial",
+      "destinationName": "Kolkata",
+      "normalizedDestination": "kolkata",
+      "country": "India",
+      "category": "museum",
+      "subtype": "museum",
+      "vibeTags": [
+        "museum"
+      ],
+      "lat": 22.5448,
+      "lng": 88.3426,
+      "coordsVerified": false,
+      "description": "Museum and landmark surrounded by gardens.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0065",
+      "externalId": "POI0065",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0065) — approximate coordinates; verify before display",
+      "name": "Enchey Monastery",
+      "normalizedName": "enchey monastery",
+      "destinationName": "Gangtok",
+      "normalizedDestination": "gangtok",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 27.338,
+      "lng": 88.62,
+      "coordsVerified": false,
+      "description": "Buddhist monastery overlooking Gangtok.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0066",
+      "externalId": "POI0066",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0066) — approximate coordinates; verify before display",
+      "name": "Elephant Falls",
+      "normalizedName": "elephant falls",
+      "destinationName": "Shillong",
+      "normalizedDestination": "shillong",
+      "country": "India",
+      "category": "nature",
+      "subtype": "nature",
+      "vibeTags": [
+        "nature"
+      ],
+      "lat": 25.537,
+      "lng": 91.822,
+      "coordsVerified": false,
+      "description": "Multi-tiered waterfall near Shillong.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0067",
+      "externalId": "POI0067",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0067) — approximate coordinates; verify before display",
+      "name": "Kamakhya Temple",
+      "normalizedName": "kamakhya temple",
+      "destinationName": "Guwahati",
+      "normalizedDestination": "guwahati",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 26.166,
+      "lng": 91.705,
+      "coordsVerified": false,
+      "description": "Major Shakti pilgrimage site; check official visitor guidance.",
+      "verificationStatus": "verify_before_display"
+    },
+    {
+      "poiKey": "starter:POI0068",
+      "externalId": "POI0068",
+      "source": "starter_curated",
+      "license": "Starter Curated Travel Pack (Indicative)",
+      "attribution": "Starter pack entry (POI0068) — approximate coordinates; verify before display",
+      "name": "Jagannath Temple",
+      "normalizedName": "jagannath temple",
+      "destinationName": "Puri",
+      "normalizedDestination": "puri",
+      "country": "India",
+      "category": "religious",
+      "subtype": "religious",
+      "vibeTags": [
+        "religious"
+      ],
+      "lat": 19.8048,
+      "lng": 85.817,
+      "coordsVerified": false,
+      "description": "Major Hindu pilgrimage temple; entry rules apply.",
+      "verificationStatus": "verify_before_display"
+    }
+  ],
+  "activities": [
+    {
+      "activityId": "ACT001",
+      "activityType": "sightseeing",
+      "activityName": "Visit heritage monument",
+      "interestTags": [
+        "culture",
+        "history"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "2-3 hours",
+      "seasonality": "all",
+      "safetyNote": "Check opening hours and entry rules.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT002",
+      "activityType": "food",
+      "activityName": "Local food walk",
+      "interestTags": [
+        "food",
+        "culture"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "2-3 hours",
+      "seasonality": "all",
+      "safetyNote": "Check hygiene, timings and dietary needs.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT003",
+      "activityType": "nature",
+      "activityName": "Nature trail",
+      "interestTags": [
+        "nature",
+        "walking"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "Oct-May",
+      "safetyNote": "Check trail access and weather.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT004",
+      "activityType": "adventure",
+      "activityName": "Guided trekking",
+      "interestTags": [
+        "adventure",
+        "fitness",
+        "nature"
+      ],
+      "indicativeCostBand": "high",
+      "typicalDuration": "3-8 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Use licensed guides and check conditions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT005",
+      "activityType": "water",
+      "activityName": "Boating",
+      "interestTags": [
+        "water",
+        "nature"
+      ],
+      "indicativeCostBand": "medium",
+      "typicalDuration": "1-2 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Use authorized operators and life jackets.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT006",
+      "activityType": "culture",
+      "activityName": "Museum visit",
+      "interestTags": [
+        "culture",
+        "history"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "all",
+      "safetyNote": "Check weekly closure days.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT007",
+      "activityType": "shopping",
+      "activityName": "Local market exploration",
+      "interestTags": [
+        "shopping",
+        "food",
+        "culture"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "all",
+      "safetyNote": "Confirm market operating hours.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT008",
+      "activityType": "spiritual",
+      "activityName": "Temple or spiritual visit",
+      "interestTags": [
+        "spirituality",
+        "culture"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "all",
+      "safetyNote": "Respect dress codes and visitor restrictions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT009",
+      "activityType": "wildlife",
+      "activityName": "Wildlife sanctuary visit",
+      "interestTags": [
+        "wildlife",
+        "nature"
+      ],
+      "indicativeCostBand": "medium",
+      "typicalDuration": "2-5 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Follow park rules; sightings are not guaranteed.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT010",
+      "activityType": "beach",
+      "activityName": "Beach and coastal walk",
+      "interestTags": [
+        "beach",
+        "nature"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Check local safety flags and sea conditions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT011",
+      "activityType": "photography",
+      "activityName": "Sunrise or sunset viewpoint",
+      "interestTags": [
+        "photography",
+        "nature"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-2 hours",
+      "seasonality": "all",
+      "safetyNote": "Check access, weather and safe return.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT012",
+      "activityType": "wellness",
+      "activityName": "Yoga or wellness session",
+      "interestTags": [
+        "wellness",
+        "relaxation"
+      ],
+      "indicativeCostBand": "low",
+      "typicalDuration": "1-2 hours",
+      "seasonality": "all",
+      "safetyNote": "Use a reputable provider.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT013",
+      "activityType": "cycling",
+      "activityName": "Guided heritage cycling",
+      "interestTags": [
+        "cycling",
+        "heritage"
+      ],
+      "indicativeCostBand": "medium",
+      "typicalDuration": "2-4 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Check route safety and rental quality.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT014",
+      "activityType": "rail",
+      "activityName": "Scenic train journey",
+      "interestTags": [
+        "rail",
+        "scenery"
+      ],
+      "indicativeCostBand": "medium",
+      "typicalDuration": "2-6 hours",
+      "seasonality": "all",
+      "safetyNote": "Confirm current timetable and ticket availability.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    },
+    {
+      "activityId": "ACT015",
+      "activityType": "water_sport",
+      "activityName": "Water sports with operator",
+      "interestTags": [
+        "adventure",
+        "water"
+      ],
+      "indicativeCostBand": "high",
+      "typicalDuration": "1-3 hours",
+      "seasonality": "seasonal",
+      "safetyNote": "Verify operator permits and weather conditions.",
+      "dataSource": "starter_curated",
+      "verificationStatus": "indicative_category"
+    }
+  ],
+  "itineraryTemplates": [
+    {
+      "templateId": "TPL001",
+      "destinationCity": "Jaipur",
+      "normalizedCity": "jaipur",
+      "suggestedDays": 2,
+      "interestTags": [
+        "heritage",
+        "food",
+        "shopping"
+      ],
+      "dayPlanTemplate": "Day 1: heritage core and local market; Day 2: fort area and food experience",
+      "validationNote": "Flexible template; verify opening hours and travel times.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL002",
+      "destinationCity": "Udaipur",
+      "normalizedCity": "udaipur",
+      "suggestedDays": 3,
+      "interestTags": [
+        "heritage",
+        "lakes",
+        "food"
+      ],
+      "dayPlanTemplate": "Day 1: palace and old city; Day 2: lake and gardens; Day 3: nearby heritage or relaxed exploration",
+      "validationNote": "Flexible template; verify boat availability and opening hours.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL003",
+      "destinationCity": "Goa",
+      "normalizedCity": "goa",
+      "suggestedDays": 3,
+      "interestTags": [
+        "beach",
+        "heritage",
+        "food"
+      ],
+      "dayPlanTemplate": "Day 1: coastal area; Day 2: heritage quarter; Day 3: beach and local food",
+      "validationNote": "Choose north/south Goa based on accommodation; verify sea conditions.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL004",
+      "destinationCity": "Manali",
+      "normalizedCity": "manali",
+      "suggestedDays": 4,
+      "interestTags": [
+        "mountains",
+        "nature",
+        "adventure"
+      ],
+      "dayPlanTemplate": "Day 1: town and nearby temple; Day 2: valley excursion; Day 3: nature or snow activity; Day 4: flexible local exploration",
+      "validationNote": "Seasonal access and road conditions must be checked.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL005",
+      "destinationCity": "Kerala",
+      "normalizedCity": "kerala",
+      "suggestedDays": 5,
+      "interestTags": [
+        "nature",
+        "tea",
+        "backwaters",
+        "culture"
+      ],
+      "dayPlanTemplate": "Use a multi-stop plan combining Kochi, Munnar and Alappuzha with travel buffers",
+      "validationNote": "Do not assume same-day transfers are feasible; calculate live route times.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL006",
+      "destinationCity": "Varanasi",
+      "normalizedCity": "varanasi",
+      "suggestedDays": 2,
+      "interestTags": [
+        "spirituality",
+        "heritage",
+        "food"
+      ],
+      "dayPlanTemplate": "Day 1: old city and riverfront; Day 2: cultural site and local food",
+      "validationNote": "Respect religious customs and verify ceremony timings.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL007",
+      "destinationCity": "Bhopal",
+      "normalizedCity": "bhopal",
+      "suggestedDays": 2,
+      "interestTags": [
+        "lakes",
+        "museums",
+        "heritage"
+      ],
+      "dayPlanTemplate": "Day 1: lake and museum; Day 2: heritage and local food",
+      "validationNote": "Check museum schedules and transport.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL008",
+      "destinationCity": "Indore",
+      "normalizedCity": "indore",
+      "suggestedDays": 2,
+      "interestTags": [
+        "food",
+        "heritage",
+        "culture"
+      ],
+      "dayPlanTemplate": "Day 1: palace and old city; Day 2: food markets and nearby experience",
+      "validationNote": "Confirm market hours and current access.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL009",
+      "destinationCity": "Mysuru",
+      "normalizedCity": "mysuru",
+      "suggestedDays": 2,
+      "interestTags": [
+        "heritage",
+        "culture",
+        "food"
+      ],
+      "dayPlanTemplate": "Day 1: palace and city centre; Day 2: gardens or nearby cultural attraction",
+      "validationNote": "Check opening hours and special-event restrictions.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL010",
+      "destinationCity": "Rishikesh",
+      "normalizedCity": "rishikesh",
+      "suggestedDays": 3,
+      "interestTags": [
+        "river",
+        "wellness",
+        "adventure"
+      ],
+      "dayPlanTemplate": "Day 1: riverfront; Day 2: wellness or guided activity; Day 3: nature and local exploration",
+      "validationNote": "Rafting is seasonal and operator-dependent.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL011",
+      "destinationCity": "Darjeeling",
+      "normalizedCity": "darjeeling",
+      "suggestedDays": 3,
+      "interestTags": [
+        "mountains",
+        "tea",
+        "rail",
+        "nature"
+      ],
+      "dayPlanTemplate": "Day 1: town and viewpoints; Day 2: tea and scenic rail experience; Day 3: local nature attractions",
+      "validationNote": "Check weather, visibility and train schedules.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    },
+    {
+      "templateId": "TPL012",
+      "destinationCity": "Hampi",
+      "normalizedCity": "hampi",
+      "suggestedDays": 2,
+      "interestTags": [
+        "heritage",
+        "history",
+        "cycling"
+      ],
+      "dayPlanTemplate": "Day 1: main monument area; Day 2: additional heritage sites and landscape viewpoints",
+      "validationNote": "Respect monument rules and heat conditions.",
+      "isConfirmedSchedule": false,
+      "dataSource": "starter_curated",
+      "verificationStatus": "illustrative_template"
+    }
+  ],
+  "preferences": [
+    {
+      "signalKey": "starter:PREF001",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_budget",
+      "optionCode": "PREF001",
+      "optionLabel": "budget",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "budget",
+        "recommendationWeight": 1,
+        "recommendationHint": "budget-friendly stays and public transport",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF002",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_budget",
+      "optionCode": "PREF002",
+      "optionLabel": "mid_range",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "budget",
+        "recommendationWeight": 1,
+        "recommendationHint": "balanced comfort and experiences",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF003",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_budget",
+      "optionCode": "PREF003",
+      "optionLabel": "premium",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "budget",
+        "recommendationWeight": 1,
+        "recommendationHint": "premium stays and curated experiences",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF004",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF004",
+      "optionLabel": "nature",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "parks, waterfalls, forests and viewpoints",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF005",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF005",
+      "optionLabel": "heritage",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "monuments, museums and historic districts",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF006",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF006",
+      "optionLabel": "adventure",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "trekking, rafting and outdoor activities",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF007",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF007",
+      "optionLabel": "food",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "local cuisine, markets and food walks",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF008",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF008",
+      "optionLabel": "spirituality",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "temples, monasteries and cultural sites",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF009",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_interest",
+      "optionCode": "PREF009",
+      "optionLabel": "beach",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "interest",
+        "recommendationWeight": 1,
+        "recommendationHint": "coastal walks and water activities",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF010",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_traveller_type",
+      "optionCode": "PREF010",
+      "optionLabel": "family",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "traveller_type",
+        "recommendationWeight": 1,
+        "recommendationHint": "family-friendly pacing and accessible attractions",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF011",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_traveller_type",
+      "optionCode": "PREF011",
+      "optionLabel": "solo",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "traveller_type",
+        "recommendationWeight": 1,
+        "recommendationHint": "flexible schedules and well-reviewed public activities",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF012",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_traveller_type",
+      "optionCode": "PREF012",
+      "optionLabel": "couple",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "traveller_type",
+        "recommendationWeight": 1,
+        "recommendationHint": "scenic experiences and relaxed pacing",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF013",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_traveller_type",
+      "optionCode": "PREF013",
+      "optionLabel": "friends",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "traveller_type",
+        "recommendationWeight": 1,
+        "recommendationHint": "group activities and shared experiences",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF014",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_season",
+      "optionCode": "PREF014",
+      "optionLabel": "monsoon",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "season",
+        "recommendationWeight": 1,
+        "recommendationHint": "weather-aware indoor and outdoor alternatives",
+        "syntheticTaxonomy": true
+      }
+    },
+    {
+      "signalKey": "starter:PREF015",
+      "sourceId": "starter_preferences",
+      "dimension": "starter_season",
+      "optionCode": "PREF015",
+      "optionLabel": "winter",
+      "sampleCount": 1,
+      "categoryWeights": {
+        "weight": 1
+      },
+      "topMatchedIndiaDestinations": [],
+      "metadata": {
+        "preferenceGroup": "season",
+        "recommendationWeight": 1,
+        "recommendationHint": "cool-weather destinations and seasonal activities",
+        "syntheticTaxonomy": true
+      }
+    }
+  ]
+}

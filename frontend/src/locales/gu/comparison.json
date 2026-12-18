@@ -1,0 +1,70 @@
+{
+  "eyebrow": "રૂટ તુલના એન્જિન",
+  "routeCorridorKm": "({{km}} કિ.મી. રોડ માર્ગ)",
+  "enRouteCities": "માર્ગમાં આવતા શહેરો:",
+  "driveTime": "ડ્રાઇવ સમય ~{{time}}",
+  "travellers_one": "{{count}} પ્રવાસી",
+  "travellers_other": "{{count}} પ્રવાસીઓ",
+  "picks": {
+    "cheapest": "સૌથી સસ્તો વિકલ્પ",
+    "fastest": "સૌથી ઝડપી વિકલ્પ",
+    "bestBalanced": "શ્રેષ્ઠ સંતુલિત મૂલ્ય",
+    "inBudget": "બજેટમાં છે",
+    "useMode": "આ વિકલ્પ વાપરો",
+    "perPerson": "/વ્યક્તિ"
+  },
+  "controls": {
+    "filterSort": "ફિલ્ટર અને ક્રમ:",
+    "sort": "ક્રમ",
+    "sortOptions": {
+      "best": "શ્રેષ્ઠ સંતુલિત",
+      "cheapest": "સૌથી ઓછો ખર્ચ",
+      "fastest": "સૌથી ઝડપી મુસાફરી",
+      "shortest": "સૌથી ટૂંકું અંતર",
+      "transfers": "ઓછામાં ઓછા સ્ટોપ",
+      "convenience": "સૌથી વધુ અનુકૂળ"
+    },
+    "maxFare": "મહત્તમ ભાડું/વ્યક્તિ (₹)",
+    "maxHours": "મહત્તમ કલાક",
+    "directOnly": "ફક્ત સીધું / 0 સ્ટોપ",
+    "anyPlaceholder": "કોઈપણ"
+  },
+  "modes": {
+    "flight": "ફ્લાઇટ",
+    "train": "ટ્રેન",
+    "bus": "બસ",
+    "cab": "આઉટસ્ટેશન કેબ",
+    "self_drive": "સેલ્ફ-ડ્રાઇવ કાર",
+    "local": "લોકલ કેબ / મેટ્રો / ઓટો"
+  },
+  "labels": {
+    "estimatedCost": "અંદાજિત ખર્ચ",
+    "fareRange": "ભાડાની શ્રેણી",
+    "groupTotal": "જૂથનો કુલ ખર્ચ",
+    "duration": "સમયગાળો",
+    "distance": "અંતર",
+    "departure": "પ્રસ્થાન",
+    "arrival": "આગમન",
+    "stops": "સ્ટોપ્સ",
+    "direct": "સીધું",
+    "transfersCount": "{{count}} સ્ટોપ",
+    "comfort": "સુવિધા અને વર્ગ",
+    "availability": "ઉપલબ્ધતા",
+    "tradeOff": "તુલનાત્મક નોંધ",
+    "booking": "બુકિંગ લિંક્સ",
+    "unavailable": "લાગુ નથી / અનુપલબ્ધ"
+  },
+  "routePriceCard": {
+    "eyebrow": "રૂટ ભાડા તુલના",
+    "distanceApprox": "(~{{km}} કિ.મી.)",
+    "fromLabel": "થી",
+    "fromPlaceholder": "શરૂઆતનું શહેર (દા.ત. ઇન્દોર)",
+    "planRoute": "રૂટ પ્લાન",
+    "typicalFare": "ભાવ તુલના (સામાન્ય ભાડું)",
+    "cheapest": "સૌથી સસ્તું",
+    "fastest": "સૌથી ઝડપી"
+  },
+  "lowestPriceAvailable": "સૌથી ઓછી કિંમત ઉપલબ્ધ",
+  "liveApi": "લાઇવ API",
+  "matrixAria": "પરિવહન સરખામણી કોષ્ટક"
+}

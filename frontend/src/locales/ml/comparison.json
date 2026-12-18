@@ -1,0 +1,70 @@
+{
+  "eyebrow": "റൂട്ട് താരതമ്യ എഞ്ചിൻ",
+  "routeCorridorKm": "({{km}} കി.മീ. റോഡ് ദൂരം)",
+  "enRouteCities": "വഴിയിലുള്ള നഗരങ്ങൾ:",
+  "driveTime": "ഡ്രൈവ് സമയം ~{{time}}",
+  "travellers_one": "{{count}} യാത്രക്കാരൻ",
+  "travellers_other": "{{count}} യാത്രക്കാർ",
+  "picks": {
+    "cheapest": "ഏറ്റവും കുറഞ്ഞ നിരക്ക്",
+    "fastest": "ഏറ്റവും വേഗമേറിയത്",
+    "bestBalanced": "മികച്ച സന്തുലിത മൂല്യം",
+    "inBudget": "ബജറ്റിൽ ഉൾപ്പെടുന്നു",
+    "useMode": "ഈ മാർഗ്ഗം തിരഞ്ഞെടുക്കുക",
+    "perPerson": "/ഒരാൾക്ക്"
+  },
+  "controls": {
+    "filterSort": "ഫിൽട്ടറും ക്രമീകരണവും:",
+    "sort": "ക്രമം",
+    "sortOptions": {
+      "best": "മികച്ച സന്തുലിതം",
+      "cheapest": "കുറഞ്ഞ ചെലവ്",
+      "fastest": "വേഗമേറിയ യാത്ര",
+      "shortest": "കുറഞ്ഞ ദൂരം",
+      "transfers": "കുറഞ്ഞ സ്റ്റോപ്പുകൾ",
+      "convenience": "ഏറ്റവും സൗകര്യപ്രദം"
+    },
+    "maxFare": "പരമാവധി നിരക്ക്/വ്യക്തി (₹)",
+    "maxHours": "പരമാവധി മണിക്കൂർ",
+    "directOnly": "നേരിട്ടുള്ള / 0 സ്റ്റോപ്പുകൾ മാത്രം",
+    "anyPlaceholder": "ഏതും"
+  },
+  "modes": {
+    "flight": "വിമാനം",
+    "train": "ട്രെയിൻ",
+    "bus": "ബസ്",
+    "cab": "ഔട്ട്‌സ്റ്റേഷൻ ക്യാബ്",
+    "self_drive": "സെൽഫ്-ഡ്രൈവ് കാർ",
+    "local": "ലോക്കൽ ക്യാബ് / മെട്രോ / ഓട്ടോ"
+  },
+  "labels": {
+    "estimatedCost": "പ്രതീക്ഷിക്കുന്ന ചെലവ്",
+    "fareRange": "നിരക്ക് പരിധി",
+    "groupTotal": "ഗ്രൂപ്പ് ആകെ തുക",
+    "duration": "ദൈർഘ്യം",
+    "distance": "ദൂരം",
+    "departure": "പുറപ്പെടൽ",
+    "arrival": "എത്തിച്ചേരൽ",
+    "stops": "സ്റ്റോപ്പുകൾ",
+    "direct": "നേരിട്ട്",
+    "transfersCount": "{{count}} സ്റ്റോപ്പുകൾ",
+    "comfort": "സൗകര്യവും ക്ലാസും",
+    "availability": "ലഭ്യത",
+    "tradeOff": "താരതമ്യ കുറിപ്പ്",
+    "booking": "ബുക്കിംഗ് ലിങ്കുകൾ",
+    "unavailable": "ലഭ്യമല്ല"
+  },
+  "routePriceCard": {
+    "eyebrow": "റൂട്ട് നിരക്ക് താരതമ്യം",
+    "distanceApprox": "(~{{km}} കി.മീ.)",
+    "fromLabel": "നിന്ന്",
+    "fromPlaceholder": "തുടങ്ങുന്ന നഗരം (ഉദാ. ഇൻഡോർ)",
+    "planRoute": "റൂട്ട് പ്ലാൻ",
+    "typicalFare": "നിരക്ക് താരതമ്യം (സാധാരണ നിരക്ക്)",
+    "cheapest": "ഏറ്റവും കുറവ്",
+    "fastest": "ഏറ്റവും വേഗം"
+  },
+  "lowestPriceAvailable": "ഏറ്റവും കുറഞ്ഞ നിരക്ക് ലഭ്യം",
+  "liveApi": "ലൈവ് API",
+  "matrixAria": "യാത്രാ താരതമ്യ പട്ടിക"
+}

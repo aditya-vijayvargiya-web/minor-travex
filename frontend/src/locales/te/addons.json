@@ -1,0 +1,21 @@
+{
+  "eyebrow": "డైనమిక్ యాడ్-ఆన్లు & స్థానిక సేవలు",
+  "heading": "{{place}} కోసం సంబంధిత సేవలు",
+  "fallbackPlace": "మీ ట్రిప్",
+  "filters": {
+    "all": "అన్ని యాడ్-ఆన్లు",
+    "accommodation": "వసతి",
+    "transportation": "స్థానిక రవాణా & అద్దెలు",
+    "activities": "కార్యకలాపాలు",
+    "services": "సేవలు & భోజనం"
+  },
+  "badges": {
+    "verified": "ధృవీకరించిన లైవ్ ధర",
+    "directoryOnly": "డైరెక్టరీ · అంచనా ధర",
+    "estimate": "అంచనా"
+  },
+  "addToBudget": "బడ్జెట్‌కు జోడించు",
+  "added": "జోడించబడింది",
+  "checkProvider": "{{provider}} చూడండి",
+  "emptyCategory": "ఈ వర్గంలో యాడ్-ఆన్లు లేవు."
+}

@@ -1,0 +1,70 @@
+{
+  "eyebrow": "Route Comparison Engine",
+  "routeCorridorKm": "({{km}} km road corridor)",
+  "enRouteCities": "En-route cities:",
+  "driveTime": "Drive time ~{{time}}",
+  "travellers_one": "{{count}} traveller",
+  "travellers_other": "{{count}} travellers",
+  "picks": {
+    "cheapest": "Cheapest Option",
+    "fastest": "Fastest Option",
+    "bestBalanced": "Best Balanced Value",
+    "inBudget": "In Budget",
+    "useMode": "Use Mode",
+    "perPerson": "/person"
+  },
+  "controls": {
+    "filterSort": "Filter & Sort:",
+    "sort": "Sort",
+    "sortOptions": {
+      "best": "Best Balanced",
+      "cheapest": "Lowest Cost",
+      "fastest": "Fastest Journey",
+      "shortest": "Shortest Distance",
+      "transfers": "Minimum Stops",
+      "convenience": "Most Convenient"
+    },
+    "maxFare": "Max fare/person (₹)",
+    "maxHours": "Max hours",
+    "directOnly": "Direct / 0 stops only",
+    "anyPlaceholder": "Any"
+  },
+  "modes": {
+    "flight": "Flight",
+    "train": "Train",
+    "bus": "Bus",
+    "cab": "Outstation Cab",
+    "self_drive": "Self-Drive Car",
+    "local": "Local Cab / Metro / Auto"
+  },
+  "labels": {
+    "estimatedCost": "Estimated cost",
+    "fareRange": "Fare range",
+    "groupTotal": "Group total",
+    "duration": "Duration",
+    "distance": "Distance",
+    "departure": "Departure",
+    "arrival": "Arrival",
+    "stops": "Stops",
+    "direct": "Direct",
+    "transfersCount": "{{count}} stops",
+    "comfort": "Comfort & class",
+    "availability": "Availability",
+    "tradeOff": "Trade-off note",
+    "booking": "Booking links",
+    "unavailable": "Not applicable / unavailable"
+  },
+  "routePriceCard": {
+    "eyebrow": "Route Price Comparison",
+    "distanceApprox": "(~{{km}} km)",
+    "fromLabel": "From",
+    "fromPlaceholder": "Any origin city (e.g. Indore)",
+    "planRoute": "Plan route",
+    "typicalFare": "Price comparison (typical fare)",
+    "cheapest": "Cheapest",
+    "fastest": "Fastest"
+  },
+  "lowestPriceAvailable": "Lowest Price Available",
+  "liveApi": "Live API",
+  "matrixAria": "Transport comparison matrix"
+}

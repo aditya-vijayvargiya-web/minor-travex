@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment files — never commit real secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Private keys & certificates
+*.pem
+*.key
+*.p12
+
+# Build outputs
+dist/
+build/
+frontend/dist/
+
+# SQLite legacy
+*.sqlite
+*.sqlite3
+*.db
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Logs & launcher state
+*.log
+logs/
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+
+# Temp & local DB / uploads
+/tmp/
+.data/
+.local/
+backend/.local/
+uploads/
+.cache/
+
+# End-to-end test output
+test-results/
+playwright-report/
+e2e/results.json
+e2e/quality-metrics.json
+
+# AI Package Studio evaluation output
+backend/eval/studio/results/

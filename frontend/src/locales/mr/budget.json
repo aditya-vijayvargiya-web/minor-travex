@@ -1,0 +1,36 @@
+{
+  "eyebrow": "डायनॅमिक बजेट कॅल्क्युलेटर",
+  "title": "अंदाजे ट्रिप खर्च",
+  "totalGroup": "एकूण अंदाजे गट बजेट",
+  "perPerson": "प्रति व्यक्ती खर्च",
+  "perDayGroup": "दैनिक गट सरासरी",
+  "dailyPerPerson": "प्रति व्यक्ती / दिवस",
+  "styleLabel": "प्रवास श्रेणी",
+  "budgetCapLabel": "बजेट मर्यादा (₹)",
+  "withinBudget": "बजेटच्या आत — ₹{{remaining}} शिल्लक",
+  "overBudget": "बजेट मर्यादेपेक्षा ₹{{over}} जास्त",
+  "noCapSet": "खर्चावर लक्ष ठेवण्यासाठी ऐच्छिक एकूण बजेट मर्यादा सेट करा.",
+  "breakdownTitle": "खर्चाचे वर्गीकरण",
+  "categories": {
+    "transport": "वाहतूक खर्च",
+    "accommodation": "निवास खर्च",
+    "food": "भोजन खर्च",
+    "activities": "उपक्रम आणि पर्यटन खर्च",
+    "localTransport": "स्थानिक प्रवास",
+    "addons": "निवडलेल्या अतिरिक्त सेवा",
+    "miscAndTaxes": "कर आणि आकस्मिक राखीव निधी"
+  },
+  "tierComparison": "श्रेणीनुसार खर्च तुलना",
+  "whatIncluded": "समाविष्ट",
+  "tiers": {
+    "budget": "बजेट",
+    "standard": "मानक",
+    "premium": "प्रीमियम"
+  },
+  "perMemberPricing": "सदस्यानुसार प्रति-व्यक्ती किंमत",
+  "perPersonUnit": "/व्यक्ती",
+  "travellerLabel": "प्रवासी {{n}}",
+  "yrsUnit": "वर्षे",
+  "staySetupPrefix": "निवास रचना · {{summary}}",
+  "defaultProvider": "प्रदाता"
+}

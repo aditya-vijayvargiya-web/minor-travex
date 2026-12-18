@@ -1,0 +1,70 @@
+{
+  "eyebrow": "मार्ग तुलना इंजन",
+  "routeCorridorKm": "({{km}} कि.मी. सड़क मार्ग)",
+  "enRouteCities": "मार्ग में पड़ने वाले शहर:",
+  "driveTime": "ड्राइव समय ~{{time}}",
+  "travellers_one": "{{count}} यात्री",
+  "travellers_other": "{{count}} यात्री",
+  "picks": {
+    "cheapest": "सबसे सस्ता विकल्प",
+    "fastest": "सबसे तेज़ विकल्प",
+    "bestBalanced": "सर्वोत्तम संतुलित विकल्प",
+    "inBudget": "बजट में",
+    "useMode": "माध्यम चुनें",
+    "perPerson": "/व्यक्ति"
+  },
+  "controls": {
+    "filterSort": "फ़िल्टर और क्रम:",
+    "sort": "क्रमबद्ध करें",
+    "sortOptions": {
+      "best": "सर्वोत्तम संतुलन",
+      "cheapest": "सबसे कम कीमत",
+      "fastest": "सबसे तेज़ यात्रा",
+      "shortest": "सबसे कम दूरी",
+      "transfers": "न्यूनतम पड़ाव",
+      "convenience": "सबसे सुविधाजनक"
+    },
+    "maxFare": "अधिकतम किराया/व्यक्ति (₹)",
+    "maxHours": "अधिकतम घंटे",
+    "directOnly": "केवल सीधा / बिना पड़ाव",
+    "anyPlaceholder": "कोई भी"
+  },
+  "modes": {
+    "flight": "उड़ान (फ़्लाइट)",
+    "train": "रेल (ट्रेन)",
+    "bus": "बस",
+    "cab": "आउटस्टेशन कैब",
+    "self_drive": "सेल्फ़-ड्राइव कार",
+    "local": "लोकल कैब / मेट्रो / ऑटो"
+  },
+  "labels": {
+    "estimatedCost": "अनुमानित लागत",
+    "fareRange": "किराया सीमा",
+    "groupTotal": "कुल समूह खर्च",
+    "duration": "अवधि",
+    "distance": "दूरी",
+    "departure": "प्रस्थान",
+    "arrival": "आगमन",
+    "stops": "पड़ाव",
+    "direct": "सीधा",
+    "transfersCount": "{{count}} पड़ाव",
+    "comfort": "सुविधा और श्रेणी",
+    "availability": "उपलब्धता",
+    "tradeOff": "तुलनात्मक नोट",
+    "booking": "बुकिंग लिंक",
+    "unavailable": "लागू नहीं / अनुपलब्ध"
+  },
+  "routePriceCard": {
+    "eyebrow": "मार्ग मूल्य तुलना",
+    "distanceApprox": "(~{{km}} कि.मी.)",
+    "fromLabel": "कहाँ से",
+    "fromPlaceholder": "प्रारंभिक शहर (जैसे इंदौर)",
+    "planRoute": "रूट प्लान करें",
+    "typicalFare": "मूल्य तुलना (सामान्य किराया)",
+    "cheapest": "सबसे सस्ता",
+    "fastest": "सबसे तेज़"
+  },
+  "lowestPriceAvailable": "न्यूनतम मूल्य उपलब्ध",
+  "liveApi": "लाइव API",
+  "matrixAria": "परिवहन तुलना तालिका"
+}

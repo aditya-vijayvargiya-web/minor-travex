@@ -1,0 +1,21 @@
+{
+  "eyebrow": "Dynamic Add-ons & Local Services",
+  "heading": "Relevant services for {{place}}",
+  "fallbackPlace": "your trip",
+  "filters": {
+    "all": "All Add-ons",
+    "accommodation": "Accommodation",
+    "transportation": "Local Transport & Rentals",
+    "activities": "Activities",
+    "services": "Services & Meals"
+  },
+  "badges": {
+    "verified": "Verified Live Rate",
+    "directoryOnly": "Directory · Est. Rate",
+    "estimate": "Estimate"
+  },
+  "addToBudget": "Add to budget",
+  "added": "Added",
+  "checkProvider": "Check {{provider}}",
+  "emptyCategory": "No add-ons in this category."
+}
