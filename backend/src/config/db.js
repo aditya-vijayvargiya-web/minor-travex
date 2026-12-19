@@ -177,7 +177,22 @@ async function connectDB() {
       models.ExternalCache,
     ]
       .filter(Boolean)
-      .map((M) => M.init().catch((err) => console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`)))
+      .map((M) => M.init().catch(async (err) => {
+        if (err?.code === 85 || /existing index has the same name/i.test(String(err?.message))) {
+          const match = String(err.message).match(/name:\s*"([^"]+)"/);
+          if (match?.[1]) {
+            try {
+              await M.collection.dropIndex(match[1]);
+              await M.init();
+              return;
+            } catch (retryErr) {
+              console.warn(`[db] ${M.modelName} indexes not built: ${retryErr.message}`);
+              return;
+            }
+          }
+        }
+        console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`);
+      }))
   );
   try {
     const hello = await mongoose.connection.db.admin().command({ hello: 1 });

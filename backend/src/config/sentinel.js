@@ -34,7 +34,7 @@ function isSet(value) {
   const trimmed = normalizeEnvText(value);
   if (!trimmed) return false;
   if (SENTINELS.has(trimmed.toLowerCase())) return false;
-  if (/^(your_|replace_|enter_|paste_|example_|<[^>]+>|x{6,})/i.test(trimmed)) return false;
+  if (/^(your_|replace_|enter_|paste_|example_|<[^>]+>)/i.test(trimmed)) return false;
   return true;
 }
 

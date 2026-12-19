@@ -157,7 +157,7 @@ test('Duplicate error capture is suppressed, DB/http errors capture once, and he
     from: process.env.TWILIO_PHONE_NUMBER,
   };
   process.env.SMS_PROVIDER = 'twilio';
-  process.env.TWILIO_ACCOUNT_SID = 'AC123';
+  process.env.TWILIO_ACCOUNT_SID = `AC${'0'.repeat(32)}`;
   process.env.TWILIO_AUTH_TOKEN = 'secret-token';
   process.env.TWILIO_PHONE_NUMBER = '+15005550006';
   const origFetch = global.fetch;

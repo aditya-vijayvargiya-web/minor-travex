@@ -1,0 +1,959 @@
+# SOURCE CODE FILTERED BY UNIQUE IDEAS
+# Grouped by standout architectural features & novel capabilities.
+
+################################################################################
+# TASK: Conversational AI Trip Planning
+# IDEA 1: AI TRAVEL CONSULTANT WITH SESSION MEMORY
+# Why unique: Stateful multi-turn trip assistant across frontend context & backend session store
+################################################################################
+--- backend/src/services/consultant/assistantEngine.js ---
+L59: function normalizeDigits(input) {
+L89: function stripConversationalFiller(input) {
+L98: function extractWordNumberBefore(text, unitRegex) {
+L115: function extractDays(text) {
+L135: function extractTravellers(text) {
+L147: function extractBudget(text) {
+L160: function cleanPlaceToken(raw) {
+L176: function extractRouteNames(text, knownPlaces = []) {
+L229: function detectNavigation(text) {
+L249: function isPureGreeting(text) {
+L257: function parseRuleNlu(text, session, knownPlaces) {
+L370: async function enhanceNluWit  hAi(text, session, lang, knownPlaces) {
+L410: function buildPlanDeepLink(state, tab = 'compare') {
+L425: function buildNavRoute(target, tripState) {
+L442: async function processAssistantMessage({
+
+--- backend/src/services/consultant/sessionStore.js ---
+const crypto = require('crypto');
+
+const TTL_MS = 30 * 60 * 1000;
+const MAX_SESSIONS = 400;
+const store = new Map();
+
+function createEmptySession(sessionId, ownerId = null) {
+  return {
+    id: sessionId,
+    ownerId: ownerId ? String(ownerId) : null,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    messages: [],
+    tripState: {
+      from: null,
+      to: null,
+      days: null,
+      travellers: null,
+      budget: null,
+      style: null,
+      interests: [],
+      lastIntent: null,
+      lastRoute: null,
+      lastComparison: null,
+      lastExplore: null,
+      lastItineraryDays: null,
+      lastAddOns: null,
+      lastBudgetSummary: null,
+      lastTrips: null,
+      pendingAction: null,
+      lastPlanSavedId: null,
+    },
+  };
+}
+
+function pruneExpired() {
+  const now = Date.now();
+  for (const [key, sess] of store.entries()) {
+    if (now - sess.updatedAt > TTL_MS) store.delete(key);
+  }
+  while (store.size > MAX_SESSIONS) {
+    const oldestKey = store.keys().next().value;
+    if (!oldestKey) break;
+    store.delete(oldestKey);
+  }
+}
+
+function normalizeSessionId(raw) {
+  const s = String(raw || '').trim();
+  if (/^[a-zA-Z0-9_-]{8,80}$/.test(s)) return s;
+
+--- frontend/src/lib/assistantContext.jsx ---
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { clearAssistantSession, getAssistantStatus, sendAssistantChat } from './discover';
+import { usePreferences } from './preferences';
+import { createSpeechPlayer, getVoicesForLanguage, isTtsSupported } from './voice/synthesis';
+import { createVoiceRecognizer, isBrowserSttSupported, isCloudRecorderSupported } from './voice/recognition';
+
+const AssistantContext = createContext(null);
+
+const VOICE_PREFS_KEY = 'travex_voice_prefs';
+
+function loadVoicePrefs() {
+  try {
+    const raw = localStorage.getItem(VOICE_PREFS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      autoSpeak: parsed.autoSpeak !== false,
+      reviewBeforeSend: Boolean(parsed.reviewBeforeSend),
+      rate: Number(parsed.rate) || 1,
+      volume: parsed.volume ?? 1,
+      voicesByLang: parsed.voicesByLang || {},
+    };
+  } catch {
+    return { autoSpeak: true, reviewBeforeSend: false, rate: 1, volume: 1, voicesByLang: {} };
+  }
+}
+
+export function AssistantProvider({ children }) {
+  const { i18n } = useTranslation();
+  const { lang } = usePreferences();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [open, setOpen] = useState(false);
+  const [sessionId, setSessionId] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [listenState, setListenState] = useState('idle'); // 'idle' | 'listening' | 'transcribing' | 'error'
+  const [speakState, setSpeakState] = useState('idle'); // 'idle' | 'speaking' | 'paused' | 'error'
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const [playingPreview, setPlayingPreview] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const [voiceError, setVoiceError] = useState('');
+  const [capabilities, setCapabilities] = useState(null);
+  const [voicePrefs, setVoicePrefs] = useState(loadVoicePrefs);
+  const [voiceRevision, setVoiceRevision] = useState(0);
+
+  const availableVoices = useMemo(() => {
+    void voiceRevision;
+    return getVoicesForLanguage(lang);
+  }, [lang, voiceRevision]);
+
+  const playerRef = useRef(null);
+  const recognizerRef = useRef(null);
+  const sendMessageRef = useRef(null);
+  const voicePrefsRef = useRef(voicePrefs);
+  const langRef = useRef(lang);
+  const capabilitiesRef = useRef(capabilities);
+
+################################################################################
+# TASK: Hands-Free Voice Input & Speech Processing
+# IDEA 2: VOICE-FIRST SPEECH PROVIDERS
+# Why unique: Pluggable speech-to-text / voice interaction layer for hands-free planning
+################################################################################
+--- backend/src/services/voice/speechProviders.js ---
+const { cleanEnv, isSet } = require('../../config/sentinel');
+const { getBcp47, normalizeLanguage } = require('../../utils/locale');
+
+let fetchImpl = (...args) => fetch(...args);
+function setVoiceFetch(fn) {
+  fetchImpl = fn || ((...args) => fetch(...args));
+}
+
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
+const MAX_TTS_CHARS = 1200;
+const TTS_CACHE = new Map();
+const MAX_TTS_CACHE = 60;
+const TTS_CACHE_TTL_MS = 60 * 60 * 1000;
+
+const STUDIO_VOICES = Object.freeze([
+  { id: 'Zephyr', name: 'Zephyr', tone: 'Clear, calm & natural (Recommended)', gender: 'neutral', recommended: true },
+  { id: 'Aoede', name: 'Aoede', tone: 'Warm, expressive & conversational', gender: 'female', recommended: false },
+  { id: 'Kore', name: 'Kore', tone: 'Crisp & articulate travel guide', gender: 'female', recommended: false },
+  { id: 'Puck', name: 'Puck', tone: 'Friendly, lively & upbeat', gender: 'male', recommended: false },
+]);
+const STUDIO_VOICE_IDS = new Set(STUDIO_VOICES.map((v) => v.id));
+
+const GOOGLE_TTS_VOICES = Object.freeze({
+  en: { languageCode: 'en-IN', name: 'en-IN-Neural2-A' },
+  hi: { languageCode: 'hi-IN', name: 'hi-IN-Neural2-A' },
+  mr: { languageCode: 'mr-IN', name: 'mr-IN-Wavenet-A' },
+  te: { languageCode: 'te-IN', name: 'te-IN-Standard-A' },
+  ml: { languageCode: 'ml-IN', name: 'ml-IN-Wavenet-A' },
+  gu: { languageCode: 'gu-IN', name: 'gu-IN-Wavenet-A' },
+});
+
+function pcm16ToWavBuffer(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const byteRate = sampleRate * blockAlign;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16); // PCM subchunk size
+  header.writeUInt16LE(1, 20); // PCM linear quantization
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+function getGeminiVoiceKey() {
+  const aiKey = cleanEnv(process.env.AI_API_KEY);
+  if (!isSet(aiKey)) return '';
+  const baseUrl = cleanEnv(process.env.AI_BASE_URL, '');
+  const provider = String(process.env.AI_PROVIDER || '').toLowerCase().trim();
+  if (provider === 'local' || provider === 'anthropic' || (isSet(baseUrl) && !/generativelanguage\.googleapis\.com/i.test(baseUrl))) {
+    return '';
+  }
+  return aiKey;
+}
+
+const VOICE_TONES = {
+  en: { Zephyr: 'Clear, calm & natural (Recommended)', Aoede: 'Warm, expressive & conversational', Kore: 'Crisp & articulate travel guide', Puck: 'Friendly, lively & upbeat' },
+  hi: { Zephyr: 'à¤¸à¥à¤ªà¤·à¥à¤Ÿ, à¤¶à¤¾à¤‚à¤¤ à¤”à¤° à¤¸à¥à¤µà¤¾à¤­à¤¾à¤µà¤¿à¤• (à¤…à¤¨à¥à¤¶à¤‚à¤¸à¤¿à¤¤)', Aoede: 'à¤®à¤§à¥à¤°, à¤¸à¤‚à¤µà¤¾à¤¦à¤¾à¤¤à¥à¤®à¤• à¤”à¤° à¤¸à¤¹à¤œ', Kore: 'à¤¸à¥à¤ªà¤·à¥à¤Ÿ à¤”à¤° à¤¸à¤Ÿà¥€à¤• à¤¯à¤¾à¤¤à¥à¤°à¤¾ à¤®à¤¾à¤°à¥à¤—à¤¦à¤°à¥à¤¶à¤•', Puck: 'à¤®à¥ˆà¤¤à¥à¤°à¥€à¤ªà¥‚à¤°à¥à¤£, à¤œà¥€à¤µà¤‚à¤¤ à¤”à¤° à¤‰à¤¤à¥à¤¸à¤¾à¤¹à¥€' },
+  mr: { Zephyr: 'à¤¸à¥à¤ªà¤·à¥à¤Ÿ, à¤¶à¤¾à¤‚à¤¤ à¤†à¤£à¤¿ à¤¨à¥ˆà¤¸à¤°à¥à¤—à¤¿à¤• (à¤¶à¤¿à¤«à¤¾à¤°à¤¸)', Aoede: 'à¤‰à¤¬à¤¦à¤¾à¤°, à¤­à¤¾à¤µà¤ªà¥‚à¤°à¥à¤£ à¤†à¤£à¤¿ à¤¸à¤‚à¤µà¤¾à¤¦à¤¾à¤¤à¥à¤®à¤•', Kore: 'à¤¸à¥à¤ªà¤·à¥à¤Ÿ à¤µ à¤¨à¥‡à¤Ÿà¤•à¥‡ à¤ªà¥à¤°à¤µà¤¾à¤¸ à¤®à¤¾à¤°à¥à¤—à¤¦à¤°à¥à¤¶à¤•', Puck: 'à¤®à¥ˆà¤¤à¥à¤°à¥€à¤ªà¥‚à¤°à¥à¤£ à¤†à¤£à¤¿ à¤‰à¤¤à¥à¤¸à¤¾à¤¹à¥€' },
+  te: { Zephyr: 'à°¸à±à°ªà°·à±à°Ÿà°®à±ˆà°¨, à°ªà±à°°à°¶à°¾à°‚à°¤à°®à±ˆà°¨ à°®à°°à°¿à°¯à± à°¸à°¹à°œà°®à±ˆà°¨ (à°¸à°¿à°«à°¾à°°à±à°¸à±)', Aoede: 'à°†à°ªà±à°¯à°¾à°¯à°®à±ˆà°¨ à°®à°°à°¿à°¯à± à°¸à°‚à°­à°¾à°·à°£à°¾à°¤à±à°®à°•à°®à±ˆà°¨', Kore: 'à°¸à±à°ªà°·à±à°Ÿà°®à±ˆà°¨ à°Ÿà±à°°à°¾à°µà±†à°²à± à°—à±ˆà°¡à± à°¸à±à°µà°°à°‚', Puck: 'à°¸à±à°¨à±‡à°¹à°ªà±‚à°°à±à°µà°• à°®à°°à°¿à°¯à± à°‰à°²à±à°²à°¾à°¸à°µà°‚à°¤à°®à±ˆà°¨' },
+  ml: { Zephyr: 'à´µàµà´¯à´•àµà´¤à´µàµà´‚ à´¶à´¾à´¨àµà´¤à´µàµà´‚ à´¸àµà´µà´¾à´­à´¾à´µà´¿à´•à´µàµà´‚ (à´¶àµà´ªà´¾àµ¼à´¶)', Aoede: 'à´¸àµ—à´¹àµƒà´¦à´ªà´°à´µàµà´‚ à´¸à´‚à´­à´¾à´·à´£à´ªà´°à´µàµà´®à´¾à´¯ à´¶à´¬àµà´¦à´‚', Kore: 'à´µàµà´¯à´•àµà´¤à´¤à´¯àµà´³àµà´³ à´¯à´¾à´¤àµà´°à´¾ à´—àµˆà´¡àµ à´¶à´¬àµà´¦à´‚', Puck: 'à´¸àµ—à´¹àµƒà´¦à´ªà´°à´µàµà´‚ à´‰à´¨àµà´®àµ‡à´·à´­à´°à´¿à´¤à´µàµà´‚' },
+  gu: { Zephyr: 'àª¸à«àªªàª·à«àªŸ, àª¶àª¾àª‚àª¤ àª…àª¨à«‡ àª•à«àª¦àª°àª¤à«€ (àª­àª²àª¾àª®àª£)', Aoede: 'àª¹à«‚àª‚àª«àª¾àª³à«àª‚ àª…àª¨à«‡ àª¸àª‚àªµàª¾àª¦àª¾àª¤à«àª®àª•', Kore: 'àª¸à«àªªàª·à«àªŸ àª…àª¨à«‡ àª¸àªšà«‹àªŸ àªªà«àª°àªµàª¾àª¸ àª®àª¾àª°à«àª—àª¦àª°à«àª¶àª•', Puck: 'àª®à«ˆàª¤à«àª°à«€àªªà«‚àª°à«àª£ àª…àª¨à«‡ àªœà«€àªµàª‚àª¤' },
+};
+
+const STT_FALLBACK_MSG = {
+  en: 'Cloud Speech-to-Text API key is not configured; using browser speech recognition.',
+  hi: 'à¤•à¥à¤²à¤¾à¤‰à¤¡ à¤¸à¥à¤ªà¥€à¤š-à¤Ÿà¥‚-à¤Ÿà¥‡à¤•à¥à¤¸à¥à¤Ÿ API à¤•à¥à¤‚à¤œà¥€ à¤•à¥‰à¤¨à¥à¤«à¤¼à¤¿à¤—à¤° à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ; à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤•à¥€ à¤µà¤¾à¤£à¥€ à¤ªà¤¹à¤šà¤¾à¤¨ à¤•à¤¾ à¤‰à¤ªà¤¯à¥‹à¤— à¤•à¤¿à¤¯à¤¾ à¤œà¤¾ à¤°à¤¹à¤¾ à¤¹à¥ˆà¥¤',
+  mr: 'à¤•à¥à¤²à¤¾à¤‰à¤¡ à¤¸à¥à¤ªà¥€à¤š-à¤Ÿà¥‚-à¤Ÿà¥‡à¤•à¥à¤¸à¥à¤Ÿ API à¤•à¥€ à¤¸à¥‡à¤Ÿ à¤¨à¤¾à¤¹à¥€; à¤¬à¥à¤°à¤¾à¤‰à¤à¤° à¤¸à¥à¤ªà¥€à¤š à¤“à¤³à¤– à¤µà¤¾à¤ªà¤°à¤²à¥€ à¤œà¤¾à¤¤ à¤†à¤¹à¥‡.',
+  te: 'à°•à±à°²à±Œà°¡à± à°¸à±à°ªà±€à°šà±-à¤Ÿà¥‚-à°Ÿà±†à°•à±à°¸à±à°Ÿà± API à°•à±€ à°•à°¾à°¨à±à°«à°¿à°—à°°à± à°•à°¾à°²à±‡à°¦à±; à°¬à±à°°à±Œà°œà°°à± à°µà°¾à°¯à°¿à°¸à± à°—à±à°°à±à°¤à°¿à°‚à°ªà± à°‰à°ªà°¯à±‹à°—à°¿à°‚à°šà°¬à°¡à±à°¤à±‹à°‚à°¦à°¿.',
+  ml: 'à´•àµà´²àµ—à´¡àµ à´¸àµà´ªàµ€à´šàµà´šàµ-à´Ÿàµ-à´Ÿàµ†à´•àµà´¸àµà´±àµà´±àµ API à´•àµ€ à´¸à´œàµà´œà´®à´¾à´•àµà´•à´¿à´¯à´¿à´Ÿàµà´Ÿà´¿à´²àµà´²; à´¬àµà´°àµ—à´¸àµ¼ à´¸àµà´ªàµ€à´šàµà´šàµ à´‰à´ªà´¯àµ‹à´—à´¿à´•àµà´•àµà´¨àµà´¨àµ.',
+  gu: 'àª•à«àª²àª¾àª‰àª¡ àª¸à«àªªà«€àªš-àªŸà«-àªŸà«‡àª•à«àª¸à«àªŸ API àª•à«€ àª¸à«‡àªŸ àª¨àª¥à«€; àª¬à«àª°àª¾àª‰àªàª° àªµà«‰àª‡àª¸ àª“àª³àª–àª¨à«‹ àª‰àªªàª¯à«‹àª— àª¥àªˆ àª°àª¹à«àª¯à«‹ àª›à«‡.',
+};
+
+function getVoiceProviderCapabilities(lang = 'en') {
+  const code = normalizeLanguage(lang);
+  const tones = VOICE_TONES[code] || VOICE_TONES.en;
+  const speechKey = cleanEnv(process.env.GOOGLE_CLOUD_SPEECH_API_KEY);
+  const ttsKey = cleanEnv(process.env.GOOGLE_CLOUD_TTS_API_KEY);
+  const geminiVoiceKey = getGeminiVoiceKey();
+  const cloudSttConfigured = isSet(speechKey) || isSet(geminiVoiceKey);
+  const cloudTtsConfigured = isSet(ttsKey) || isSet(geminiVoiceKey);
+
+  return {
+
+################################################################################
+# TASK: Destination Discovery, Search & Personalized Ranking
+# IDEA 3: NATURAL-LANGUAGE DISCOVERY & HYBRID RECOMMENDER
+# Why unique: Parses free-text intent, estimates transport cost, checks weather & ranks destinations
+################################################################################
+--- backend/src/services/discovery/interpret.js ---
+L35: function systemPrompt(now, lang = 'en') {
+L60: function resolvePlace(name, places, onlyCities) {
+L70: function groundAiPrefs(ai, text, places) {
+L96: async function interpret(text, { places = [], now = new Date(), lang = 'en' } = {}) {
+
+--- backend/src/services/discovery/ask.js ---
+L33: function buildContext(pkg, departures, operator) {
+L83: function formatField(field, v, lang = 'en') {
+L98: function askBasic(context, question, lang = 'en') {
+L133: function checkAiAnswer(data, context, lang = 'en') {
+L145: async function askTrip(context, question, langOrOpts = 'en') {
+
+--- backend/src/services/discovery/engine.js ---
+L25: function fieldTexts(pkg) {
+L41: function relevance(card, pkg, prefs) {
+L69: function cityMatches(card, pkg, city) {
+L82: function evaluate(row, c, now) {
+L101: function presentResult(row, dep, prefs, c, rel, extra = {}, lang = 'en') {
+L152: async function searchTrips(prefs, { now = new Date(), limit = 6, lang = 'en' } = {}) {
+
+--- backend/src/services/discovery/recommender.js ---
+L16: function mediaOfDest(d) {
+L92: function normTokens(list) {
+L108: async function loadRecommendationInputs() {
+L135: function scoreActivitiesForDestination(activities, { destTags, userTokens, budgetNorm, seasonNorm }) {
+L167: function buildStarterWeightContext(signals, { travellerType, interests, budgetNorm }) {
+L188: function buildSignalWeights(signals, { ageGroup, budgetNorm, seasonNorm, interests, sceneries, activityNorm, safetyNorm, popNorm }) {
+L217: async function recommendDestinations({
+L444: async function filterExploreCatalog({ q = '', interest = '', budget = '', season = '', type = '', popularity = '', limit = 24 } = {}) {
+L490: async function getTourismStatsDashboard({ lang = 'en' } = {}) {
+
+--- backend/src/services/discovery/transportEstimate.js ---
+/* Dynamic route price & duration comparison (upgraded to resolve ANY origin & destination via
+   MongoDB Place coordinates + OpenStreetMap geocoding & OSRM road distance, with safe fallback). */
+const mongoose = require('mongoose');
+const { Place } = require('../../models');
+const { isSet } = require('../../config/sentinel');
+const { resolveLocation } = require('../providers/geocoding');
+const { computeRoute, haversineKm, formatDurationMinutes } = require('../providers/routing');
+const { fetchLiveFlightOffers } = require('../providers/partnerApis');
+const { normalizeLanguage } = require('../../utils/locale');
+const { TRANSPORT_TEXT } = require('./i18n');
+
+const round50 = (n) => Math.max(100, Math.round(n / 50) * 50);
+
+async function resolveCoords(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return null;
+
+  if (mongoose.connection.readyState === 1) {
+    const rx = new RegExp(`^${clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    const place = await Place.findOne(
+      { contentStatus: 'published', $or: [{ name: rx }, { slug: clean.toLowerCase() }] },
+      'coordinates',
+    ).lean();
+    if (place?.coordinates?.lat != null && place?.coordinates?.lng != null) {
+      return [place.coordinates.lat, place.coordinates.lng];
+    }
+  }
+
+  const loc = await resolveLocation(clean).catch(() => null);
+  return loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng) ? [loc.lat, loc.lng] : null;
+}
+
+async function estimateRoutePrices({ from = 'Delhi', to, lang = 'en' }) {
+  const code = normalizeLanguage(lang);
+  const tt = TRANSPORT_TEXT[code] || TRANSPORT_TEXT.en;
+  const originInput = String(from || 'Delhi').trim();
+  const destInput = String(to || '').trim();
+
+  if (originInput.toLowerCase() === destInput.toLowerCase()) {
+    return {
+      from: originInput,
+      to: destInput,
+      distanceKm: 0,
+      currency: 'INR',
+      dataStatus: 'exact',
+      cheapestMode: null,
+      fastestMode: null,
+      modes: [
+        { mode: 'bus', label: tt.bus.label, sublabel: tt.localTransit, available: false, minPrice: null, maxPrice: null, avgPrice: null, duration: null, durationHours: null, note: tt.sameNote },
+        { mode: 'train', label: tt.train.label, sublabel: tt.localRail, available: false, minPrice: null, maxPrice: null, avgPrice: null, duration: null, durationHours: null, note: tt.sameNote },
+
+--- backend/src/services/discovery/weather.js ---
+/* Live destination weather & up-to-16-day forecast via Open-Meteo (free, no API key required).
+   Supports any dynamically geocoded destination, dates alignment, TTL cache, and freshness status. */
+const { resolveCoords } = require('./transportEstimate');
+const { resolveLocation } = require('../providers/geocoding');
+const { fetchJson } = require('../providers/httpClient');
+const { cachedFetch } = require('../providers/cache');
+const { cleanEnv, isSet } = require('../../config/sentinel');
+const { normalizeLanguage } = require('../../utils/locale');
+const { pt, weatherLabelLocalized } = require('../planner/i18n');
+
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
+const weatherLabel = (code, lang = 'en') => weatherLabelLocalized(code, lang);
+
+async function getDestinationWeather(input, opts = {}) {
+  const lang = normalizeLanguage(opts.lang || input?.lang || 'en');
+  const isObj = input && typeof input === 'object';
+  const cleanName = String(isObj ? (input.name || input.place || '') : (input || '')).trim();
+  if (!cleanName && !(isObj && input.lat != null && input.lng != null)) {
+    return { available: false, reason: pt(lang, 'weather.placeRequired') };
+  }
+
+  let lat = isObj && input.lat != null ? Number(input.lat) : (opts.lat != null ? Number(opts.lat) : null);
+  let lng = isObj && input.lng != null ? Number(input.lng) : (opts.lng != null ? Number(opts.lng) : null);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    const loc = await resolveLocation(cleanName, { lang }).catch(() => null);
+    if (loc) {
+      lat = loc.lat;
+      lng = loc.lng;
+    } else {
+      const legacyCoords = await resolveCoords(cleanName);
+      if (legacyCoords) { [lat, lng] = legacyCoords; }
+    }
+  }
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return { available: false, place: cleanName, reason: pt(lang, 'weather.coordsUnavailable') };
+  }
+
+  const startDate = String(opts.startDate || '').slice(0, 10);
+  const endDate = String(opts.endDate || '').slice(0, 10);
+  const key = `weather:${lat.toFixed(2)},${lng.toFixed(2)}`;
+
+  const res = await cachedFetch(key, {
+
+################################################################################
+# TASK: Itinerary Generation, Budgeting & Trip Comparison
+# IDEA 4: INTELLIGENT PLANNER (BUDGET BOUNDS, SEASON ADVISOR, COMPARE & MODIFY)
+# Why unique: Dynamic budget guardrails, best-season scoring, side-by-side comparison & live itinerary edits
+################################################################################
+--- backend/src/services/planner/budgetBounds.js ---
+/* Dynamic minimum and maximum realistic trip budget bounds (INR).
+   Synced with frontend/src/lib/budgetBounds.js. */
+
+const BUDGET_ABS_MAX_INR = 5000000;
+
+const roundUp100 = (n) => Math.max(0, Math.ceil(Number(n) / 100) * 100);
+const round500 = (n) => Math.max(0, Math.round(Number(n) / 500) * 500);
+
+const STAY_MIN_PER_NIGHT = {
+  hostel: 500,
+  homestay: 950,
+  hotel: 1300,
+  resort: 3200,
+};
+
+const STAY_MAX_PER_NIGHT = {
+  hostel: 3500,
+  homestay: 9000,
+  hotel: 18000,
+  resort: 45000,
+};
+
+const STYLE_DAILY_FLOOR = {
+  budget: 400,
+  balanced: 650,
+  comfort: 1150,
+  luxury: 2100,
+};
+
+const STYLE_DAILY_CEILING = {
+  budget: 4500,
+  balanced: 9500,
+  comfort: 18000,
+  luxury: 40000,
+};
+
+const DESTINATION_MULTIPLIERS = [
+  { rx: /\b(leh|ladakh|spiti|andaman|havelock|port blair|lakshadweep|gulmarg)\b/i, factor: 1.3 },
+  { rx: /\b(goa|manali|shimla|mumbai|bengaluru|bangalore|coorg|munnar|ooty|udaipur|darjeeling|gangtok|srinagar|nainital|mussoorie|mahabaleshwar)\b/i, factor: 1.15 },
+  { rx: /\b(delhi|jaipur|kochi|varanasi|rishikesh|agra|amritsar|mysuru|mysore|pondicherry|puducherry|jodhpur|khajuraho|hampi)\b/i, factor: 1.05 },
+];
+
+const INTEREST_DAILY_FLOOR = {
+  adventure: 200,
+  food: 150,
+  shopping: 150,
+  nature: 80,
+  heritage: 100,
+  spiritual: 60,
+  family: 120,
+};
+
+function getDestinationCostFactor(destination = '', destDailyRates = null) {
+  const rateBudget = Number(destDailyRates?.budgetInr || destDailyRates?.budget || 0);
+  if (rateBudget > 0) {
+
+--- backend/src/services/planner/seasonAdvisor.js ---
+L129: function isLeapYear(year) {
+L133: function daysInMonth(year, month) {
+L138: function toUtcMs(year, month, day) {
+L142: function toIsoDateFromParts(year, month, day) {
+L146: function toIsoDateFromMs(ms) {
+L151: function addDaysIso(iso, deltaDays) {
+L156: function formatMonthName(monthNum, lang, style = 'long') {
+L163: function formatDateReadable(iso, lang) {
+L174: function parseExplicitMonthRanges(rawText) {
+L193: function expandMonthsForWindow(startMonth, endMonth) {
+L204: function inferWindows({ name, state, tags, bestSeasons, recommendedSeasonText }) {
+L308: function resolveWindowInstance(win, year, todayIso, minDaysNeeded) {
+L334: function pickNextSeasonWindow(windows, nowDate, tripDays) {
+L354: function matchCatalogDestination(query) {
+L366: async function lookupMetadataForDestination(nameOrObj) {
+L404: function buildSeasonDetails({
+L470: async function getDestinationSeasonAdvice({ destination, days = 4, lang = 'en', now = new Date() }) {
+
+--- backend/src/services/planner/comparisonService.js ---
+L11: function buildModeFareDetails(profile, modeKey, adultBaseMin, adultBaseMax, sharedTotal = null) {
+L60: function bookingLinksFor(fromName, toName, dateStr) {
+L92: async function compareRouteModes({
+
+--- backend/src/services/planner/modifyService.js ---
+L38: function parseDeterministicInstruction(text, state = {}) {
+L184: async function applyRoadmapModification({ instruction, state = {}, lang = 'en' }) {
+
+--- backend/src/services/planner/itineraryService.js ---
+L12: function interestMatchScore(poi, interests = []) {
+L28: function estimateTravelLeg(fromCoord, toCoord, terrainTags = []) {
+L39: function isIndoorFriendly(poi) {
+L45: function buildDayWeatherNote(forecast, lang = 'en') {
+L63: function clusterDayStops(pool, centerCoord, count, terrainTags, { preferIndoor = false, travellerProfile = null, lang = 'en' } = {}) {
+L120: function parseTemplateSegments(dayPlanTemplate) {
+L135: function scoreActivitiesForDay(activities, { interests = [], stopBuckets = [], weatherCode = null, rainPct = 0, travellerProfile = null }) {
+L167: function buildDayList({
+
+--- backend/src/services/planner/checklistService.js ---
+L19: function buildPreDepartureChecklist({
+
+################################################################################
+# TASK: Traveller Safety & Live Trip Sharing
+# IDEA 5: TRUSTED CONTACTS SAFETY & TRIP SHARING
+# Why unique: Live safety contacts and shareable trip snapshots for travellers
+################################################################################
+--- backend/src/routes/trustedContacts.js ---
+L16: function cleanContact(body = {}, partial = false, lang = 'en') {
+L47: router.get('/', asyncHandler(async (req, res) => {
+L52: router.post('/', asyncHandler(async (req, res) => {
+L68: router.put('/:id', asyncHandler(async (req, res) => {
+L87: router.delete('/:id', asyncHandler(async (req, res) => {
+
+--- backend/src/routes/shares.js ---
+L25: async function buildBriefingPayload({ user, tripSlug, tripId, departureId, contactId, lang = 'en' }) {
+L80: async function dispatchNotifications({ shareDoc, contact, tripSnapshot, message, channels, user, retryNonce = '', lang = 'en' }) {
+L151: router.get('/capabilities', (req, res) => {
+L155: router.get('/', asyncHandler(async (req, res) => {
+L171: router.post('/preview', asyncHandler(async (req, res) => {
+L196: router.post('/', shareLimiter, asyncHandler(async (req, res) => {
+L243: router.post('/:id/retry', shareLimiter, asyncHandler(async (req, res) => {
+
+################################################################################
+# TASK: Group Collaboration & Booking Concurrency Control
+# IDEA 6: REALTIME COLLABORATIVE GROUPS & SEAT LOCKING
+# Why unique: Socket-based group messaging plus safe seat inventory reservation
+################################################################################
+--- backend/src/services/groupMessages.js ---
+const { GroupMessage, GroupMember, User } = require('../models');
+const { badRequest, forbidden } = require('../utils/http');
+const { access, displayName } = require('./groups');
+const { msg } = require('../locales/messages');
+
+const MAX_LEN = 1000;
+const SPAM_DUPLICATE_WINDOW_MS = 10_000;
+
+const SENSITIVE = [
+  [{ test: (t) => /(?<!\d)(?:\+?91)?[6-9]\d{9}(?!\d)/.test(t.replace(/(?<=\d)[\s-]+(?=\d)/g, '')) }, 'phone'],
+  [/\b[\w.-]{2,}@(?:upi|ok(?:axis|hdfcbank|icici|sbi)|ybl|paytm|ibl|axl|apl|ybl)\b/i, 'upi'],
+  [/(?<!\d)(?:\d[ -]?){15}\d(?!\d)/, 'card'],
+  [/\b[\w.+-]+@[\w-]+\.[\w.]+\b/, 'email'],
+];
+
+// Defense-in-depth redactor for live broadcasts and system messages.
+function redactSensitiveText(input) {
+  let text = String(input || '');
+  text = text.replace(/(?<!\d)(?:\+?91[\s-]?)?[6-9]\d(?:[\s-]?\d){8}(?!\d)/g, '[redacted phone]');
+  text = text.replace(/\b[\w.-]{2,}@(?:upi|ok(?:axis|hdfcbank|icici|sbi)|ybl|paytm|ibl|axl|apl)\b/gi, '[redacted UPI]');
+  text = text.replace(/(?<!\d)(?:\d[ -]?){15}\d(?!\d)/g, '[redacted card]');
+  text = text.replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, '[redacted email]');
+  return text;
+}
+
+const presentMessage = (m, me, authors, lang = 'en') => ({
+  _id: m._id,
+  kind: m.kind,
+  body: m.hidden ? msg(lang, 'groups.removedByModerators') : m.body,
+  hidden: Boolean(m.hidden),
+  createdAt: m.createdAt,
+  mine: me ? String(m.author) === String(me) : false,
+  author: {
+    role: m.authorRole,
+    name: authors.get(String(m.author)) || (m.authorRole === 'organiser' ? 'Organiser' : 'Traveller'),
+  },
+});
+
+async function authorNames(msgs, ctx) {
+  const ids = [...new Set(msgs.map((m) => String(m.author)))];
+  const users = await User.find({ _id: { $in: ids } }, 'name').lean();
+  const map = new Map(users.map((u) => [String(u._id), displayName(u.name)]));
+  if (ctx?.operator) map.set(String(ctx.operator.owner), ctx.operator.businessName);
+  return map;
+}
+
+async function fetchGroupMessages({ user, departureId, after = null, before = null, limit = 50, lang = 'en' }) {
+  const ctx = await access(user, departureId, { lang });
+  const q = { group: ctx.group._id };
+  const afterDate = after ? new Date(after) : null;
+  const beforeDate = before ? new Date(before) : null;
+  if (afterDate && !Number.isNaN(afterDate.getTime())) q.createdAt = { $gt: afterDate };
+  else if (beforeDate && !Number.isNaN(beforeDate.getTime())) q.createdAt = { $lt: beforeDate };
+  const cap = Math.min(Math.max(1, Number(limit) || 50), 100);
+  const sortAsc = Boolean(q.createdAt?.$gt);
+
+--- backend/src/services/seats.js ---
+const { TripDeparture, Booking } = require('../models');
+
+const sessOpt = (session) => (session ? { session } : {});
+
+// Atomically holds `n` seats on an open departure. Returns the updated departure or null if
+// there were not enough seats (or the departure is not open).
+async function holdSeats(departureId, n, { session = null } = {}) {
+  return TripDeparture.findOneAndUpdate(
+    { _id: departureId, status: 'open', seatsAvailable: { $gte: n } },
+    { $inc: { seatsAvailable: -n } },
+    { returnDocument: 'after', ...sessOpt(session) }
+  );
+}
+
+// Releases seats, never exceeding total capacity.
+async function releaseSeats(departureId, n, { session = null } = {}) {
+  return TripDeparture.findOneAndUpdate(
+    { _id: departureId },
+    [{ $set: { seatsAvailable: { $min: ['$totalCapacity', { $add: ['$seatsAvailable', n] }] } } }],
+    { returnDocument: 'after', updatePipeline: true, ...sessOpt(session) }
+  );
+}
+
+// Moves the confirmed-seat counter by `delta`, never below zero.
+async function adjustConfirmedSeats(departureId, delta, { session = null } = {}) {
+  return TripDeparture.findOneAndUpdate(
+    { _id: departureId },
+    [{ $set: { confirmedSeats: { $max: [0, { $add: [{ $ifNull: ['$confirmedSeats', 0] }, delta] }] } } }],
+    { returnDocument: 'after', updatePipeline: true, ...sessOpt(session) }
+  );
+}
+
+// Recomputes confirmedSeats from bookings: the source of truth if the counter ever drifts.
+async function recountConfirmedSeats(departureId, { session = null } = {}) {
+  const pipeline = [
+    { $match: { departure: departureId, status: 'confirmed' } },
+    { $group: { _id: null, seats: { $sum: '$seats' } } },
+  ];
+  const agg = session
+    ? await Booking.aggregate(pipeline).session(session)
+    : await Booking.aggregate(pipeline);
+  const seats = agg[0]?.seats || 0;
+  await TripDeparture.updateOne({ _id: departureId }, { $set: { confirmedSeats: seats } }, sessOpt(session));
+  return seats;
+}
+
+// Atomically updates departure fields, capacity, and/or cancellation state while preserving
+// the invariant: Available Seats = Total Capacity - Active Reserved Seats.
+async function updateDepartureAtomic({ departureId, operatorId, setFields = {}, totalCapacity, cancelRequested = false, session = null }) {
+  const exprs = [];
+  if (totalCapacity !== undefined) {
+    exprs.push({ $lte: [{ $subtract: ['$totalCapacity', '$seatsAvailable'] }, totalCapacity] });
+  }
+  if (cancelRequested) {
+    exprs.push({ $eq: ['$seatsAvailable', '$totalCapacity'] });
+  }
+  const filter = {
+    _id: departureId,
+    ...(operatorId ? { operator: operatorId } : {}),
+    ...(exprs.length ? { $expr: exprs.length === 1 ? exprs[0] : { $and: exprs } } : {}),
+
+################################################################################
+# TASK: Geo, Media, Routing & External Data Enrichment
+# IDEA 7: VERIFIED MEDIA REGISTRY & MULTI-PROVIDER ENRICHMENT
+# Why unique: Centralized verified-image lookup + Wikidata, routing, geocoding & holiday/currency enrichment
+################################################################################
+--- backend/src/services/providers/mediaRegistry.js ---
+/* Central Image Registry & Deduplication Engine.
+   Maintains a single authoritative record of every assigned photograph across
+   landscapes, places, landmarks, trips, itineraries, recommendations, and destinations.
+   Detects duplicates by SHA-1 hash, Wikimedia filename, cropped/edited filename stem,
+   Unsplash/Pexels photo ID, and normalized URL path so cropped or resized versions
+   of the same underlying photograph can never appear across multiple items. */
+
+const fs = require('fs');
+const path = require('path');
+
+const REGISTRY_PATH = path.resolve(__dirname, '../../datasets/processed/central_image_registry.json');
+
+const SAFE_STEM_SUFFIX_RE = /(\(_?cropped[^)]*\)|_?cropped\b|_crop\b|_edit\d*|\(\d+\)|\bdetail\b|\bclose[-_ ]?up\b|\bpanorama\b|\bview[-_ ]\d+\b|\bretouched\b|\benhanced\b)/gi;
+
+function extractWikimediaFileName(rawUrl = '', sourceUrl = '') {
+  const candidates = [sourceUrl, rawUrl].filter(Boolean);
+  for (const s of candidates) {
+    const fileMatch = String(s).match(/\/File:([^?#]+)/i);
+    if (fileMatch) return decodeURIComponent(fileMatch[1]).replace(/\s+/g, '_');
+    const thumbMatch = String(s).match(/\/thumb\/[0-9a-f]+\/[0-9a-f]+\/([^/?#]+)\//i)
+      || String(s).match(/\/thumb\/[0-9a-f]+\/[0-9a-f]+\/([^/?#]+)/i);
+    if (thumbMatch) return decodeURIComponent(thumbMatch[1]).replace(/\s+/g, '_');
+    const origMatch = String(s).match(/\/wikipedia\/[a-z]+\/[0-9a-f]+\/[0-9a-f]+\/([^/?#]+)/i);
+    if (origMatch) return decodeURIComponent(origMatch[1]).replace(/\s+/g, '_');
+  }
+  return '';
+}
+
+function canonicalMediaKeys(photoOrUrl) {
+  if (!photoOrUrl) return [];
+  const rawUrl = typeof photoOrUrl === 'string' ? photoOrUrl : (photoOrUrl.url || '');
+  const sourceUrl = typeof photoOrUrl === 'object' ? (photoOrUrl.sourceUrl || '') : '';
+  const sha1 = typeof photoOrUrl === 'object' ? String(photoOrUrl.sha1 || '').trim().toLowerCase() : '';
+  const cleanUrl = String(rawUrl || '').trim();
+  if (!cleanUrl && !sourceUrl && !sha1) return [];
+
+  const keys = new Set();
+  if (sha1) keys.add(`sha1:${sha1}`);
+
+  const wmFile = extractWikimediaFileName(cleanUrl, sourceUrl).toLowerCase();
+  if (wmFile) {
+    const cleanFile = wmFile.replace(/^\d+px-/, '');
+    keys.add(`wmfile:${cleanFile}`);
+    const baseNoExt = cleanFile.replace(/\.(jpe?g|png|webp|gif|tiff?)$/i, '');
+    // Normalize filename stem to catch cropped, edited, rotated, or numbered duplicates of the same original photo
+    const stem = baseNoExt
+      .replace(SAFE_STEM_SUFFIX_RE, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    if (stem.length >= 6) keys.add(`wmstem:${stem}`);
+  }
+
+  const unsplashMatch = cleanUrl.match(/images\.unsplash\.com\/photo-([A-Za-z0-9-]+)/i);
+  if (unsplashMatch) keys.add(`unsplash:${unsplashMatch[1].toLowerCase()}`);
+
+
+--- backend/src/services/providers/wikidata.js ---
+/* Geo-bounded Wikidata SPARQL attraction enricher (CC0 1.0 Public Domain).
+   Uses non-recursive VALUES class filters inside wikibase:around so queries resolve quickly,
+   cached cleanly in MongoDB + Redis/memory without hitting upstream rate limits. */
+const { fetchJson } = require('./httpClient');
+const { cachedFetch } = require('./cache');
+const { haversineKm } = require('./routing');
+const { normalizeLanguage } = require('../../utils/locale');
+
+const WIKIDATA_TTL_MS = 24 * 60 * 60 * 1000;
+
+function parseWktPoint(wkt) {
+  const m = String(wkt || '').match(/Point\(\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*\)/i);
+  if (!m) return null;
+  const lng = Number(m[1]);
+  const lat = Number(m[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return null;
+  }
+  return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
+}
+
+const LANDMARK_SUBTYPE = {
+  en: 'wikidata landmark',
+  hi: 'à¤µà¤¿à¤•à¤¿à¤¡à¥‡à¤Ÿà¤¾ à¤¦à¤°à¥à¤¶à¤¨à¥€à¤¯ à¤¸à¥à¤¥à¤²',
+  mr: 'à¤µà¤¿à¤•à¤¿à¤¡à¥‡à¤Ÿà¤¾ à¤à¤¤à¤¿à¤¹à¤¾à¤¸à¤¿à¤• à¤¸à¥à¤¥à¤³',
+  te: 'à°µà°¿à°•à±€à°¡à±‡à°Ÿà°¾ à°ªà°°à±à°¯à°¾à°Ÿà°• à°ªà±à°°à°¦à±‡à°¶à°‚',
+  ml: 'à´µà´¿à´•àµà´•à´¿à´¡à´¾à´±àµà´± à´²à´¾àµ»à´¡àµà´®à´¾àµ¼à´•àµà´•àµ',
+  gu: 'àªµàª¿àª•àª¿àª¡à«‡àªŸàª¾ àªœà«‹àªµàª¾àª²àª¾àª¯àª• àª¸à«àª¥àª³',
+};
+
+function classifyWikidataDesc(desc = '', label = '') {
+  const txt = `${desc} ${label}`.toLowerCase();
+  if (/(temple|shrine|mosque|church|gurudwara|monastery|stupa|ghat|pilgrim)/.test(txt)) return 'spiritual';
+  if (/(fort|palace|mahal|museum|castle|tomb|archaeological|monument|unesco|memorial)/.test(txt)) return 'heritage';
+  if (/(waterfall|lake|beach|peak|mountain|national park|glacier|valley|pass|garden|forest)/.test(txt)) return 'nature';
+  return 'attraction';
+}
+
+async function fetchWikidataAttractionsNear(lat, lng, { radiusKm = 18, limit = 16, lang = 'en' } = {}) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+
+--- backend/src/services/providers/currencyAndHolidays.js ---
+/* Live currency exchange rates (Frankfurter ECB) and public holiday checks (Nager.Date).
+   Both APIs are free, key-less public datasets with explicit TTL caching and graceful fallback. */
+const { fetchJson } = require('./httpClient');
+const { cachedFetch } = require('./cache');
+
+const FX_TTL_MS = 6 * 60 * 60 * 1000;
+const HOLIDAY_TTL_MS = 24 * 60 * 60 * 1000;
+
+async function getCurrencyRates(base = 'INR') {
+  const cleanBase = String(base || 'INR').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'INR';
+  const res = await cachedFetch(`fx:${cleanBase}`, {
+    provider: 'frankfurter',
+    ttlMs: FX_TTL_MS,
+    fetcher: async () => {
+      const r = await fetchJson(
+        `https://api.frankfurter.dev/v1/latest?base=${encodeURIComponent(cleanBase)}`,
+        { timeoutMs: 4500, retries: 1 },
+      );
+      if (!r.ok || !r.data?.rates) return { ok: false, error: r.error || 'Exchange rate service unavailable' };
+      return {
+        ok: true,
+        provider: 'Frankfurter (ECB)',
+        data: {
+          base: r.data.base || cleanBase,
+          date: r.data.date || '',
+          rates: r.data.rates,
+        },
+      };
+    },
+  });
+
+  if (!res.ok) {
+    return { available: false, base: cleanBase, reason: res.error || 'Currency exchange rates unavailable' };
+  }
+  return {
+    available: true,
+    base: res.data.base,
+    date: res.data.date,
+    rates: res.data.rates,
+    source: res.provider,
+
+--- backend/src/services/providers/routing.js ---
+L12: function getRoutingProviders(env = process.env) {
+L21: function routingTierKey(env = process.env) {
+L29: function downsampleGeometry(coords, maxPoints = 200) {
+L35: function decodeEncodedPolyline(encoded) {
+L66: function haversineKm([lat1, lon1], [lat2, lon2]) {
+L85: function formatDurationMinutes(totalMinutes, lang = 'en') {
+L97: function pointToSegmentMetrics(p, a, b) {
+L113: async function discoverCorridorStops(points, geometry, lang = 'en') {
+L200: function buildAlternativeEntry({ distanceKm, durationMinutes, summary, geometry, source, lang = 'en' }) {
+L215: async function fetchAlternativeCorridors(points, primary) {
+L279: async function fetchOsrmRoute(points) {
+L423: async function computeRoute(points, { includeAlternatives = false, lang = 'en' } = {}) {
+
+--- backend/src/services/providers/geocoding.js ---
+L16: function isIndianLocation(item) {
+L109: function getGeocodingProviders(env = process.env) {
+L117: function geocodingTierKey(env = process.env) {
+L124: function normaliseNominatimItem(item) {
+L148: function normalisePhotonItem(feature) {
+L172: async function queryGoogleGeocode(query, lang = 'en') {
+L201: async function queryGoogleReverseGeocode(lat, lng, lang = 'en') {
+L232: async function queryMapboxReverseGeocode(lat, lng, lang = 'en') {
+L259: async function queryMapboxGeocode(query, limit = 6, lang = 'en') {
+L288: async function queryDirectoryPlaces(query, limit = 8) {
+L316: async function fetchExternalGeocode(query, limit = 6, lang = 'en') {
+L358: function dedupeLocations(items, limit) {
+L373: async function queryGeoLocations(query, limit = 8) {
+L421: async function queryTravelDestinations(query, limit = 8) {
+L463: async function searchLocations(query, { limit = 8, includeExternal = true, lang = 'en' } = {}) {
+L507: async function resolveLocation(input, { lang = 'en' } = {}) {
+L603: async function reverseGeocode(latRaw, lngRaw, { lang = 'en' } = {}) {
+
+################################################################################
+# TASK: File Storage, Caching & Observability Infrastructure
+# IDEA 8: PLUGGABLE STORAGE (DISK / GRIDFS / R2) & CACHE LAYER
+# Why unique: Swappable storage backends and unified caching/observability abstractions
+################################################################################
+--- backend/src/services/storage/index.js ---
+// Picks where uploaded photos are stored. UPLOAD_STORAGE=disk (default), gridfs, or r2.
+// Every adapter has the same three methods:
+//   save({ buffer, filename, contentType }) -> { url }
+//   open(filename) -> { stream, contentType, size } | null
+//   remove(filename)
+// Read at call time (not require time) so tests and hosts can switch it with the environment.
+const path = require('path');
+const { createDiskStorage } = require('./disk');
+const { createGridFsStorage } = require('./gridfs');
+const { createR2Storage } = require('./r2');
+
+const uploadDir = () => process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', '..', 'uploads');
+
+const adapters = new Map();
+function cached(key, create) {
+  if (!adapters.has(key)) adapters.set(key, create());
+  return adapters.get(key);
+}
+
+const diskStorage = () => { const dir = uploadDir(); return cached(`disk:${dir}`, () => createDiskStorage(dir)); };
+const gridFsStorage = () => cached('gridfs', () => createGridFsStorage());
+const r2Storage = () => cached('r2', () => createR2Storage());
+
+function getStorage() {
+  const fallbackDefault = process.env.VERCEL ? 'gridfs' : 'disk';
+  const mode = (process.env.UPLOAD_STORAGE || fallbackDefault).toLowerCase();
+  if (mode === 'r2') return r2Storage();
+  if (mode === 'gridfs') return gridFsStorage();
+  if (mode === 'disk') return diskStorage();
+  throw new Error(`Unknown UPLOAD_STORAGE "${process.env.UPLOAD_STORAGE}". Use "disk", "gridfs", or "r2".`);
+}
+
+// While migrating storage backends (e.g. disk -> gridfs -> r2), older files remain readable
+// without forcing an automatic migration of existing uploads.
+function getFallbackStorages() {
+  const mode = getStorage().name;
+  if (mode === 'r2') return [gridFsStorage(), diskStorage()];
+  if (mode === 'gridfs') return [diskStorage()];
+  return [];
+}
+
+const getFallbackStorage = () => getFallbackStorages()[0] || null;
+
+module.exports = { getStorage, getFallbackStorage, getFallbackStorages };
+
+--- backend/src/services/cache/index.js ---
+/* Reusable distributed L1 (in-process LRU) + L2 (Redis / Valkey via ioredis) caching service.
+   - Supports Render Key Value (`REDIS_URL`), Valkey (`VALKEY_URL`), TLS (`rediss://`), and mock Redis injection for tests.
+   - Falls back cleanly to in-process L1 LRU when Redis is unset or offline without crashing callers.
+   - Never shares private user data across accounts (`scopeUserKey` enforces strict userId prefixing). */
+
+const Redis = require('ioredis');
+const { cleanEnv } = require('../../config/sentinel');
+const { recordCacheFailure } = require('../observability');
+
+const KEY_PREFIX = cleanEnv(process.env.CACHE_PREFIX) || 'travex:';
+const MAX_L1_ENTRIES = Math.max(100, Number(process.env.CACHE_MAX_MEMORY_ITEMS) || 1000);
+
+const l1Store = new Map();
+const inFlight = new Map();
+
+let redisClient = null;
+let redisReady = false;
+let initPromise = null;
+
+const stats = {
+  hits: 0,
+  misses: 0,
+  l1Hits: 0,
+  l2Hits: 0,
+  sets: 0,
+  invalidations: 0,
+  errors: 0,
+  lastError: '',
+};
+
+function pruneL1() {
+  while (l1Store.size > MAX_L1_ENTRIES) {
+    const oldest = l1Store.keys().next().value;
+    if (oldest === undefined) break;
+    l1Store.delete(oldest);
+  }
+}
+
+function getL1(fullKey) {
+  const entry = l1Store.get(fullKey);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    l1Store.delete(fullKey);
+    return null;
+  }
+  // Refresh LRU insertion order
+  l1Store.delete(fullKey);
+  l1Store.set(fullKey, entry);
+  return entry.value;
+}
+
+function setL1(fullKey, value, ttlSec) {
+  const ttlMs = Math.max(1000, Math.round(Number(ttlSec) || 60) * 1000);
+  if (l1Store.has(fullKey)) l1Store.delete(fullKey);
+  l1Store.set(fullKey, { value, expiresAt: Date.now() + ttlMs });
+
+--- backend/src/services/observability/index.js ---
+const Sentry = require('@sentry/node');
+const { trace, SpanStatusCode, context } = require('@opentelemetry/api');
+const { cleanEnv } = require('../../config/sentinel');
+
+const SENSITIVE_KEY_RX = /(pass(word|phrase)?|secret|token|cookie|set-cookie|authorization|auth_token|api[-_]?key|signature|dsn|mongodb_uri|connection[-_]?string|cvv|card|pin|otp|x-csrf-token)/i;
+const PII_OR_TRAVEL_KEY_RX = /^(email|phone|mobile|contact|travelers|address|ip|ip_address|username|lat|lon|lng|latitude|longitude|coordinates|origin|destination|from|to|pickup|pickupPoint|emergencyContact)$/i;
+
+const MAX_LATENCY_SAMPLES = 500;
+const capturedErrors = new WeakSet();
+
+const state = {
+  initialized: false,
+  sentryEnabled: false,
+  otelEnabled: false,
+  serviceName: 'travex-backend',
+  tracesSampleRate: 0.1,
+  environment: 'development',
+  customSink: null,
+};
+
+const metrics = {
+  totalRequests: 0,
+  serverErrors: 0,
+  slowRequests: 0,
+  durationSamplesMs: [],
+  routes: new Map(),
+  externalRequests: 0,
+  externalErrors: 0,
+  dbErrors: 0,
+  cacheErrors: 0,
+  notificationFailures: {
+    total: 0,
+    email: 0,
+    sms: 0,
+  },
+  capturedExceptions: 0,
+  dedupedExceptions: 0,
+};
+
+function scrubUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const qIdx = rawUrl.indexOf('?');
+  if (qIdx === -1) return rawUrl;
+  return `${rawUrl.slice(0, qIdx)}?[REDACTED]`;
+}
+
+function scrubValue(val, depth = 0, seen = new WeakSet()) {
+  if (val === null || val === undefined) return val;
+  if (typeof val === 'string') {
+    // Strip embedded credentials in URIs or Bearer tokens
+
