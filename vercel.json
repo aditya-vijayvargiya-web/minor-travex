@@ -5,7 +5,9 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "backend/src/datasets/processed/*.json",
+      "excludeFiles": "{backend/.data/**,backend/.local/**,backend/.cache/**,backend/test/**,backend/eval/**,frontend/**,e2e/**,logs/**,test-results/**}"
     }
   },
   "headers": [

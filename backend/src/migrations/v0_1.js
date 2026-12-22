@@ -10,7 +10,7 @@
    Runs on server boot (src/server.js) unless AUTO_MIGRATE=false, and on demand with
    `npm run migrate` (add `-- --recount` to recount confirmed seats on every departure). */
 
-const { Landscape, Place, TripPackage, TripDeparture, MediaAssignment } = require('../models');
+const { Landscape, Place, TripPackage, TripDeparture, MediaAssignment, GeoLocation } = require('../models');
 const { recountConfirmedSeats } = require('../services/seats');
 const { ensureDatasetsSeeded } = require('../datasets/ingestDatasets');
 const content = require('../content/india');
@@ -198,6 +198,18 @@ async function backfillConfirmedSeats({ all = false } = {}) {
 }
 
 async function runFoundation({ recount = false, log = () => {} } = {}) {
+  // On Vercel serverless cold starts, skip heavy re-upserts when foundation collections are already seeded.
+  if (process.env.VERCEL && !recount && process.env.FORCE_MIGRATE !== 'true') {
+    const [hasLandscapes, hasPlaces, hasGeo] = await Promise.all([
+      Landscape.exists({}),
+      Place.exists({}),
+      GeoLocation.exists({}),
+    ]);
+    if (hasLandscapes && hasPlaces && hasGeo) {
+      log('[migrate] serverless fast-path: foundation content already present');
+      return { skippedExistingOnServerless: true };
+    }
+  }
   const c = await upsertContent();
   const l = await linkAllPackages();
   const s = await backfillConfirmedSeats({ all: recount });

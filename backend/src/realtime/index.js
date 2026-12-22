@@ -100,11 +100,29 @@ function registerSseStream(req, res, channelKey) {
   }, 25_000);
   heartbeat.unref?.();
 
-  req.on('close', () => {
+  let cleaned = false;
+  let maxWindowTimer = null;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
     clearInterval(heartbeat);
+    if (maxWindowTimer) clearTimeout(maxWindowTimer);
     set.delete(res);
     if (!set.size) sseSubscribers.delete(channelKey);
-  });
+  };
+
+  if (process.env.VERCEL) {
+    maxWindowTimer = setTimeout(() => {
+      cleanup();
+      try {
+        res.write(`event: reconnect\ndata: ${JSON.stringify({ ok: true, reason: 'serverless_window' })}\n\n`);
+        res.end();
+      } catch {}
+    }, 20_000);
+    maxWindowTimer.unref?.();
+  }
+
+  req.on('close', cleanup);
 }
 
 async function emitMessageToDepartureRoom({ departureId, rawDoc, authorName, clientMessageId = '' }) {

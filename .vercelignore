@@ -1,0 +1,25 @@
+# Dependencies (installed cleanly by Vercel per vercel.json installCommand)
+node_modules
+**/node_modules
+
+# Git & local secrets (never bundle/upload local .env files)
+.git
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
+# Local caches, embedded Mongo binaries/data, raw datasets, and logs
+backend/.data
+backend/.local
+backend/.cache
+backend/eval
+uploads
+logs
+*.log
+test-results
+playwright-report
+e2e
+frontend/dist
