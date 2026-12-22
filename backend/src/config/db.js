@@ -157,48 +157,51 @@ async function connectDB() {
     }
   }
   console.log(`[db] connected (${mode}) → ${mongoose.connection.name}`);
-  // Build critical indexes on startup (one-open-request-per-departure, contacts, audit logs, rate-limits).
-  const models = require('../models');
-  await Promise.all(
-    [
-      models.Operator,
-      models.TripPackage,
-      models.TripDeparture,
-      models.Booking,
-      models.PaymentRecord,
-      models.PaymentOrder,
-      models.RefundRecord,
-      models.Review,
-      models.RateLimitBucket,
-      models.TrustedContact,
-      models.SharedTrip,
-      models.NotificationLog,
-      models.AuditLog,
-      models.SearchLog,
-      models.TripGroup,
-      models.GroupMember,
-      models.GroupMessage,
-      models.SavedItinerary,
-      models.ExternalCache,
-    ]
-      .filter(Boolean)
-      .map((M) => M.init().catch(async (err) => {
-        if (err?.code === 85 || /existing index has the same name/i.test(String(err?.message))) {
-          const match = String(err.message).match(/name:\s*"([^"]+)"/);
-          if (match?.[1]) {
-            try {
-              await M.collection.dropIndex(match[1]);
-              await M.init();
-              return;
-            } catch (retryErr) {
-              console.warn(`[db] ${M.modelName} indexes not built: ${retryErr.message}`);
-              return;
+  // Build critical indexes on startup (skipped during Vercel cold starts unless SYNC_INDEXES_ON_COLD_START=true;
+  // indexes already exist in Atlas and are verified by server boot / `npm run migrate`).
+  if (!process.env.VERCEL || process.env.SYNC_INDEXES_ON_COLD_START === 'true') {
+    const models = require('../models');
+    await Promise.all(
+      [
+        models.Operator,
+        models.TripPackage,
+        models.TripDeparture,
+        models.Booking,
+        models.PaymentRecord,
+        models.PaymentOrder,
+        models.RefundRecord,
+        models.Review,
+        models.RateLimitBucket,
+        models.TrustedContact,
+        models.SharedTrip,
+        models.NotificationLog,
+        models.AuditLog,
+        models.SearchLog,
+        models.TripGroup,
+        models.GroupMember,
+        models.GroupMessage,
+        models.SavedItinerary,
+        models.ExternalCache,
+      ]
+        .filter(Boolean)
+        .map((M) => M.init().catch(async (err) => {
+          if (err?.code === 85 || /existing index has the same name/i.test(String(err?.message))) {
+            const match = String(err.message).match(/name:\s*"([^"]+)"/);
+            if (match?.[1]) {
+              try {
+                await M.collection.dropIndex(match[1]);
+                await M.init();
+                return;
+              } catch (retryErr) {
+                console.warn(`[db] ${M.modelName} indexes not built: ${retryErr.message}`);
+                return;
+              }
             }
           }
-        }
-        console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`);
-      }))
-  );
+          console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`);
+        }))
+    );
+  }
   try {
     const hello = await mongoose.connection.db.admin().command({ hello: 1 });
     dbTopology = {
