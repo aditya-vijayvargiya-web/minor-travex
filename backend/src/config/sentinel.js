@@ -17,8 +17,6 @@ const SENTINELS = new Set([
   'todo',
   'change-me-to-a-long-random-string',
   'auto_generated_secure_secret',
-  'auto_generated_ethereal_user',
-  'auto_generated_ethereal_password',
   'auto_generated_secure_password',
 ]);
 

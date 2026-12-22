@@ -12,6 +12,7 @@ import usePageTitle from '../lib/usePageTitle';
 import { useAuth } from '../lib/auth';
 import { Button, Tabs, StatusBadge, SafeImage, Spinner, EmptyState, ErrorState, Input, Select, Textarea, Badge, Modal, Notice } from '../components/ui';
 import { money, dateRange, daysUntil, dateTime } from '../lib/format';
+import { nameError, optionalPhoneError, safeEmailError, PHONE_MAX_LENGTH } from '../lib/validation';
 import { NEXT_STEP } from '../design/BookingProgress';
 import { getMyGroups } from '../lib/groups';
 import { TripCard } from '../design/Cards';
@@ -26,26 +27,46 @@ function TrustedContactsTab({ savedTrips, onShared }) {
   const { data, loading, error, reload } = useAsync(() => api.get('/trusted-contacts'), []);
   const [modal, setModal] = useState(null); // null | { mode: 'add'|'edit', contact }
   const [form, setForm] = useState({ name: '', email: '', phone: '', relationship: 'family', notes: '', isPrimary: false });
+  const [formTouched, setFormTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareTrip, setShareTrip] = useState(null);
 
+  const contactErrs = {
+    name: nameError(form.name),
+    email: safeEmailError(form.email, { required: true }),
+    phone: optionalPhoneError(form.phone),
+    notes: form.notes.length > 300 ? 'Notes must be 300 characters or fewer' : undefined,
+  };
+  const contactValid = !contactErrs.name && !contactErrs.email && !contactErrs.phone && !contactErrs.notes;
+
   const openAdd = () => {
     setForm({ name: '', email: '', phone: '', relationship: 'family', notes: '', isPrimary: false });
+    setFormTouched(false);
     setModal({ mode: 'add' });
   };
   const openEdit = (c) => {
     setForm({ name: c.name, email: c.email, phone: c.phone || '', relationship: c.relationship || 'family', notes: c.notes || '', isPrimary: Boolean(c.isPrimary) });
+    setFormTouched(false);
     setModal({ mode: 'edit', id: c._id });
   };
 
   const saveContact = async (e) => {
     e.preventDefault();
+    setFormTouched(true);
+    if (!contactValid) return;
     setBusy(true);
     try {
+      const payload = {
+        ...form,
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        phone: form.phone.trim(),
+        notes: form.notes.trim(),
+      };
       if (modal.mode === 'add') {
-        await api.post('/trusted-contacts', form);
+        await api.post('/trusted-contacts', payload);
       } else {
-        await api.put(`/trusted-contacts/${modal.id}`, form);
+        await api.put(`/trusted-contacts/${modal.id}`, payload);
       }
       toast.success(t('common:notifications.saved'));
       setModal(null);
@@ -106,10 +127,10 @@ function TrustedContactsTab({ savedTrips, onShared }) {
       )}
 
       <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? t('common:edit') : t('dashboard:myTrips.addContact')}>
-        <form onSubmit={saveContact} className="space-y-4">
-          <Input label={t('dashboard:myTrips.contactName')} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input label={t('dashboard:myTrips.contactEmail')} type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <Input label={t('dashboard:myTrips.contactPhone')} type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} hint={t('common:optional')} />
+        <form onSubmit={saveContact} className="space-y-4" noValidate>
+          <Input label={t('dashboard:myTrips.contactName')} required value={form.name} error={(formTouched || form.name) ? contactErrs.name : undefined} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input label={t('dashboard:myTrips.contactEmail')} type="email" required value={form.email} error={(formTouched || form.email) ? contactErrs.email : undefined} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <Input label={t('dashboard:myTrips.contactPhone')} type="tel" maxLength={PHONE_MAX_LENGTH} value={form.phone} error={form.phone ? contactErrs.phone : undefined} onChange={(e) => setForm({ ...form, phone: e.target.value })} hint={t('common:optional')} />
           <Select label={t('dashboard:myTrips.relationship')} value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })}>
             <option value="family">{t('dashboard:myTrips.relationships.family')}</option>
             <option value="friend">{t('dashboard:myTrips.relationships.friend')}</option>
@@ -118,14 +139,14 @@ function TrustedContactsTab({ savedTrips, onShared }) {
             <option value="emergency">{t('dashboard:myTrips.relationships.emergency')}</option>
             <option value="other">{t('dashboard:myTrips.relationships.other')}</option>
           </Select>
-          <Textarea label={t('common:optional')} rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          <Textarea label={t('common:optional')} rows={2} maxLength={300} value={form.notes} error={contactErrs.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={form.isPrimary} onChange={(e) => setForm({ ...form, isPrimary: e.target.checked })} className="size-4 accent-[#F26A2E]" />
             <span>{t('dashboard:myTrips.trustedContactsHeading')}</span>
           </label>
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button variant="ghost" onClick={() => setModal(null)}>{t('common:cancel')}</Button>
-            <Button type="submit" loading={busy}>{t('dashboard:myTrips.saveContact')}</Button>
+            <Button type="submit" loading={busy} disabled={!contactValid}>{t('dashboard:myTrips.saveContact')}</Button>
           </div>
         </form>
       </Modal>

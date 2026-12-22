@@ -18,6 +18,7 @@
     "set-password": "node src/setPassword.js"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^6.5.0",
     "@opentelemetry/api": "^1.10.0",
     "@sentry/node": "^11.27.0",
     "@socket.io/redis-adapter": "^8.3.0",
@@ -31,7 +32,6 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.4",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.4",
     "razorpay": "^2.9.8",
     "sharp": "^0.35.6",
     "socket.io": "^4.8.4"

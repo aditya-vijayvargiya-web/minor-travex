@@ -5,6 +5,7 @@ const { verifyToken } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { badRequest, notFoundErr, conflict } = require('../utils/http');
 const { isEmail, isPhone } = require('../utils/text');
+const { validateName } = require('../utils/authValidation');
 const { recordAudit } = require('../services/audit');
 const { effectiveLang } = require('../utils/locale');
 const { msg, reqMsg } = require('../locales/messages');
@@ -16,9 +17,11 @@ router.use(verifyToken);
 function cleanContact(body = {}, partial = false, lang = 'en') {
   const out = {};
   if (!partial || body.name !== undefined) {
-    const name = String(body.name || '').trim();
-    if (name.length < 2) throw badRequest(msg(lang, 'shares.contactNameMin'));
-    out.name = name.slice(0, 100);
+    const nameCheck = validateName(body.name);
+    if (!nameCheck.ok) {
+      throw badRequest(nameCheck.value === undefined && String(body.name || '').trim().length < 2 ? msg(lang, 'shares.contactNameMin') : nameCheck.message);
+    }
+    out.name = nameCheck.value;
   }
   if (!partial || body.email !== undefined) {
     const email = String(body.email || '').toLowerCase().trim();

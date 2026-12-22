@@ -17,7 +17,14 @@ const operatorSchema = new mongoose.Schema(
     instagram: { type: String, trim: true, default: '' },
     website: { type: String, trim: true, default: '' },
     logoUrl: { type: String, trim: true, default: '' },
-    foundedYear: { type: Number, default: null },
+    foundedYear: {
+      type: Number,
+      default: null,
+      validate: [
+        (v) => v == null || (Number.isInteger(v) && v >= 1950 && v <= new Date().getFullYear()),
+        'Founded year must be a whole year between 1950 and the current year',
+      ],
+    },
     // Listing approval by an admin. Only approved operators appear publicly.
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
     statusNote: { type: String, default: '' },

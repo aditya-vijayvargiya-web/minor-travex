@@ -13,7 +13,7 @@ import usePageTitle from '../lib/usePageTitle';
 import { LANGUAGES } from '../i18n';
 import { date, money } from '../lib/format';
 import {
-  nameError, optionalPhoneError, PHONE_MAX_LENGTH, usernameError,
+  BUDGET_MAX_INR, nameError, optionalPhoneError, PHONE_MAX_LENGTH, positivePriceError, usernameError,
 } from '../lib/validation';
 import { Badge, Button, Input, Select } from '../components/ui';
 import AccountSecurityCard from '../components/AccountSecurityCard';
@@ -58,20 +58,25 @@ export default function AccountPage() {
   const phone = draft.phone ?? (user.phone || '');
   const depCity = draft.depCity ?? (user.preferences?.departureCity || '');
   const maxBudget = draft.maxBudget ?? (user.preferences?.maxBudget ?? '');
-  const setField = (key) => (val) => setDraft((prev) => ({ ...prev, [key]: val }));
+  const setField = (key) => (val) => {
+    setDraft((prev) => ({ ...prev, [key]: val }));
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const liveProfileErrs = {
+    name: nameError(name),
+    username: usernameError(username),
+    phone: optionalPhoneError(phone),
+    maxBudget: user.role === 'traveler' ? positivePriceError(maxBudget, { label: 'Maximum budget', allowZero: true, max: BUDGET_MAX_INR }) : undefined,
+  };
+  const profileValid = !liveProfileErrs.name && !liveProfileErrs.username && !liveProfileErrs.phone && !liveProfileErrs.maxBudget;
 
   const RoleIcon = user.role === 'operator' ? Briefcase : user.role === 'admin' ? ShieldCheck : LayoutDashboard;
   const roleLabel = user.role === 'operator' ? t('auth:roles.operator') : user.role === 'admin' ? t('auth:roles.admin') : t('auth:roles.traveler');
 
   const saveProfile = async (e) => {
     e.preventDefault();
-    const errs = {};
-    const nmErr = nameError(name);
-    if (nmErr) errs.name = nmErr;
-    const unErr = usernameError(username);
-    if (unErr) errs.username = unErr;
-    const phErr = optionalPhoneError(phone);
-    if (phErr) errs.phone = phErr;
+    const errs = Object.fromEntries(Object.entries(liveProfileErrs).filter(([, v]) => Boolean(v)));
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -255,15 +260,17 @@ export default function AccountPage() {
                   label={t('dashboard:myTrips.settings.defaultMaxBudget')}
                   type="number"
                   min="0"
+                  max={BUDGET_MAX_INR}
                   value={maxBudget}
+                  error={errors.maxBudget || (maxBudget !== '' ? liveProfileErrs.maxBudget : undefined)}
                   onChange={(e) => setField('maxBudget')(e.target.value)}
-                  hint={maxBudget ? t('auth:account.formattedBudgetHint', { amount: money(Number(maxBudget), 'INR') }) : t('auth:account.optionalBudgetHint')}
+                  hint={maxBudget !== '' && !liveProfileErrs.maxBudget ? t('auth:account.formattedBudgetHint', { amount: money(Number(maxBudget), 'INR') }) : t('auth:account.optionalBudgetHint')}
                 />
               )}
             </div>
 
             <div className="mt-5 flex justify-end">
-              <Button type="submit" loading={saving} data-testid="save-account-profile-btn">
+              <Button type="submit" loading={saving} disabled={!profileValid} data-testid="save-account-profile-btn">
                 {t('dashboard:myTrips.settings.saveProfile')}
               </Button>
             </div>

@@ -57,12 +57,17 @@ const csvCell = (v) => {
   return `"${s.replace(/"/g, '""')}"`;
 };
 
-// Phone numbers: an optional leading +, then 8-17 digits, spaces or hyphens. The same rule is
-// used for the booking contact, profile, sign-up and traveller phones (client: lib/validation.js).
-const PHONE_PATTERN = /^[+\d][\d\s-]{7,16}$/;
-const PHONE_MAX_LENGTH = 17; // the longest string PHONE_PATTERN accepts
+// Phone numbers: optional leading +, 8-15 actual digits, total trimmed length 8-17 with spaces or hyphens.
+// Rejects punctuation-only or repeated-symbol strings like "1-------" or "++123456".
+const PHONE_PATTERN = /^\+?\d[\d\s-]{6,15}\d$/;
+const PHONE_MAX_LENGTH = 17;
 const EMERGENCY_CONTACT_MAX_LENGTH = 120;
-const isPhone = (v) => PHONE_PATTERN.test(String(v ?? '').trim());
+const isPhone = (v) => {
+  const s = String(v ?? '').trim();
+  if (!PHONE_PATTERN.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 8 && digits <= 15;
+};
 
 module.exports = {
   slugify, uniqueSlug, bookingReference, escapeRegex, toList, csvCell, isEmail, EMAIL_RE,

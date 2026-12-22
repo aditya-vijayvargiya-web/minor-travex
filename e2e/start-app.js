@@ -49,14 +49,12 @@ async function start() {
     GOOGLE_CLOUD_SPEECH_API_KEY: 'NOT_REQUIRED',
     GOOGLE_CLOUD_TTS_API_KEY: 'NOT_REQUIRED',
     OPEN_METEO_API_KEY: 'NOT_REQUIRED',
-    SMS_PROVIDER: 'disabled',
-    MAIL_PROVIDER: 'smtp',
-    MAIL_HOST: '127.0.0.1',
-    MAIL_PORT: process.env.E2E_SMTP_PORT || '5196',
-    MAIL_SECURE: 'false',
-    MAIL_USER: 'e2e@travex.local',
-    MAIL_PASS: 'e2e-smtp-pass',
-    MAIL_FROM_ADDRESS: 'noreply@travex.local',
+    BREVO_SMS_ENABLED: 'false',
+    BREVO_SMS_SENDER: 'TraveX',
+    BREVO_API_KEY: 'xkeysib-e2e-stub-key',
+    BREVO_SENDER_NAME: 'TraveX',
+    BREVO_SENDER_EMAIL: 'noreply@travex.app',
+    BREVO_API_BASE_URL: `http://127.0.0.1:${process.env.E2E_AI_PORT || '5199'}/brevo/v3`,
   };
 
   const child = spawn(process.execPath, [path.join(backendDir, 'src', 'server.js')], { env, stdio: 'inherit' });

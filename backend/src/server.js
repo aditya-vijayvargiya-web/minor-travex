@@ -6,8 +6,7 @@ const http = require('http');
 const mongoose = require('mongoose');
 const { validateEnv } = require('./config/env');
 const { watchDevEnvFile } = require('./utils/envFile');
-const { verifyMailTransport, flushPendingEmails, resetCachedTransport } = require('./services/email.service');
-const { smsStatus } = require('./services/notifications/sms');
+const { verifyEmailTransport, flushPendingEmails, smsStatus, verifySmsTransport } = require('./services/brevo');
 const { connectDB, disconnectDB } = require('./config/db');
 const { resolveJwtSecret } = require('./config/secrets');
 const { seedIfEmpty, rotatePublicDemoPasswords } = require('./seedData');
@@ -75,6 +74,12 @@ async function connectWithRetry() {
       // eslint-disable-next-line no-await-in-loop -- release expired holds & complete finished trips on startup
       await Promise.all([expireStaleBookings().catch(() => {}), completeFinishedTrips().catch(() => {})]);
       app.locals.db = { ready: true, mode, error: null, state: 'ready' };
+      const markReady = () => {
+        if (!app.locals.db?.ready) {
+          app.locals.db = { ready: true, mode, error: null, state: 'ready' };
+          console.log('[db] reconnected cleanly');
+        }
+      };
       mongoose.connection.on('disconnected', () => {
         if (app.locals.db?.ready) {
           app.locals.db = {
@@ -86,10 +91,8 @@ async function connectWithRetry() {
           console.warn('[db] connection lost; waiting for MongoDB driver reconnect');
         }
       });
-      mongoose.connection.on('reconnected', () => {
-        app.locals.db = { ready: true, mode, error: null, state: 'ready' };
-        console.log('[db] reconnected cleanly');
-      });
+      mongoose.connection.on('reconnected', markReady);
+      mongoose.connection.on('connected', markReady);
       mongoose.connection.on('error', (connErr) => {
         recordDbError(connErr, { subsystem: 'mongoose_runtime' });
         console.warn('[db] runtime connection warning:', explain(connErr));
@@ -107,10 +110,34 @@ async function connectWithRetry() {
   }
 }
 
+function listenServer(server, port, onListening) {
+  const explicitHost = String(process.env.HOST || '').trim();
+  if (explicitHost) {
+    server.listen(port, explicitHost, onListening);
+    return;
+  }
+  const onFallback = (err) => {
+    if (err && (err.code === 'EAFNOSUPPORT' || err.code === 'EADDRNOTAVAIL' || err.code === 'EINVAL')) {
+      server.removeListener('listening', onListening);
+      server.listen(port, '0.0.0.0', onListening);
+      return;
+    }
+    throw err;
+  };
+  server.once('error', onFallback);
+  server.listen({ port, host: '::', ipv6Only: false }, () => {
+    server.removeListener('error', onFallback);
+    onListening();
+  });
+}
+
 function start() {
   app.locals.db = { ready: false, error: null, state: 'starting' };
   const server = http.createServer(app);
-  server.listen(PORT, '0.0.0.0', () => {
+  // Keep backend keep-alive above typical reverse/Vite proxy pool timeouts (60s) to prevent spurious ECONNRESET.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+  listenServer(server, PORT, () => {
     const publicBase = process.env.RENDER_EXTERNAL_URL || process.env.BACKEND_URL;
     if (process.env.NODE_ENV === 'production') {
       console.log(`[travex] listening on port ${PORT}${publicBase ? ` (${publicBase})` : ''}`);
@@ -127,37 +154,50 @@ function start() {
         .catch((err) => console.warn('[realtime] setup warning:', err?.message || err));
     });
   if (process.env.NODE_ENV !== 'test') {
-    verifyMailTransport().then((r) => {
+    verifyEmailTransport().then((r) => {
       if (r.ok) {
-        console.log(`[mail] SMTP transport verified (${r.host || r.provider}${r.simulated ? ', dev-fallback' : ''})`);
+        console.log(`[mail] Brevo email API verified (${r.host || r.provider})`);
       } else {
-        console.warn(`[mail] SMTP not ready (${r.provider}): ${r.error}`);
+        console.warn(`[mail] Brevo email API not ready (${r.provider}): ${r.error}`);
       }
     }).catch(() => {});
     const initialSms = smsStatus();
     if (initialSms.configured) {
-      console.log(`[sms] Twilio Live SMS ready (${initialSms.provider})`);
-    } else if (initialSms.provider === 'twilio' && initialSms.reason) {
-      console.warn(`[sms] Twilio Live SMS unavailable: ${initialSms.reason}`);
+      verifySmsTransport().then((r) => {
+        if (r.ok) {
+          console.log(`[sms] Brevo Transactional SMS ready (sender: ${r.sender || initialSms.sender})`);
+        } else {
+          console.warn(`[sms] Brevo Transactional SMS unavailable: ${r.error}`);
+        }
+      }).catch(() => {});
+    } else if (initialSms.enabled && initialSms.reason) {
+      console.warn(`[sms] Brevo Transactional SMS unavailable: ${initialSms.reason}`);
     }
   }
   connectWithRetry();
   const stopWatchingEnv = watchDevEnvFile({
     onChange: (changed) => {
-      if (changed.some((k) => /^MAIL_/i.test(k))) {
-        resetCachedTransport();
-        verifyMailTransport().then((r) => {
+      if (changed.some((k) => /^BREVO_(API_KEY|SENDER_|API_BASE_URL)/i.test(k))) {
+        verifyEmailTransport().then((r) => {
           if (r.ok) {
-            console.log(`[mail] reloaded backend/.env -> SMTP verified (${r.host || r.provider})`);
+            console.log(`[mail] reloaded backend/.env -> Brevo email API verified (${r.host || r.provider})`);
+          } else {
+            console.warn(`[mail] reloaded backend/.env -> Brevo email API not ready: ${r.error}`);
           }
         }).catch(() => {});
       }
-      if (changed.some((k) => /^(SMS_PROVIDER|TWILIO_)/i.test(k))) {
+      if (changed.some((k) => /^(BREVO_(API_KEY|SMS_)|SMS_MAX_PER_HOUR)/i.test(k))) {
         const nextSms = smsStatus();
         if (nextSms.configured) {
-          console.log(`[sms] reloaded backend/.env -> SMS gateway active (${nextSms.provider})`);
+          verifySmsTransport().then((r) => {
+            if (r.ok) {
+              console.log(`[sms] reloaded backend/.env -> Brevo SMS active (sender: ${r.sender || nextSms.sender})`);
+            } else {
+              console.warn(`[sms] reloaded backend/.env -> Brevo SMS unavailable: ${r.error}`);
+            }
+          }).catch(() => {});
         } else {
-          console.warn(`[sms] reloaded backend/.env -> SMS unavailable: ${nextSms.reason || nextSms.provider}`);
+          console.warn(`[sms] reloaded backend/.env -> Brevo SMS disabled/unconfigured: ${nextSms.reason || nextSms.provider}`);
         }
       }
     },
@@ -179,7 +219,6 @@ function start() {
     stopWatchingEnv();
     clearInterval(expiryTimer);
     await flushPendingEmails().catch(() => {});
-    resetCachedTransport();
     await closeRealtime().catch(() => {});
     server.close();
     await closeRedis().catch(() => {});

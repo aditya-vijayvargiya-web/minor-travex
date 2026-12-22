@@ -2,8 +2,8 @@ const { normalizeLanguage } = require('../../utils/locale');
 
 const PROFILE_TEXT = {
   en: {
-    ageInvalidCount: (n) => `Please enter individual ages (0–110) for all ${n} traveller${n > 1 ? 's' : ''}.`,
-    ageRequired: (idx) => `Traveller ${idx}: age is required (0–110).`,
+    ageInvalidCount: (n) => `Please enter individual ages (0–100) for all ${n} traveller${n > 1 ? 's' : ''}.`,
+    ageRequired: (idx) => `Traveller ${idx}: age is required (0–100).`,
     ageRange: (idx, min, max) => `Traveller ${idx}: age must be a whole number between ${min} and ${max}.`,
     childLabel: 'Child (<18)',
     infantShort: 'Child (0–4)',
@@ -55,8 +55,8 @@ const PROFILE_TEXT = {
     staySeniorNote: 'Verify elevator / ground-floor room availability before check-in.',
   },
   hi: {
-    ageInvalidCount: (n) => `कृपया सभी ${n} यात्रियों के लिए आयु (0–110) दर्ज करें।`,
-    ageRequired: (idx) => `यात्री ${idx}: आयु आवश्यक है (0–110)।`,
+    ageInvalidCount: (n) => `कृपया सभी ${n} यात्रियों के लिए आयु (0–100) दर्ज करें।`,
+    ageRequired: (idx) => `यात्री ${idx}: आयु आवश्यक है (0–100)।`,
     ageRange: (idx, min, max) => `यात्री ${idx}: आयु ${min} से ${max} के बीच पूर्ण संख्या होनी चाहिए।`,
     childLabel: 'बच्चा (<18)',
     infantShort: 'शिशु (0–4)',
@@ -108,8 +108,8 @@ const PROFILE_TEXT = {
     staySeniorNote: 'चेक-इन से पहले लिफ्ट या ग्राउंड-फ़्लोर कमरे की पुष्टि करें।',
   },
   mr: {
-    ageInvalidCount: (n) => `कृपया सर्व ${n} प्रवाशांसाठी वय (0–110) नोंदवा.`,
-    ageRequired: (idx) => `प्रवासी ${idx}: वय आवश्यक आहे (0–110).`,
+    ageInvalidCount: (n) => `कृपया सर्व ${n} प्रवाशांसाठी वय (0–100) नोंदवा.`,
+    ageRequired: (idx) => `प्रवासी ${idx}: वय आवश्यक आहे (0–100).`,
     ageRange: (idx, min, max) => `प्रवासी ${idx}: वय ${min} ते ${max} दरम्यान पूर्ण संख्या असावे.`,
     childLabel: 'मुल (<18)',
     infantShort: 'लहान बाळ (0–4)',
@@ -161,8 +161,8 @@ const PROFILE_TEXT = {
     staySeniorNote: 'चेक-इनपूर्वी लिफ्ट किंवा तळमजल्याची खात्री करा.',
   },
   te: {
-    ageInvalidCount: (n) => `దయచేసి మొత్తం ${n} ప్రయాణికుల వయస్సు (0–110) నమోదు చేయండి.`,
-    ageRequired: (idx) => `ప్రయాణికుడు ${idx}: వయస్సు అవసరం (0–110).`,
+    ageInvalidCount: (n) => `దయచేసి మొత్తం ${n} ప్రయాణికుల వయస్సు (0–100) నమోదు చేయండి.`,
+    ageRequired: (idx) => `ప్రయాణికుడు ${idx}: వయస్సు అవసరం (0–100).`,
     ageRange: (idx, min, max) => `ప్రయాణికుడు ${idx}: వయస్సు ${min} నుండి ${max} మధ్య పూర్ణాంకం అయి ఉండాలి.`,
     childLabel: 'పిల్లలు (<18)',
     infantShort: 'శిశువు (0–4)',
@@ -214,8 +214,8 @@ const PROFILE_TEXT = {
     staySeniorNote: 'చెక్-ఇన్ ముందు లిఫ్ట్ లేదా గ్రౌండ్-ఫ్లోర్ గది లభ్యతను తనిఖీ చేయండి.',
   },
   ml: {
-    ageInvalidCount: (n) => `ദയവായി എല്ലാ ${n} യാത്രക്കാരുടെയും പ്രായം (0–110) നൽകുക.`,
-    ageRequired: (idx) => `യാത്രക്കാരൻ ${idx}: പ്രായം ആവശ്യമാണ് (0–110).`,
+    ageInvalidCount: (n) => `ദയവായി എല്ലാ ${n} യാത്രക്കാരുടെയും പ്രായം (0–100) നൽകുക.`,
+    ageRequired: (idx) => `യാത്രക്കാരൻ ${idx}: പ്രായം ആവശ്യമാണ് (0–100).`,
     ageRange: (idx, min, max) => `യാത്രക്കാരൻ ${idx}: പ്രായം ${min}-നും ${max}-നും ഇടയിലുള്ള പൂർണ്ണസംഖ്യയായിരിക്കണം.`,
     childLabel: 'കുട്ടി (<18)',
     infantShort: 'ശിശു (0–4)',
@@ -267,8 +267,8 @@ const PROFILE_TEXT = {
     staySeniorNote: 'ചെക്ക്-ഇന്നിന് മുമ്പ് ലിഫ്റ്റ്/ഗ്രൗണ്ട്-ഫ്ലോർ മുറി ഉറപ്പാക്കുക.',
   },
   gu: {
-    ageInvalidCount: (n) => `કૃપા કરીને બધા ${n} પ્રવાસીઓની ઉંમર (0–110) દાખલ કરો.`,
-    ageRequired: (idx) => `પ્રવાસી ${idx}: ઉંમર જરૂરી છે (0–110).`,
+    ageInvalidCount: (n) => `કૃપા કરીને બધા ${n} પ્રવાસીઓની ઉંમર (0–100) દાખલ કરો.`,
+    ageRequired: (idx) => `પ્રવાસી ${idx}: ઉંમર જરૂરી છે (0–100).`,
     ageRange: (idx, min, max) => `પ્રવાસી ${idx}: ઉંમર ${min} થી ${max} વચ્ચેની પૂર્ણ સંખ્યા હોવી જોઈએ.`,
     childLabel: 'બાળક (<18)',
     infantShort: 'શિશુ (0–4)',

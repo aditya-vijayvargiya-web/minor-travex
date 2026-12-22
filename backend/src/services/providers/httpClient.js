@@ -4,7 +4,7 @@
 
 const { withExternalSpan } = require('../observability');
 
-const DEFAULT_USER_AGENT = `TraveX-TravelPlanner/1.0 (${process.env.MAIL_FROM_ADDRESS || 'support@travex.app'})`;
+const DEFAULT_USER_AGENT = `TraveX-TravelPlanner/1.0 (${process.env.BREVO_SENDER_EMAIL || 'support@travex.app'})`;
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 

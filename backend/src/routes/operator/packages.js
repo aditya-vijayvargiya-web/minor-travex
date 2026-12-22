@@ -8,6 +8,8 @@ const { loadOperator } = require('../../middleware/roleGuard');
 const { asyncHandler } = require('../../middleware/errorHandler');
 const { badRequest, notFoundErr, conflict, forbidden } = require('../../utils/http');
 const { uniqueSlug, toList } = require('../../utils/text');
+const { dedupeStringsCaseInsensitive, normalizeItineraryDays } = require('../../services/optimizer/dataHygieneService');
+const { analyzeOperatorPackageOptimization } = require('../../services/optimizer/availabilityOptimizer');
 const { pick, assertValidObjectId, cleanHttpUrl, cleanMediaUrl } = require('./shared');
 const { effectiveLang } = require('../../utils/locale');
 const { msg } = require('../../locales/messages');
@@ -38,8 +40,14 @@ async function validatePlaceRefs(data, lang = 'en') {
 
 function cleanPackage(body, lang = 'en') {
   const data = pick(body || {}, PKG_FIELDS);
-  for (const k of ['highlights', 'activities', 'inclusions', 'exclusions', 'images', 'aiWarnings']) if (data[k] !== undefined) data[k] = toList(data[k]);
-  if (data.categories !== undefined) data.categories = toList(data.categories).filter((c) => TripPackage.CATEGORIES.includes(c));
+  for (const k of ['highlights', 'activities', 'inclusions', 'exclusions', 'images', 'aiWarnings']) {
+    if (data[k] !== undefined) {
+      data[k] = dedupeStringsCaseInsensitive(toList(data[k]), { maxItems: 60, maxLen: k === 'images' ? 500 : 240 }).items;
+    }
+  }
+  if (data.categories !== undefined) {
+    data.categories = [...new Set(toList(data.categories).filter((c) => TripPackage.CATEGORIES.includes(c)))];
+  }
   if (data.externalBookingUrl !== undefined) data.externalBookingUrl = cleanHttpUrl(data.externalBookingUrl, 'External booking link', lang);
   if (data.coverImage !== undefined) data.coverImage = cleanMediaUrl(data.coverImage, 'Cover photo', lang);
   if (data.images !== undefined) data.images = data.images.map((u) => cleanMediaUrl(u, 'Gallery photo', lang)).filter(Boolean);
@@ -60,16 +68,35 @@ function cleanPackage(body, lang = 'en') {
   for (const k of ['durationDays', 'durationNights', 'basePrice']) {
     if (data[k] === '' || data[k] === null) data[k] = null;
     else if (data[k] !== undefined) {
-      const n = Number(data[k]);
+      const rawVal = typeof data[k] === 'string' ? data[k].trim() : data[k];
+      const n = rawVal === '' ? NaN : Number(rawVal);
       if (!Number.isFinite(n) || n < 0) throw badRequest(msg(lang, 'operator.fieldPositiveNumber', { field: k }));
-      data[k] = n;
+      if (k === 'durationDays' && (!Number.isInteger(n) || n < 1 || n > 60)) {
+        throw badRequest('Duration days must be a whole number between 1 and 60');
+      }
+      if (k === 'durationNights' && (!Number.isInteger(n) || n < 0 || n > 60)) {
+        throw badRequest('Duration nights must be a whole number between 0 and 60');
+      }
+      if (k === 'basePrice' && n > 5000000) {
+        throw badRequest('Base price cannot exceed ₹50,00,000');
+      }
+      data[k] = k === 'basePrice' ? Math.round(n * 100) / 100 : n;
     }
   }
+  if (data.durationDays != null && data.durationNights != null && data.durationNights > data.durationDays) {
+    throw badRequest('Duration nights cannot exceed duration days');
+  }
+  if (data.currency !== undefined) {
+    const cur = String(data.currency || '').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cur)) throw badRequest('Currency must be a valid 3-letter ISO code (e.g. INR, USD)');
+    data.currency = cur;
+  }
+  if (data.summary !== undefined && String(data.summary).length > 300) throw badRequest('Summary must be 300 characters or fewer');
+  if (data.overview !== undefined && String(data.overview).length > 5000) throw badRequest('Overview must be 5000 characters or fewer');
+  if (data.termsAndConditions !== undefined && String(data.termsAndConditions).length > 5000) throw badRequest('Terms must be 5000 characters or fewer');
   if (data.itinerary !== undefined) {
     if (!Array.isArray(data.itinerary)) throw badRequest(msg(lang, 'operator.itineraryList'));
-    data.itinerary = data.itinerary
-      .filter((d) => d && String(d.title || '').trim())
-      .map((d, i) => ({ day: i + 1, title: String(d.title).trim(), description: String(d.description || '').trim(), meals: String(d.meals || '').trim(), stay: String(d.stay || '').trim() }));
+    data.itinerary = normalizeItineraryDays(data.itinerary).items;
   }
   if (data.source !== undefined && !['manual', 'ai'].includes(data.source)) delete data.source;
   if (data.title !== undefined && String(data.title).trim().length < 4) throw badRequest(msg(lang, 'operator.titleMin4'));
@@ -117,6 +144,13 @@ router.post('/packages', loadOperator(), asyncHandler(async (req, res) => {
   await linkPackagePlaces(pkg);
   await pkg.save();
   res.status(201).json({ success: true, data: pkg });
+}));
+
+router.get('/packages/:id/optimization', loadOperator(), asyncHandler(async (req, res) => {
+  const pkg = await ownPackage(req);
+  const departures = await TripDeparture.find({ package: pkg._id }).sort({ startDate: 1 }).lean();
+  const optimization = analyzeOperatorPackageOptimization(pkg.toObject(), departures);
+  res.json({ success: true, data: optimization });
 }));
 
 router.get('/packages/:id', loadOperator(), asyncHandler(async (req, res) => {

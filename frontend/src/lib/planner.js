@@ -59,6 +59,7 @@ export const modifyRoadmap = (payload) => api.post('/planner/modify', payload);
 export const buildChecklist = (payload) => api.post('/planner/checklist', payload);
 export const getAddOns = (params) => api.get('/planner/addons', { params });
 export const getPackagePricing = (payload) => api.post('/planner/package-pricing', payload);
+export const optimizeTrip = (payload) => api.post('/planner/optimize', payload);
 export const recalculateBudget = (payload) => api.post('/planner/budget', payload);
 export const convertCurrency = (amount, from = 'INR', to = 'USD') =>
   api.get('/planner/currency', { params: { amount, from, to } });

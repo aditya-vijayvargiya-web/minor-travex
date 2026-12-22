@@ -157,6 +157,57 @@ export const clampFutureDate = (val, minDate = todayInputDate()) => {
   return val < minDate ? minDate : val;
 };
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isLeapYear(year) {
+  const y = Number(year);
+  return Number.isInteger(y) && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0);
+}
+
+export function daysInMonth(year, month) {
+  const y = Number(year);
+  const m = Number(month);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return 0;
+  if (m === 2) return isLeapYear(y) ? 29 : 28;
+  if (m === 4 || m === 6 || m === 9 || m === 11) return 30;
+  return 31;
+}
+
+export function isValidIsoDate(raw) {
+  if (typeof raw !== 'string') return false;
+  const clean = raw.trim();
+  if (!ISO_DATE_RE.test(clean)) return false;
+  const year = Number(clean.slice(0, 4));
+  const month = Number(clean.slice(5, 7));
+  const day = Number(clean.slice(8, 10));
+  if (!Number.isInteger(year) || year < 1900 || year > 2100) return false;
+  const maxDay = daysInMonth(year, month);
+  return Boolean(maxDay && day >= 1 && day <= maxDay);
+}
+
+export function addDaysIso(raw, deltaDays) {
+  if (!isValidIsoDate(raw) || !Number.isInteger(Number(deltaDays))) return '';
+  const clean = raw.trim();
+  const dt = new Date(Date.UTC(Number(clean.slice(0, 4)), Number(clean.slice(5, 7)) - 1, Number(clean.slice(8, 10)) + Number(deltaDays)));
+  return `${String(dt.getUTCFullYear()).padStart(4, '0')}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function diffDaysIso(startRaw, endRaw) {
+  if (!isValidIsoDate(startRaw) || !isValidIsoDate(endRaw)) return null;
+  const s = startRaw.trim();
+  const e = endRaw.trim();
+  const sMs = Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+  const eMs = Date.UTC(Number(e.slice(0, 4)), Number(e.slice(5, 7)) - 1, Number(e.slice(8, 10)));
+  return Math.round((eMs - sMs) / 86400000);
+}
+
+export function isWeekendDayIso(raw) {
+  if (!isValidIsoDate(raw)) return false;
+  const clean = raw.trim();
+  const dow = new Date(Date.UTC(Number(clean.slice(0, 4)), Number(clean.slice(5, 7)) - 1, Number(clean.slice(8, 10)))).getUTCDay();
+  return dow === 0 || dow === 6;
+}
+
 export const CATEGORY_LABELS = {
   weekend: 'Weekend getaways', mountains: 'Mountain escapes', adventure: 'Adventure', international: 'International',
   cultural: 'Culture & heritage', beach: 'Beaches', wildlife: 'Wildlife', spiritual: 'Spiritual', trek: 'Treks', family: 'Family travel',

@@ -1,8 +1,7 @@
 /* Environment configuration validation and non-secret capability reporting.
    Never logs secret values. Treats sentinel values (e.g. NOT_REQUIRED) as unconfigured. */
 
-const { getMailConfig, isDevMailFallbackActive, isEtherealConfig } = require('./email.config');
-const { inspectSmsConfig } = require('../services/notifications/sms');
+const { inspectBrevoEmailConfig, inspectBrevoSmsConfig } = require('../services/brevo');
 const { isSet } = require('./sentinel');
 
 function validateEnv(env = process.env, { log = console.log, warn = console.warn } = {}) {
@@ -16,52 +15,33 @@ function validateEnv(env = process.env, { log = console.log, warn = console.warn
   if (isProd && (!isSet(env.JWT_SECRET) || String(env.JWT_SECRET).length < 32)) {
     missingRequired.push('JWT_SECRET (32+ random characters required in production)');
   }
-  if (isProd && String(env.MAIL_PROVIDER || '').toLowerCase() === 'dev-fallback') {
-    missingRequired.push('MAIL_PROVIDER cannot be dev-fallback in production');
-  }
-  if (isProd && isEtherealConfig(env)) {
-    missingRequired.push('Ethereal test email is forbidden in production; configure real SMTP (MAIL_HOST, MAIL_USER, MAIL_PASS, MAIL_FROM_ADDRESS)');
-  }
-  if (isProd && String(env.SMS_PROVIDER || '').toLowerCase() === 'dev-sandbox') {
-    missingRequired.push('SMS_PROVIDER cannot be dev-sandbox in production');
-  }
 
   const aiProviderRaw = String(env.AI_PROVIDER || '').toLowerCase().trim();
   const hasExternalAiKey = aiProviderRaw !== 'local' && isSet(env.AI_API_KEY);
   if (!hasExternalAiKey) missingOptional.push('External AI key not set (using built-in local AI/NLP parser)');
 
-  const mailCfg = getMailConfig(env);
-  const mailDevFallback = isDevMailFallbackActive(env);
-  const hasMail = Boolean(mailCfg) || mailDevFallback;
+  const emailInfo = inspectBrevoEmailConfig(env);
+  const hasMail = Boolean(emailInfo.configured && emailInfo.config);
   if (!hasMail) {
-    const partialMail = isSet(env.MAIL_HOST) && (!isSet(env.MAIL_USER) || !isSet(env.MAIL_PASS));
-    missingOptional.push(partialMail
-      ? 'MAIL_USER/MAIL_PASS missing while MAIL_HOST is set (complete SMTP credentials to enable email delivery)'
-      : 'MAIL_HOST/MAIL_USER/MAIL_PASS (email OTP and security emails disabled until SMTP is configured)');
+    missingOptional.push(emailInfo.reason || 'BREVO_API_KEY / BREVO_SENDER_EMAIL missing (Brevo transactional email disabled)');
   }
 
-  const smsInfo = inspectSmsConfig(env);
-  const hasTwilio = Boolean(smsInfo.config);
-  const smsSandbox = !isProd && smsInfo.provider === 'dev-sandbox';
-  const hasSms = hasTwilio || smsSandbox;
+  const smsInfo = inspectBrevoSmsConfig(env);
+  const hasSms = Boolean(smsInfo.configured && smsInfo.config);
   if (!hasSms) {
-    missingOptional.push(
-      smsInfo.provider === 'twilio'
-        ? `SMS_PROVIDER=twilio incomplete (${smsInfo.reason})`
-        : 'SMS_PROVIDER=disabled (optional SMS notifications disabled)'
-    );
+    missingOptional.push(smsInfo.reason || 'Brevo Transactional SMS disabled (optional SMS notifications disabled)');
   }
 
   if (missingRequired.length) {
     warn(`[env] Missing or weak production configuration: ${missingRequired.join('; ')}`);
   }
-  if (env.NODE_ENV !== 'test' && smsInfo.provider === 'twilio' && !hasTwilio) {
+  if (env.NODE_ENV !== 'test' && smsInfo.enabled && !hasSms) {
     warn(`[sms] ${smsInfo.reason}`);
   }
   if (env.LOG_REQUESTS !== 'false' && env.NODE_ENV !== 'test') {
-    const mailLabel = mailCfg ? mailCfg.provider : (mailDevFallback ? 'dev-fallback' : 'unconfigured');
+    const mailLabel = hasMail ? 'brevo' : 'unconfigured';
     const aiLabel = hasExternalAiKey ? (aiProviderRaw || 'external') : 'local';
-    const smsLabel = hasTwilio ? 'twilio' : (smsSandbox ? 'dev-sandbox' : (smsInfo.provider === 'twilio' ? 'twilio:unconfigured' : 'disabled'));
+    const smsLabel = hasSms ? 'brevo' : (smsInfo.enabled ? 'brevo:unconfigured' : 'disabled');
     const obsEnabled = String(env.OBSERVABILITY_ENABLED || 'true').trim().toLowerCase() !== 'false';
     const sentryLabel = obsEnabled && isSet(env.SENTRY_DSN) ? 'enabled' : 'disabled';
     const rzpLabel = isSet(env.RAZORPAY_KEY_ID) && isSet(env.RAZORPAY_KEY_SECRET)

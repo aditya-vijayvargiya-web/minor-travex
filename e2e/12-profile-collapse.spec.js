@@ -4,7 +4,7 @@ const { accounts, apiLogin, csrfHeaders, DEMO_ORGANIZER_PASSWORD, E2E_ADMIN_PASS
 
 const AI_STUB_URL = `http://127.0.0.1:${process.env.E2E_AI_PORT || 5199}`;
 
-async function lastSmtpOtp() {
+async function lastCapturedOtp() {
   const res = await fetch(`${AI_STUB_URL}/__last-otp`);
   return res.json();
 }
@@ -21,7 +21,7 @@ test('Traveller profile & AccountSecurityCard collapse after save/update and reo
   await page.getByLabel('Password').fill(pass1);
   await page.getByRole('button', { name: 'Send verification OTP' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Verify your email' })).toBeVisible();
-  const mail = await lastSmtpOtp();
+  const mail = await lastCapturedOtp();
   await page.getByLabel('Verification OTP').fill(mail.otp);
   await page.getByRole('button', { name: /Verify & create account/ }).click();
   await expect(page).toHaveURL(/\/login/);

@@ -117,12 +117,12 @@ test('traveller age classifiers and validators distinguish child, adult, and sen
 
   assert.equal(travellerAgeError('0', 1), undefined);
   assert.equal(travellerAgeError('35', 1), undefined);
-  assert.equal(travellerAgeError('110', 2), undefined);
+  assert.equal(travellerAgeError('100', 2), undefined);
   assert.match(travellerAgeError('', 3) || '', /Enter age for Member 3/);
   assert.match(travellerAgeError('-4', 1) || '', /whole number/);
   assert.match(travellerAgeError('24.5', 1) || '', /whole number/);
   assert.match(travellerAgeError('abc', 1) || '', /whole number/);
-  assert.match(travellerAgeError('115', 1) || '', /between 0 and 110/);
+  assert.match(travellerAgeError('105', 1) || '', /between 0 and 100/);
 
   const sum = summarizeTravellerAges(['34', '8', '66']);
   assert.equal(sum.allValid, true);

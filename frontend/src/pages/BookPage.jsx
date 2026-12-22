@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -9,20 +9,23 @@ import useAsync from '../lib/useAsync';
 import { useAuth } from '../lib/auth';
 import { Button, Input, Select, Textarea, Notice, Spinner, EmptyState, SafeImage, cx } from '../components/ui';
 import TravellerAgesField from '../components/TravellerAgesField';
-import { money, dateRange, durationLong } from '../lib/format';
+import { money, dateRange, durationLong, isWeekendDayIso, toInputDate } from '../lib/format';
 import {
-  classifyTravellerAge, isPhone, optionalPhoneError, parseAgesList, summarizeTravellerAges, travellerAgeError, PHONE_MAX_LENGTH, EMERGENCY_CONTACT_MAX_LENGTH,
+  classifyTravellerAge, isPhone, nameError, optionalPhoneError, parseAgesList, safeEmailError, summarizeTravellerAges, travellerAgeError, PHONE_MAX_LENGTH, EMERGENCY_CONTACT_MAX_LENGTH,
 } from '../lib/validation';
 
 const blankTraveller = () => ({ fullName: '', age: '', gender: 'prefer_not', phone: '', email: '', emergencyContact: '' });
+const SPECIAL_MAX_LENGTH = 1000;
 
 function validateTravellers(list) {
   const errs = list.map((tr, idx) => {
     const e = {};
-    if (tr.fullName.trim().length < 2) e.fullName = i18n.t('trips:bookingExtra.fullNameOnId');
+    const nmErr = nameError(tr.fullName);
+    if (nmErr) e.fullName = tr.fullName.trim().length < 2 ? i18n.t('trips:bookingExtra.fullNameOnId') : nmErr;
     const ageErr = travellerAgeError(tr.age, idx + 1);
     if (ageErr) e.age = ageErr;
-    if (tr.email && !/^\S+@\S+\.\S+$/.test(tr.email)) e.email = i18n.t('trips:bookingExtra.emailInvalid');
+    const emErr = safeEmailError(tr.email);
+    if (emErr) e.email = i18n.t('trips:bookingExtra.emailInvalid');
     const phoneError = optionalPhoneError(tr.phone);
     if (phoneError) e.phone = phoneError;
     if (tr.emergencyContact.trim().length > EMERGENCY_CONTACT_MAX_LENGTH) e.emergencyContact = i18n.t('trips:bookingExtra.maxChars', { max: EMERGENCY_CONTACT_MAX_LENGTH });
@@ -32,8 +35,9 @@ function validateTravellers(list) {
 }
 function validateContact(c) {
   const e = {};
-  if (c.name.trim().length < 2) e.name = i18n.t('trips:bookingExtra.requiredField');
-  if (!/^\S+@\S+\.\S+$/.test(c.email)) e.email = i18n.t('common:validation.emailValid');
+  const nmErr = nameError(c.name);
+  if (nmErr) e.name = c.name.trim().length < 2 ? i18n.t('trips:bookingExtra.requiredField') : nmErr;
+  if (safeEmailError(c.email, { required: true })) e.email = i18n.t('common:validation.emailValid');
   if (!isPhone(c.phone)) e.phone = i18n.t('common:validation.loginPhoneInvalid');
   return Object.keys(e).length ? e : null;
 }
@@ -75,8 +79,11 @@ export default function BookPage() {
   const [special, setSpecial] = useState('');
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState({});
+  const [step1Touched, setStep1Touched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState('');
+  const [conflictAlternatives, setConflictAlternatives] = useState(null);
+  const idemKeyRef = useRef('');
 
   const bookableList = useMemo(() => (trip?.departures || []).filter((d) => d.isBookable && d.seatsAvailable >= seats), [trip, seats]);
   const firstBookable = useMemo(() => {
@@ -153,33 +160,55 @@ export default function BookPage() {
   if (error || !trip) return <div className="mx-auto max-w-2xl px-4 py-24"><EmptyState title={t('common:states.errorTitle')} action={<Button to="/trips">{t('trips:catalog.browseTrips')}</Button>}>{error?.message}</EmptyState></div>;
   if (trip.preview) return <div className="mx-auto max-w-2xl px-4 py-24"><EmptyState title={t('trips:catalog.notTakingBookings')} action={<Button to={`/trips/${slug}`}>{t('common:back')}</Button>} /></div>;
 
-  const updateT = (i, patch) => setTravellers((l) => l.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const updateT = (i, patch) => {
+    setTravellers((l) => {
+      const nextList = l.map((t, j) => (j === i ? { ...t, ...patch } : t));
+      if (step1Touched || errors.travellers) {
+        setErrors((prev) => ({ ...prev, travellers: validateTravellers(nextList.slice(0, effectiveSeats)) }));
+      }
+      return nextList;
+    });
+  };
+  const updateContact = (patch) => {
+    setContact((prev) => {
+      const nextContact = { ...prev, ...patch };
+      if (step1Touched || errors.contact) {
+        setErrors((errPrev) => ({ ...errPrev, contact: validateContact(nextContact) }));
+      }
+      return nextContact;
+    });
+  };
+
+  const activeSliceAll = travellers.slice(0, effectiveSeats);
+  const step0AgeSummary = summarizeTravellerAges(activeSliceAll.map((tr) => tr.age));
+  const hasValidDepPrice = dep && Number.isFinite(Number(dep.price)) && Number(dep.price) >= 0;
+  const step0Valid = Boolean(dep && dep.isBookable && hasValidDepPrice && step0AgeSummary.allValid && !step0AgeSummary.hasMinorWithoutAdult);
+  const liveTravellersErr = validateTravellers(activeSliceAll);
+  const liveContactErr = validateContact(contact);
+  const specialErr = special.length > SPECIAL_MAX_LENGTH ? `Special requests must be ${SPECIAL_MAX_LENGTH} characters or fewer` : '';
+  const step1Valid = !liveTravellersErr && !liveContactErr && !specialErr && !step0AgeSummary.hasMinorWithoutAdult;
 
   const next = () => {
     if (step === 0) {
       if (!dep || !dep.isBookable) return toast.error(t('trips:bookingExtra.chooseDepartureToast'));
-      const activeSlice = travellers.slice(0, effectiveSeats);
+      if (!hasValidDepPrice) return toast.error('Pricing is unavailable for this departure right now');
       for (let i = 0; i < effectiveSeats; i += 1) {
-        const aErr = travellerAgeError(activeSlice[i]?.age, i + 1);
+        const aErr = travellerAgeError(activeSliceAll[i]?.age, i + 1);
         if (aErr) {
           setStep0AgeSubmitted(true);
           return toast.error(t('trips:bookingExtra.enterAllAgesToast', { err: aErr }));
         }
       }
-      const sum = summarizeTravellerAges(activeSlice.map((tr) => tr.age));
-      if (sum.hasMinorWithoutAdult) {
+      if (step0AgeSummary.hasMinorWithoutAdult) {
         setStep0AgeSubmitted(true);
         return toast.error(t('trips:bookingExtra.minorNeedsAdultToast'));
       }
       setStep(1);
     } else if (step === 1) {
-      const activeTravellers = travellers.slice(0, effectiveSeats);
-      const tErr = validateTravellers(activeTravellers);
-      const cErr = validateContact(contact);
-      setErrors({ travellers: tErr, contact: cErr });
-      if (tErr || cErr) return toast.error(t('trips:bookingExtra.fixFieldsToast'));
-      const sum = summarizeTravellerAges(activeTravellers.map((tr) => tr.age));
-      if (sum.hasMinorWithoutAdult) {
+      setStep1Touched(true);
+      setErrors({ travellers: liveTravellersErr, contact: liveContactErr });
+      if (liveTravellersErr || liveContactErr || specialErr) return toast.error(specialErr || t('trips:bookingExtra.fixFieldsToast'));
+      if (step0AgeSummary.hasMinorWithoutAdult) {
         return toast.error(t('trips:bookingExtra.minorNeedsAdultToast'));
       }
       setStep(2);
@@ -190,23 +219,34 @@ export default function BookPage() {
   const submit = async () => {
     if (submitting) return;
     if (!agree) return toast.error(t('trips:bookingExtra.confirmPoliciesToast'));
+    if (!hasValidDepPrice) return toast.error('Pricing is unavailable for this departure right now');
+    if (!idemKeyRef.current) {
+      idemKeyRef.current = `bk-${dep._id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    }
     setSubmitting(true);
     setRefusal('');
+    setConflictAlternatives(null);
     try {
       const booking = await api.post('/bookings', {
         departureId: dep._id, seats: effectiveSeats,
         travelers: travellers.slice(0, effectiveSeats).map((t) => ({ ...t, age: Number(t.age) })),
-        contact, specialRequests: special,
+        contact: { name: contact.name.trim(), email: contact.email.trim().toLowerCase(), phone: contact.phone.trim() },
+        specialRequests: special.trim(),
+        idempotencyKey: idemKeyRef.current,
       });
+      idemKeyRef.current = '';
       navigate(`/bookings/${booking._id}?new=1`, { replace: true });
     } catch (e) {
-      if (e.status === 409) setRefusal(e.message);
-      else toast.error(e.message);
+      if (e.status === 409) {
+        setRefusal(e.message);
+        setConflictAlternatives(e.details?.alternatives || null);
+      } else toast.error(e.message);
       setSubmitting(false);
     }
   };
 
-  const total = dep ? dep.price * effectiveSeats : 0;
+  const total = hasValidDepPrice ? Number(dep.price) * effectiveSeats : null;
+  const depIsWeekend = dep?.startDate ? isWeekendDayIso(toInputDate(dep.startDate)) : false;
 
   return (
     <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14 lg:py-12">
@@ -335,7 +375,7 @@ export default function BookPage() {
                       <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <Input label={t('auth:fullName')} required value={tr.fullName} error={e.fullName} onChange={(ev) => updateT(i, { fullName: ev.target.value })} autoComplete={i === 0 ? 'name' : 'off'} />
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <Input label={t('trips:bookingExtra.ageLabel')} required type="number" inputMode="numeric" min={0} max={110} step={1} placeholder={t('trips:bookingExtra.enterAgePlaceholder')} value={tr.age} error={e.age} onWheel={(ev) => ev.currentTarget.blur()} onChange={(ev) => updateT(i, { age: ev.target.value })} />
+                          <Input label={t('trips:bookingExtra.ageLabel')} required type="number" inputMode="numeric" min={0} max={100} step={1} placeholder={t('trips:bookingExtra.enterAgePlaceholder')} value={tr.age} error={e.age} onWheel={(ev) => ev.currentTarget.blur()} onChange={(ev) => updateT(i, { age: ev.target.value })} />
                           <Select label={t('trips:bookingExtra.genderLabel')} value={tr.gender} onChange={(ev) => updateT(i, { gender: ev.target.value })}>
                             <option value="prefer_not">{t('trips:bookingExtra.genders.prefer_not')}</option><option value="female">{t('trips:bookingExtra.genders.female')}</option><option value="male">{t('trips:bookingExtra.genders.male')}</option><option value="other">{t('trips:bookingExtra.genders.other')}</option>
                           </Select>
@@ -350,11 +390,11 @@ export default function BookPage() {
                 <section className="rounded-3xl border border-line bg-white p-5 sm:p-6">
                   <h2 className="text-lg font-extrabold">{t('trips:booking.contactDetails')}</h2>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    <Input label={t('auth:fullName')} required value={contact.name} error={errors.contact?.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
-                    <Input label={t('auth:email')} required type="email" value={contact.email} error={errors.contact?.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
-                    <Input label={t('auth:phone')} required type="tel" value={contact.phone} error={errors.contact?.phone} maxLength={PHONE_MAX_LENGTH} onChange={(e) => setContact({ ...contact, phone: e.target.value })} placeholder="+91 98xxx xxxxx" />
+                    <Input label={t('auth:fullName')} required value={contact.name} error={errors.contact?.name} onChange={(e) => updateContact({ name: e.target.value })} />
+                    <Input label={t('auth:email')} required type="email" value={contact.email} error={errors.contact?.email} onChange={(e) => updateContact({ email: e.target.value })} />
+                    <Input label={t('auth:phone')} required type="tel" value={contact.phone} error={errors.contact?.phone} maxLength={PHONE_MAX_LENGTH} onChange={(e) => updateContact({ phone: e.target.value })} placeholder="+91 98xxx xxxxx" />
                   </div>
-                  <Textarea className="mt-4" label={t('trips:booking.specialRequests')} rows={3} value={special} onChange={(e) => setSpecial(e.target.value)} hint={t('common:optional')} />
+                  <Textarea className="mt-4" label={t('trips:booking.specialRequests')} rows={3} maxLength={SPECIAL_MAX_LENGTH} value={special} error={specialErr} onChange={(e) => setSpecial(e.target.value)} hint={`${special.length}/${SPECIAL_MAX_LENGTH} · ${t('common:optional')}`} />
                 </section>
               </>
             );
@@ -396,12 +436,62 @@ export default function BookPage() {
           )}
 
           {refusal && (
-            <Notice tone="danger" title={t('common:states.errorTitle')} action={<Link to="/me/trips" className="shrink-0 text-sm font-bold underline">{t('trips:booking.myTripsTitle')}</Link>}>{refusal}</Notice>
+            <div data-testid="booking-conflict-panel" className="space-y-3">
+              <Notice tone="danger" title={t('common:states.errorTitle')} action={<Link to="/me/trips" className="shrink-0 text-sm font-bold underline">{t('trips:booking.myTripsTitle')}</Link>}>{refusal}</Notice>
+              {(conflictAlternatives?.departures?.length > 0 || conflictAlternatives?.similarTrips?.length > 0) && (
+                <div className="rounded-2xl border border-line bg-ivory p-4 text-sm">
+                  {conflictAlternatives.departures?.length > 0 && (
+                    <div>
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">Available alternative dates</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {conflictAlternatives.departures.map((alt) => (
+                          <button
+                            key={alt._id}
+                            type="button"
+                            onClick={() => {
+                              handleDepartureChange(alt._id);
+                              setRefusal('');
+                              setConflictAlternatives(null);
+                              idemKeyRef.current = '';
+                              setStep(0);
+                            }}
+                            className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-brand hover:bg-peach/40"
+                          >
+                            {dateRange(alt.startDate, alt.endDate)} · {money(alt.price, trip.currency)} ({alt.seatsAvailable} left)
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {conflictAlternatives.similarTrips?.length > 0 && (
+                    <div className={conflictAlternatives.departures?.length > 0 ? 'mt-3 border-t border-line pt-3' : ''}>
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">Similar available trips</p>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {conflictAlternatives.similarTrips.map((st) => (
+                          <Link
+                            key={`${st.slug}-${st.departureId}`}
+                            to={st.bookUrl}
+                            className="rounded-xl border border-line bg-white px-3 py-2 text-xs transition hover:border-brand"
+                          >
+                            <p className="truncate font-extrabold text-ink">{st.title}</p>
+                            <p className="text-subtle">{st.destination} · {money(st.price, st.currency)} ({st.seatsAvailable} left)</p>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={submitting}><ArrowLeft className="size-4" />{t('common:back')}</Button> : <span />}
-            {step < 2 ? <Button size="lg" onClick={next}>{t('common:continue')}</Button> : <Button size="lg" onClick={submit} loading={submitting} disabled={!agree}>{t('trips:booking.sendRequest')}</Button>}
+            {step < 2 ? (
+              <Button size="lg" onClick={next} disabled={step === 0 ? !step0Valid : !step1Valid}>{t('common:continue')}</Button>
+            ) : (
+              <Button size="lg" onClick={submit} loading={submitting} disabled={!agree || !hasValidDepPrice}>{t('trips:booking.sendRequest')}</Button>
+            )}
           </div>
         </div>
 
@@ -412,16 +502,25 @@ export default function BookPage() {
               <h2 className="break-words text-lg font-extrabold leading-snug">{trip.title}</h2>
               <p className="mt-1 text-sm font-semibold text-subtle">{trip.operator.businessName} · {durationLong(trip.durationDays, trip.durationNights)}</p>
               <dl className="mt-4 space-y-2 text-[14px]">
-                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:compare.rows.nextDeparture')}</dt><dd className="min-w-0 text-right font-bold">{dep ? dateRange(dep.startDate, dep.endDate) : '—'}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:booking.travellers')}</dt><dd className="min-w-0 text-right font-bold">{effectiveSeats}{(() => {
-                  const sum = summarizeTravellerAges(travellers.slice(0, effectiveSeats).map((tr) => tr.age));
-                  return sum.summaryLabel ? ` (${sum.summaryLabel})` : '';
-                })()}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:booking.perPerson')}</dt><dd className="num min-w-0 text-right font-bold">{dep ? money(dep.price, trip.currency) : '—'}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:compare.rows.nextDeparture')}</dt><dd className="min-w-0 text-right font-bold">{dep ? dateRange(dep.startDate, dep.endDate) : '—'}{depIsWeekend ? ' (Weekend)' : ''}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:booking.travellers')}</dt><dd className="min-w-0 text-right font-bold">{effectiveSeats}{step0AgeSummary.summaryLabel ? ` (${step0AgeSummary.summaryLabel})` : ''}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="shrink-0 text-subtle">{t('trips:booking.perPerson')}</dt><dd className="num min-w-0 text-right font-bold">{hasValidDepPrice ? money(dep.price, trip.currency) : 'Unavailable'}</dd></div>
+                {hasValidDepPrice && (
+                  <div className="flex justify-between gap-3 text-xs text-subtle">
+                    <dt>{effectiveSeats} × {money(dep.price, trip.currency)}</dt>
+                    <dd className="num font-semibold">{money(total, trip.currency)}</dd>
+                  </div>
+                )}
               </dl>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4">
-                <span className="font-bold">{t('trips:booking.total')}</span><span className="num text-2xl font-extrabold">{money(total, trip.currency)}</span>
+                <span className="font-bold">{t('trips:booking.total')}</span>
+                <span className="num text-2xl font-extrabold">{total != null ? money(total, trip.currency) : '—'}</span>
               </div>
+              <p className="mt-2 text-[11px] text-subtle">
+                {hasValidDepPrice
+                  ? 'Final amount is verified server-side from live departure rates. Any exclusions/taxes follow organiser policy.'
+                  : 'Pricing is unavailable for this departure. Select another departure to continue.'}
+              </p>
             </div>
           </div>
         </aside>

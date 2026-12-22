@@ -24,6 +24,7 @@ import { useAuth } from '../lib/auth';
 import {
   TRIP_DAYS_MAX,
   budgetLimitError,
+  endDateError,
   resizeTravellerAges,
   routePlaceError,
   sameRouteError,
@@ -34,7 +35,7 @@ import {
   waypointStopError,
 } from '../lib/validation';
 import { BUDGET_ABS_MAX_INR, computeDynamicBudgetBounds } from '../lib/budgetBounds';
-import { clampFutureDate, money, todayInputDate } from '../lib/format';
+import { addDaysIso, clampFutureDate, diffDaysIso, isValidIsoDate, money, shortDate, todayInputDate } from '../lib/format';
 import { readTravelDraft, writeTravelDraft } from '../lib/travelDraft';
 import {
   addFavouriteDestination,
@@ -122,6 +123,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [exploreCategory, setExploreCategory] = useState('all');
   const [selectedMode, setSelectedMode] = useState('');
   const [packagePricing, setPackagePricing] = useState(null);
+  const [optimization, setOptimization] = useState(null);
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [selectedAddOnIds, setSelectedAddOnIds] = useState([]);
   const [budgetSummary, setBudgetSummary] = useState(null);
@@ -132,6 +134,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [loading, setLoading] = useState(
     Boolean(params.get('shared') || (params.get('to') && travellerAges.every((a) => !travellerAgeError(a)))),
   );
+  const [pricingError, setPricingError] = useState('');
   const [error, setError] = useState(() => (
     !params.get('shared') && params.get('to') && travellerAges.some((a) => Boolean(travellerAgeError(a)))
       ? `Please enter individual ages for all ${Math.max(1, Math.min(20, Number(travellers) || 2))} travellers for accurate pricing and planning.`
@@ -155,6 +158,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [mapLocating, setMapLocating] = useState(false);
   const [routeRefreshSeq, setRouteRefreshSeq] = useState(0);
   const routeAbortRef = useRef(null);
+  const pricingDebounceRef = useRef(null);
   const lastRouteSigRef = useRef('');
   const pinSeqRef = useRef({ origin: 0, destination: 0 });
   const destQuery = String(toLoc?.name || toText || '').trim();
@@ -206,6 +210,24 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     selectedMode, accommodationType, style, interests, exploreData, plan, destSeason?.dailyRates,
   ]);
   const budgetErr = budgetLimitError(budgetLimit, dynamicBudgetBounds);
+  const derivedEndDate = useMemo(() => {
+    const nDays = Number(daysInput);
+    if (!startDate || !isValidIsoDate(startDate) || !Number.isInteger(nDays) || nDays < 1 || nDays > TRIP_DAYS_MAX) return '';
+    return addDaysIso(startDate, nDays - 1);
+  }, [startDate, daysInput]);
+  const derivedEndDateErr = derivedEndDate ? endDateError(derivedEndDate, startDate, today, { maxDays: TRIP_DAYS_MAX }) : undefined;
+  const waypointsInvalid = waypoints.some((wp, i) => Boolean(waypointStopError(wp?.text, i, { waypoints, fromText, toText, fromLoc, toLoc })));
+  const planFormValid = !routePlaceError(fromText, t('itinerary:form.fromLabel'), { required: true })
+    && !routePlaceError(toText, t('itinerary:form.toLabel'), { required: true })
+    && !sameEndpointErr
+    && !startDateErr
+    && !derivedEndDateErr
+    && !tripDaysError(daysInput)
+    && Boolean(String(daysInput ?? '').trim())
+    && !travellersErr
+    && Boolean(liveValidAges)
+    && !budgetErr
+    && !waypointsInvalid;
 
   useEffect(() => {
     const nextDraft = {
@@ -347,6 +369,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         to: override.toLoc || (override.toText ? override.toText : (toLoc || dstText)),
         waypoints: wpList,
         startDate: override.startDate ?? startDate,
+        endDate: (override.startDate ?? startDate) && isValidIsoDate(override.startDate ?? startDate)
+          ? addDaysIso(override.startDate ?? startDate, Number(dayCountStr) - 1)
+          : '',
         days: Number(dayCountStr),
         travellers: nTravNum,
         travellerAges: numericAges,
@@ -386,6 +411,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       setExploreCategory('all');
       setSelectedMode(res.selectedTransportMode || res.comparison?.recommendations?.cheapest?.mode || '');
       setPackagePricing(res.packagePricing || null);
+      setOptimization(res.optimization || null);
       setSelectedPackageId(res.packagePricing?.selectedPackageId || res.packagePricing?.lowestPackageId || '');
       setBudgetSummary(res.budgetSummary || null);
       setChecklistData(res.preDepartureChecklist || null);
@@ -475,6 +501,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
           }
           setSelectedMode(doc.preferredTransport || res.selectedTransportMode || res.comparison?.recommendations?.cheapest?.mode || '');
           setPackagePricing(res.packagePricing || null);
+          setOptimization(res.optimization || null);
           setSelectedPackageId(res.packagePricing?.selectedPackageId || res.packagePricing?.lowestPackageId || '');
           setSelectedAddOnIds((doc.selectedAddOns || []).map((a) => a.id));
           setBudgetSummary(doc.budgetSummary || res.budgetSummary);
@@ -498,40 +525,54 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     nextStyle = style,
     nextAccommodation = accommodationType,
     nextLimit = budgetLimit,
+    nextStartDate = startDate,
+    nextDays,
     nextDistanceKm,
     nextTravellers,
     nextAges,
   } = {}) => {
     if (!plan) return;
+    if (pricingDebounceRef.current) {
+      clearTimeout(pricingDebounceRef.current);
+      pricingDebounceRef.current = null;
+    }
     const seq = ++latestPricingRequestSeq;
-    const modeObj = (plan.comparison?.modes || []).find((m) => m.mode === mode && m.available) || null;
-    const pickedAddOns = (plan.addOns?.items || []).filter((a) => addOnIds.includes(a.id));
     const fallbackAlt = selectedRouteIdx > 0 ? plan.route?.alternatives?.[selectedRouteIdx - 1] : null;
     const distanceKm = nextDistanceKm ?? fallbackAlt?.distanceKm ?? plan.route?.distanceKm ?? 0;
     const effTrav = nextTravellers ?? (activeTravellerCount || plan.travellers || 2);
+    const effDays = nextDays ?? plan.days ?? (Number(daysInput) || 3);
+    const effStart = isValidIsoDate(nextStartDate) ? nextStartDate : '';
+    const effEnd = effStart ? addDaysIso(effStart, effDays - 1) : '';
     const effAges = Array.isArray(nextAges) && nextAges.length === effTrav
       ? nextAges
       : (liveValidAges && liveValidAges.length === effTrav
         ? liveValidAges
         : (Array.isArray(plan.travellerAges) && plan.travellerAges.length === effTrav ? plan.travellerAges : undefined));
     try {
+      setPricingError('');
       const next = await recalculateBudget({
+        origin: plan.origin,
+        destination: plan.destination,
         routeDistanceKm: distanceKm,
-        days: plan.days || Number(daysInput) || 3,
+        days: effDays,
+        startDate: effStart,
+        endDate: effEnd,
         travellers: effTrav,
         ...(effAges ? { travellerAges: effAges } : {}),
         style: nextStyle,
         accommodationType: nextAccommodation,
-        transportModeData: modeObj,
-        selectedAddOns: pickedAddOns,
+        preferredTransport: mode || 'auto',
+        selectedAddOnIds: addOnIds,
+        interests,
         totalBudgetLimitInr: nextLimit ? Number(nextLimit) : null,
-        dailyRates: exploreData?.profile?.estimatedDailyBudgetInr,
       });
       if (latestPricingRequestSeq === seq) {
         setBudgetSummary(next);
       }
-    } catch {
-      // Non-fatal calculation notice
+    } catch (err) {
+      if (latestPricingRequestSeq === seq) {
+        setPricingError(err?.message || 'Unable to recalculate budget right now. Please try again.');
+      }
     }
   };
 
@@ -548,23 +589,28 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     nextPreferredTransport = 'auto',
   } = {}) => {
     if (!plan) return;
+    if (pricingDebounceRef.current) {
+      clearTimeout(pricingDebounceRef.current);
+      pricingDebounceRef.current = null;
+    }
     const seq = ++latestPricingRequestSeq;
     const effTrav = nextTravellers ?? (activeTravellerCount || plan.travellers || 2);
+    const effDays = nextDays ?? plan.days ?? (Number(daysInput) || 4);
+    const effStart = isValidIsoDate(nextStartDate) ? nextStartDate : '';
+    const effEnd = effStart ? addDaysIso(effStart, effDays - 1) : '';
     const effAges = Array.isArray(nextAges) && nextAges.length === effTrav
       ? nextAges
       : (liveValidAges && liveValidAges.length === effTrav
         ? liveValidAges
         : (Array.isArray(plan.travellerAges) && plan.travellerAges.length === effTrav ? plan.travellerAges : undefined));
     try {
+      setPricingError('');
       const out = await getPackagePricing({
         origin: plan.origin,
         destination: plan.destination,
-        route: plan.route,
-        comparison: plan.comparison,
-        explore: exploreData || plan.explore,
-        addOns: plan.addOns,
-        startDate: nextStartDate,
-        days: nextDays ?? plan.days ?? (Number(daysInput) || 4),
+        startDate: effStart,
+        endDate: effEnd,
+        days: effDays,
         travellers: effTrav,
         ...(effAges ? { travellerAges: effAges } : {}),
         style: nextStyle,
@@ -579,18 +625,46 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         setPackagePricing(out.packagePricing);
         setSelectedPackageId(out.packagePricing.selectedPackageId || out.packagePricing.lowestPackageId || '');
       }
+      if (out?.optimization) {
+        setOptimization(out.optimization);
+      }
       if (out?.selectedTransportMode) {
         setSelectedMode(out.selectedTransportMode);
       }
       if (out?.comparison) {
-        setPlan((prev) => (prev ? { ...prev, comparison: out.comparison } : prev));
+        setPlan((prev) => (prev ? { ...prev, days: effDays, startDate: effStart, endDate: effEnd, comparison: out.comparison } : prev));
       }
       if (out?.budgetSummary) {
         setBudgetSummary(out.budgetSummary);
       }
-    } catch {
-      // Non-fatal package pricing refresh notice
+    } catch (err) {
+      if (latestPricingRequestSeq === seq) {
+        setPricingError(err?.message || 'Unable to refresh date-based pricing right now. Showing last verified values.');
+      }
     }
+  };
+
+  const schedulePackagePricingRefresh = (opts = {}, delayMs = 250) => {
+    if (!plan) return;
+    if (pricingDebounceRef.current) {
+      clearTimeout(pricingDebounceRef.current);
+      pricingDebounceRef.current = null;
+    }
+    if (delayMs <= 0) {
+      refreshPackagePricing(opts);
+      return;
+    }
+    pricingDebounceRef.current = setTimeout(() => {
+      pricingDebounceRef.current = null;
+      refreshPackagePricing(opts);
+    }, delayMs);
+  };
+
+  const handleBudgetLimitChange = (val) => {
+    setBudgetLimit(val);
+    const errMsg = budgetLimitError(val, dynamicBudgetBounds);
+    if (errMsg) syncLiveBudget({ nextLimit: '' });
+    else schedulePackagePricingRefresh({ nextLimit: val }, 280);
   };
 
   const handleSelectPackage = (pkg) => {
@@ -631,7 +705,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         days: overrides.days ?? plan.days ?? (Number(daysInput) || 4),
         travellers: effTrav,
         ...(effAges ? { travellerAges: effAges } : {}),
-        startDate,
+        startDate: overrides.startDate ?? startDate,
         selectedTransportMode: overrides.selectedTransportMode ?? selectedMode,
         accommodationType: overrides.accommodationType ?? accommodationType,
         terrainTags: exploreData?.profile?.terrainTags || [],
@@ -719,7 +793,6 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       ? selectedAddOnIds.filter((x) => x !== id)
       : [...selectedAddOnIds, id];
     setSelectedAddOnIds(nextIds);
-    syncLiveBudget({ addOnIds: nextIds });
     refreshPackagePricing({ addOnIds: nextIds });
   };
 
@@ -959,7 +1032,10 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     return () => clearTimeout(timer);
   }, [bothEndpointsReady, fromText, toText, fromLoc, toLoc, waypoints, loading, routeRefreshSeq, t]);
 
-  useEffect(() => () => { routeAbortRef.current?.abort(); }, []);
+  useEffect(() => () => {
+    routeAbortRef.current?.abort();
+    if (pricingDebounceRef.current) clearTimeout(pricingDebounceRef.current);
+  }, []);
 
   const handleMapPickLocation = useCallback(async (role, { lat, lng }) => {
     const seq = ++pinSeqRef.current[role];
@@ -1058,7 +1134,33 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     if (!suggestedIso) return;
     const safe = clampFutureDate(suggestedIso, todayInputDate());
     setStartDate(safe);
+    if (plan) {
+      refreshPackagePricing({ nextStartDate: safe });
+      refreshChecklist({ startDate: safe });
+    }
     toast.success(t('itinerary:season.datesAppliedToast', { date: safe }));
+  };
+
+  const handleApplyPriceSuggestion = (suggestion) => {
+    const action = suggestion?.action;
+    if (!action) return;
+    if (action.type === 'apply_date' && action.startDate) {
+      handleApplySeasonDates(action.startDate);
+      return;
+    }
+    if (action.type === 'select_package' && action.packageId) {
+      const match = (packagePricing?.packages || []).find((p) => p.id === action.packageId);
+      if (match) handleSelectPackage(match);
+      return;
+    }
+    if (action.type === 'set_accommodation' && action.accommodationType) {
+      setAccommodationType(action.accommodationType);
+      if (plan) {
+        refreshPackagePricing({ nextAccommodation: action.accommodationType });
+        refreshChecklist({ accommodationType: action.accommodationType });
+      }
+      toast.success(`Stay updated to ${action.accommodationType}`);
+    }
   };
 
   const isFavouriteDest = Boolean(plan?.destination && favourites.some((f) => f.name?.toLowerCase() === plan.destination.name.toLowerCase()));
@@ -1196,8 +1298,8 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                   const cleanDate = v && Number(v.slice(0, 4)) >= 1900 ? clampFutureDate(v, today) : v;
                   setStartDate(cleanDate);
                   if (plan && !startDateError(cleanDate, today)) {
-                    refreshPackagePricing({ nextStartDate: cleanDate });
-                    refreshChecklist();
+                    schedulePackagePricingRefresh({ nextStartDate: cleanDate }, 180);
+                    refreshChecklist({ startDate: cleanDate });
                   }
                 }}
                 onBlur={(e) => {
@@ -1213,6 +1315,11 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
               />
             </label>
             {startDateErr && <p role="alert" className="mt-1 text-xs font-semibold text-danger">{startDateErr}</p>}
+            {!startDateErr && derivedEndDate && (
+              <p className="mt-1 text-[11px] font-semibold text-subtle">
+                Return: {shortDate(derivedEndDate)} ({diffDaysIso(startDate, derivedEndDate) + 1}D)
+              </p>
+            )}
           </div>
           <div className="min-w-0">
             <label htmlFor="plan-days" className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-subtle">
@@ -1228,7 +1335,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                 setDaysInput(raw);
                 setTouched((p) => ({ ...p, days: true }));
                 if (plan && !tripDaysError(raw) && String(raw).trim()) {
-                  refreshPackagePricing({ nextDays: Number(raw) });
+                  schedulePackagePricingRefresh({ nextDays: Number(raw) }, 250);
                 }
               }}
               aria-invalid={daysErr ? true : undefined}
@@ -1262,8 +1369,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                     setTravellerAges(next);
                     if (plan && next.every((a) => !travellerAgeError(a))) {
                       const nums = next.map(Number);
-                      syncLiveBudget({ nextTravellers: n, nextAges: nums });
-                      refreshPackagePricing({ nextTravellers: n, nextAges: nums });
+                      schedulePackagePricingRefresh({ nextTravellers: n, nextAges: nums }, 250);
                       refreshChecklist({ travellers: n, travellerAges: nums });
                     }
                   }
@@ -1293,7 +1399,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                   const nextLimit = e.target.value;
                   setBudgetLimit(nextLimit);
                   if (plan && !budgetLimitError(nextLimit, dynamicBudgetBounds)) {
-                    refreshPackagePricing({ nextLimit });
+                    schedulePackagePricingRefresh({ nextLimit }, 280);
                   }
                 }}
                 className={cx(
@@ -1317,7 +1423,6 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                 const nextVal = e.target.value;
                 setStyle(nextVal);
                 if (plan) {
-                  syncLiveBudget({ nextStyle: nextVal });
                   refreshPackagePricing({ nextStyle: nextVal });
                 }
               }}
@@ -1339,7 +1444,6 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                 const nextVal = e.target.value;
                 setAccommodationType(nextVal);
                 if (plan) {
-                  syncLiveBudget({ nextAccommodation: nextVal });
                   refreshPackagePricing({ nextAccommodation: nextVal });
                   refreshChecklist({ accommodationType: nextVal });
                 }
@@ -1374,8 +1478,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
               setTravellerAges(resized);
               if (plan && resized.every((a) => !travellerAgeError(a))) {
                 const nums = resized.map(Number);
-                syncLiveBudget({ nextTravellers: activeTravellerCount, nextAges: nums });
-                refreshPackagePricing({ nextTravellers: activeTravellerCount, nextAges: nums });
+                schedulePackagePricingRefresh({ nextTravellers: activeTravellerCount, nextAges: nums }, 250);
                 refreshChecklist({ travellers: activeTravellerCount, travellerAges: nums });
               }
             }}
@@ -1412,7 +1515,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
               </button>
             )}
           </div>
-          <Button type="submit" size="lg" loading={loading} className="w-full sm:w-auto">
+          <Button type="submit" size="lg" loading={loading} disabled={!planFormValid} className="w-full sm:w-auto">
             <Sparkles className="size-4 shrink-0" />{loading ? t('itinerary:form.planning') : t('itinerary:form.planBtn')}
           </Button>
         </div>
@@ -1453,6 +1556,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       </form>
 
       {error && <Notice tone="danger" className="mt-6">{error}</Notice>}
+      {pricingError && <Notice tone="warning" className="mt-4">{pricingError}</Notice>}
 
       {loading && (
         <div className="mt-8 space-y-4">
@@ -1682,6 +1786,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                   packagePricing={packagePricing}
                   selectedPackageId={selectedPackageId}
                   onSelectPackage={handleSelectPackage}
+                  optimization={optimization}
+                  onApplyOptimizedDate={handleApplySeasonDates}
+                  onApplyPriceSuggestion={handleApplyPriceSuggestion}
                   travellerAges={liveValidAges || []}
                 />
                 <PlannerComparisonTab
@@ -1732,6 +1839,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                   packagePricing={packagePricing}
                   selectedPackageId={selectedPackageId}
                   onSelectPackage={handleSelectPackage}
+                  optimization={optimization}
+                  onApplyOptimizedDate={handleApplySeasonDates}
+                  onApplyPriceSuggestion={handleApplyPriceSuggestion}
                   travellerAges={liveValidAges || []}
                 />
                 <PlannerBudgetAndAddOnsTab
@@ -1742,16 +1852,10 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                   budgetLimit={budgetLimit}
                   budgetBounds={dynamicBudgetBounds}
                   budgetErr={budgetErr}
-                  onChangeBudgetLimit={(val) => {
-                    setBudgetLimit(val);
-                    const errMsg = budgetLimitError(val, dynamicBudgetBounds);
-                    syncLiveBudget({ nextLimit: errMsg ? '' : val });
-                    if (!errMsg) refreshPackagePricing({ nextLimit: val });
-                  }}
+                  onChangeBudgetLimit={handleBudgetLimitChange}
                   style={style}
                   onChangeStyle={(val) => {
                     setStyle(val);
-                    syncLiveBudget({ nextStyle: val });
                     refreshPackagePricing({ nextStyle: val });
                   }}
                 />

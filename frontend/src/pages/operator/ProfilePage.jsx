@@ -8,7 +8,7 @@ import { date } from '../../lib/format';
 import { Badge, Button, Input, Textarea, Select, Field, Card, Notice, PageHeader, StatusBadge, SafeImage } from '../../components/ui';
 import Onboarding, { getOrganiserTypes } from './Onboarding';
 import AccountSecurityCard from '../../components/AccountSecurityCard';
-import { isPhone } from '../../lib/validation';
+import { httpUrlError, isPhone, safeEmailError } from '../../lib/validation';
 
 const EMPTY = { businessName: '', organiserType: '', description: '', contactEmail: '', contactPhone: '', location: '', instagram: '', website: '', logoUrl: '', foundedYear: '' };
 
@@ -16,14 +16,14 @@ function validate(f, t) {
   const e = {};
   if (f.businessName.trim().length < 2) e.businessName = t('dashboard:operatorExtra.profile.bizNameRequired');
   if (f.description.trim().length < 30) e.description = t('dashboard:operatorExtra.profile.descMinError', { len: f.description.trim().length });
-  if (!/^\S+@\S+\.\S+$/.test(f.contactEmail.trim())) e.contactEmail = t('dashboard:operatorExtra.profile.emailInvalid');
+  if (safeEmailError(f.contactEmail, { required: true })) e.contactEmail = t('dashboard:operatorExtra.profile.emailInvalid');
   if (!isPhone(f.contactPhone)) e.contactPhone = t('dashboard:operatorExtra.profile.phoneInvalid');
   if (!f.location.trim()) e.location = t('dashboard:operatorExtra.profile.locationRequired');
-  if (f.foundedYear) {
+  if (f.foundedYear !== '' && f.foundedYear != null) {
     const y = Number(f.foundedYear);
     if (!Number.isInteger(y) || y < 1950 || y > new Date().getFullYear()) e.foundedYear = t('dashboard:operatorExtra.profile.foundedYearError');
   }
-  if (f.website && !/^https?:\/\//i.test(f.website.trim())) e.website = t('dashboard:operatorExtra.profile.websiteError');
+  if (httpUrlError(f.website, { label: 'Website' })) e.website = t('dashboard:operatorExtra.profile.websiteError');
   return e;
 }
 

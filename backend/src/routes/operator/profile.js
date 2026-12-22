@@ -34,9 +34,10 @@ function validateProfile(data, creating, lang = 'en') {
   }
   if (data.website !== undefined) data.website = cleanHttpUrl(data.website, 'Website', lang);
   if (data.logoUrl !== undefined) data.logoUrl = cleanMediaUrl(data.logoUrl, 'Logo URL', lang);
-  if (data.foundedYear) {
+  if (data.foundedYear !== undefined && data.foundedYear !== null && data.foundedYear !== '') {
     const y = Number(data.foundedYear);
     if (!Number.isInteger(y) || y < 1950 || y > new Date().getFullYear()) throw badRequest(msg(lang, 'operator.foundedYearInvalid'));
+    data.foundedYear = y;
   } else if (data.foundedYear === '') {
     data.foundedYear = null;
   }
@@ -69,14 +70,23 @@ router.put('/profile', loadOperator(), asyncHandler(async (req, res) => {
 
 router.post('/verification', loadOperator(), asyncHandler(async (req, res) => {
   const { registrationType, registrationNumber, legalName, documentUrl, notes } = req.body || {};
+  const ALLOWED_REG_TYPES = ['gst', 'msme', 'company', 'tourism_license', 'other'];
+  const cleanType = String(registrationType || '').trim();
+  const cleanRegNum = String(registrationNumber || '').trim();
+  if (!ALLOWED_REG_TYPES.includes(cleanType)) {
+    throw badRequest('Choose a valid registration type');
+  }
+  if (cleanRegNum.length < 3 || cleanRegNum.length > 60) {
+    throw badRequest('Registration number must be between 3 and 60 characters');
+  }
   const cleanDocUrl = cleanHttpUrl(documentUrl ?? '', 'Document link');
   const v = await OperatorVerification.create({
     operator: req.operator._id,
-    registrationType,
-    registrationNumber: String(registrationNumber || '').trim(),
-    legalName: String(legalName || '').trim(),
+    registrationType: cleanType,
+    registrationNumber: cleanRegNum,
+    legalName: String(legalName || '').trim().slice(0, 160),
     documentUrl: cleanDocUrl,
-    notes: String(notes || '').trim(),
+    notes: String(notes || '').trim().slice(0, 1000),
   });
   res.status(201).json({ success: true, data: v });
 }));

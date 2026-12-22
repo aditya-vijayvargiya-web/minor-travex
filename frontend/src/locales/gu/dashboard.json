@@ -74,7 +74,7 @@
       "confirmSend": "પુષ્ટિ કરો અને મોકલો",
       "sentSuccess": "ટ્રિપ સુરક્ષા માહિતી મોકલવા માટે કતારમાં મૂકાઈ",
       "emailUnavailableTitle": "ઈમેલ ડિલિવરી ઉપલબ્ધ નથી",
-      "emailUnavailableBody": "આ સર્વર પર હજુ સુધી SMTP ગોઠવાયેલ નથી. ઈમેલ સુરક્ષા બ્રીફિંગ સક્ષમ કરવા માટે એડમિનિસ્ટ્રેટરનો સંપર્ક કરો.",
+      "emailUnavailableBody": "આ સર્વર પર હજુ સુધી Brevo ઈમેલ સેવા ગોઠવાયેલ નથી. ઈમેલ સુરક્ષા બ્રીફિંગ સક્ષમ કરવા માટે એડમિનિસ્ટ્રેટરનો સંપર્ક કરો.",
       "contactAdded": "વિશ્વસનીય સંપર્ક ઉમેર્યો",
       "selectContactToast": "એક વિશ્વસનીય સંપર્ક પસંદ કરો"
     }
@@ -850,7 +850,7 @@
     "moderateReviewsBtn": "સમીક્ષાઓ નિયંત્રિત કરો",
     "platformAnalyticsBtn": "પ્લેટફોર્મ એનાલિટિક્સ",
     "handleReportsBtn": "રિપોર્ટ્સ સંભાળો",
-    "smtpPanelTitle": "SMTP ઈમેલ ડિલિવરી અને ચકાસણી",
+    "emailPanelTitle": "Brevo ઈમેલ ડિલિવરી અને ચકાસણી",
     "suspendReasonLabel": "સસ્પેન્શન કારણ",
     "suspendBody": "સસ્પેન્ડ વપરાશકર્તાઓ તરત જ લોગિનમાંથી બ્લોક થાય છે.",
     "suspendedToast": "ખાતું સસ્પેન્ડ કર્યું",

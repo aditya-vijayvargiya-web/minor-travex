@@ -100,6 +100,7 @@ async function compareRouteModes({
   preference = 'balanced',
   sortBy = 'best',
   filters = {},
+  allowLiveApis = true,
   lang = 'en',
 }) {
   const code = normalizeLanguage(lang);
@@ -152,7 +153,7 @@ async function compareRouteModes({
 
   const links = bookingLinksFor(origin.name, destination.name, startDate);
   const flightEligible = straightKm >= 220;
-  const liveFlights = flightEligible
+  const liveFlights = (flightEligible && allowLiveApis)
     ? await fetchLiveFlightOffers({
       fromName: origin.name,
       toName: destination.name,

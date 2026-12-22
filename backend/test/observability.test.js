@@ -15,8 +15,7 @@ const app = require('../src/app');
 const { errorHandler } = require('../src/middleware/errorHandler');
 const { requestLog } = require('../src/middleware/requestLog');
 const { fetchJson } = require('../src/services/providers/httpClient');
-const { sendEmail } = require('../src/services/email.service');
-const { sendSms } = require('../src/services/notifications/sms');
+const { sendEmail, sendSms } = require('../src/services/brevo');
 const {
   initObservability,
   getObservabilityStatus,
@@ -142,32 +141,39 @@ test('Duplicate error capture is suppressed, DB/http errors capture once, and he
     await new Promise((r) => extSrv.close(r));
   }
 
-  // Notification delivery failure tracking (disabled SMS / unconfigured email)
-  const prevMailProvider = process.env.MAIL_PROVIDER;
-  process.env.MAIL_PROVIDER = '';
+  // Notification delivery failure tracking (disabled SMS / unconfigured Brevo email)
+  const prevBrevo = {
+    key: process.env.BREVO_API_KEY,
+    senderEmail: process.env.BREVO_SENDER_EMAIL,
+    smsEnabled: process.env.BREVO_SMS_ENABLED,
+    smsSender: process.env.BREVO_SMS_SENDER,
+    baseUrl: process.env.BREVO_API_BASE_URL,
+  };
+  delete process.env.BREVO_API_KEY;
+  delete process.env.BREVO_SENDER_EMAIL;
   const emailFail = await sendEmail({ to: 'user@example.com', subject: 'Test', text: 'Hi' });
-  if (prevMailProvider === undefined) delete process.env.MAIL_PROVIDER;
-  else process.env.MAIL_PROVIDER = prevMailProvider;
   assert.equal(emailFail.status, 'FAILED');
 
-  const prevSms = {
-    provider: process.env.SMS_PROVIDER,
-    sid: process.env.TWILIO_ACCOUNT_SID,
-    token: process.env.TWILIO_AUTH_TOKEN,
-    from: process.env.TWILIO_PHONE_NUMBER,
-  };
-  process.env.SMS_PROVIDER = 'twilio';
-  process.env.TWILIO_ACCOUNT_SID = `AC${'0'.repeat(32)}`;
-  process.env.TWILIO_AUTH_TOKEN = 'secret-token';
-  process.env.TWILIO_PHONE_NUMBER = '+15005550006';
+  process.env.BREVO_API_KEY = 'xkeysib-obs-test-key';
+  process.env.BREVO_SMS_ENABLED = 'true';
+  process.env.BREVO_SMS_SENDER = 'TraveX';
   const origFetch = global.fetch;
-  global.fetch = async () => new Response(JSON.stringify({ message: 'Twilio error' }), { status: 400, headers: { 'content-type': 'application/json' } });
+  global.fetch = async () => new Response(JSON.stringify({ message: 'api key is not authorized', code: 'permission_denied' }), {
+    status: 403,
+    headers: { 'content-type': 'application/json' },
+  });
   try {
     const smsRes = await sendSms({ to: '+919876543210', body: 'Hello' });
     assert.equal(smsRes.status, 'FAILED');
   } finally {
     global.fetch = origFetch;
-    for (const [k, v] of [['SMS_PROVIDER', prevSms.provider], ['TWILIO_ACCOUNT_SID', prevSms.sid], ['TWILIO_AUTH_TOKEN', prevSms.token], ['TWILIO_PHONE_NUMBER', prevSms.from]]) {
+    for (const [k, v] of [
+      ['BREVO_API_KEY', prevBrevo.key],
+      ['BREVO_SENDER_EMAIL', prevBrevo.senderEmail],
+      ['BREVO_SMS_ENABLED', prevBrevo.smsEnabled],
+      ['BREVO_SMS_SENDER', prevBrevo.smsSender],
+      ['BREVO_API_BASE_URL', prevBrevo.baseUrl],
+    ]) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }

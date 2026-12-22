@@ -13,8 +13,8 @@ import Logo from '../components/Logo';
 import { LandscapeArt } from '../scenes';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import ForgotPasswordOtpModal from '../components/ForgotPasswordOtpModal';
-import GrantSmsAccessPanel from '../components/GrantSmsAccessPanel';
-import GrantSmtpAccessPanel from '../components/GrantSmtpAccessPanel';
+import BrevoSmsStatusPanel from '../components/BrevoSmsStatusPanel';
+import BrevoEmailStatusPanel from '../components/BrevoEmailStatusPanel';
 import {
   emailDomainError,
   isPhone,
@@ -55,8 +55,8 @@ export default function AuthPage({ mode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [emailDomainStatus, setEmailDomainStatus] = useState({ state: 'idle', message: '' });
 
-  // Registration SMTP state
-  const [regNeedsSmtpGrant, setRegNeedsSmtpGrant] = useState(false);
+  // Registration email readiness state
+  const [regNeedsEmailConfig, setRegNeedsEmailConfig] = useState(false);
 
   // Google Sign-In state
   const roleRef = useRef(role);
@@ -170,9 +170,9 @@ export default function AuthPage({ mode }) {
   if (user) return <Navigate to={safeNext || homeFor(user)} replace />;
 
   const emailConfigured = caps.data
-    ? Boolean(caps.data?.email?.configured && caps.data?.email?.provider === 'smtp' && !caps.data?.email?.simulated)
+    ? Boolean(caps.data?.email?.configured && caps.data?.email?.provider === 'brevo')
     : undefined;
-  const smsConfigured = Boolean(caps.data?.sms?.configured && !caps.data?.sms?.simulated);
+  const smsConfigured = Boolean(caps.data?.sms?.configured && caps.data?.sms?.provider === 'brevo');
   const otpLength = caps.data?.otp?.length || 6;
 
   const set = (k) => (e) => {
@@ -355,7 +355,7 @@ export default function AuthPage({ mode }) {
     } catch (err) {
       setServerError(err.message);
       if (err.code === 'MAIL_NOT_CONFIGURED' || err.status === 503 || err.details?.needsPermission) {
-        setRegNeedsSmtpGrant(true);
+        setRegNeedsEmailConfig(true);
         caps.reload({ silent: true });
       }
       setExistingAccountPrompt(!isLogin && err.status === 400 && (err.code === 'EMAIL_EXISTS' || /already exists|पहले से|आधीच|ఇప్పటికే|ഇതിനകം|પહેલેથી/i.test(err.message)));
@@ -383,7 +383,7 @@ export default function AuthPage({ mode }) {
     } catch (err) {
       setServerError(err.message);
       if (err.code === 'MAIL_NOT_CONFIGURED' || err.status === 503 || err.details?.needsPermission) {
-        setRegNeedsSmtpGrant(true);
+        setRegNeedsEmailConfig(true);
         caps.reload({ silent: true });
       }
       setExistingAccountPrompt(!isLogin && err.status === 400 && (err.code === 'EMAIL_EXISTS' || /already exists|पहले से|आधीच|ఇప్పటికే|ഇതിനകം|પહેલેથી/i.test(err.message)));
@@ -519,17 +519,17 @@ export default function AuthPage({ mode }) {
                 : t('auth:registerSubtitle')}
           </p>
 
-          {!isLogin && (emailConfigured === false || regNeedsSmtpGrant) && (
+          {!isLogin && (emailConfigured === false || regNeedsEmailConfig) && (
             <div className="mt-4">
-              <GrantSmtpAccessPanel
+              <BrevoEmailStatusPanel
                 compact
                 emailStatus={caps.data?.email}
                 onGranted={() => {
-                  setRegNeedsSmtpGrant(false);
+                  setRegNeedsEmailConfig(false);
                   setServerError('');
                   caps.reload({ silent: true });
                 }}
-                title={t('auth:account.smtpNeededSignupOtp')}
+                title={t('auth:account.emailNeededSignupOtp')}
               />
             </div>
           )}
@@ -633,7 +633,7 @@ export default function AuthPage({ mode }) {
                   {!regPhone.verified && (
                     <>
                       {(!smsConfigured || regPhone.needsSmsGrant) ? (
-                        <GrantSmsAccessPanel
+                        <BrevoSmsStatusPanel
                           compact
                           smsStatus={caps.data?.sms}
                           onGranted={() => {
@@ -844,7 +844,7 @@ export default function AuthPage({ mode }) {
                             </Button>
                           </div>
                           {regPhone.needsSmsGrant && !smsConfigured && (
-                            <GrantSmsAccessPanel
+                            <BrevoSmsStatusPanel
                               compact
                               smsStatus={caps.data?.sms}
                               onGranted={() => {

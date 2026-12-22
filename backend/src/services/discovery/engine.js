@@ -9,6 +9,7 @@
                       out, plus an explanation of which constraint ruled trips out. */
 const { listCards, presentDeparture, isBookable } = require('../trips');
 const { MOODS, INTERESTS, DURATIONS, BUDGETS, constraintsOf, istDay } = require('./prefs');
+const { optimizeFilterResults, mapDiscoveryPrefsToFilters } = require('../optimizer/filterOptimizer');
 const { normalizeLanguage } = require('../../utils/locale');
 const { ENGINE_TEXT, PREFS_SUMMARY, fmtInr, fmtShortDate } = require('./i18n');
 
@@ -208,7 +209,14 @@ async function searchTrips(prefs, { now = new Date(), limit = 6, lang = 'en' } =
     else explanation = et.noMatchGeneric;
   }
 
-  return { results, alternatives, explanation, counts, constraints: c };
+  const optimization = await optimizeFilterResults({
+    mode: 'discovery',
+    filters: mapDiscoveryPrefsToFilters(prefs, c),
+    rows,
+    now,
+  }).catch(() => null);
+
+  return { results, alternatives, explanation, counts, constraints: c, optimization };
 }
 
 module.exports = { searchTrips, BUDGETS };

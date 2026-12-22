@@ -18,21 +18,22 @@ const {
 const { cleanEnv } = require('../config/sentinel');
 const { rateLimit } = require('../middleware/rateLimit');
 const { recordAudit } = require('../services/audit');
-const { mailStatus, sendEmail, verifyMailTransport, sendTestEmail } = require('../services/email.service');
+const { emailStatus, sendEmail, verifyEmailTransport, sendTestEmail } = require('../services/brevo');
 const {
   smsStatus,
   sendSms,
   normalizePhoneToE164,
-} = require('../services/notifications/sms');
+} = require('../services/brevo');
 const {
   accountVerificationOtpTemplate,
   forgotPasswordOtpTemplate,
   loginOtpTemplate,
   passwordResetConfirmationTemplate,
+  accountNotificationTemplate,
 } = require('../services/email.templates');
 const { dispatchWelcomeEmail, notifyOnLogin } = require('../services/accountNotifications');
 const { issueOtp, verifyOtpCode } = require('../services/otp.service');
-const { getOtpConfig, isLoopbackHost } = require('../config/email.config');
+const { getOtpConfig } = require('../config/otp.config');
 const { baseCookieOpts, ensureCsrfToken } = require('../middleware/csrf');
 const {
   SUPPORTED_LANGS,
@@ -156,11 +157,15 @@ router.get('/csrf', (req, res) => {
   res.json({ success: true, data: { csrfToken } });
 });
 
+function isLoopbackIp(ip = '') {
+  const clean = String(ip).replace(/^::ffff:/i, '').trim().toLowerCase();
+  return clean === '127.0.0.1' || clean === '::1' || clean === 'localhost';
+}
+
 function canManageIntegration(req) {
   if (req.user?.role === 'admin') return { allowed: true, reason: 'admin' };
   const envMode = process.env.NODE_ENV || 'development';
-  const clientIp = String(req.ip || '').replace(/^::ffff:/, '');
-  if (envMode === 'development' && isLoopbackHost(clientIp)) {
+  if (envMode === 'development' && isLoopbackIp(req.ip)) {
     return { allowed: true, reason: 'dev_loopback' };
   }
   return { allowed: false, reason: req.user ? 'forbidden' : 'unauthorized' };
@@ -174,7 +179,7 @@ router.get('/capabilities', optionalAuth, (req, res) => {
     success: true,
     data: {
       email: {
-        ...mailStatus(),
+        ...emailStatus(),
         canConfigure,
       },
       sms: {
@@ -202,21 +207,15 @@ router.get('/capabilities', optionalAuth, (req, res) => {
 });
 
 function otpMailConfigError(req, messageKey = 'auth.mailNotConfiguredOtp') {
-  const status = mailStatus();
+  const status = emailStatus();
   if (!status.configured) {
     return {
       success: false,
       code: 'MAIL_NOT_CONFIGURED',
       needsPermission: true,
       message: reqMsg(req, messageKey),
-    };
-  }
-  if (status.provider === 'ethereal' || status.provider === 'dev-fallback' || status.simulated) {
-    return {
-      success: false,
-      code: 'MAIL_NOT_CONFIGURED',
-      needsPermission: true,
-      message: reqMsg(req, 'auth.mailRealSmtpRequiredOtp'),
+      ...(status.missingKeys?.length ? { missingVariables: status.missingKeys } : {}),
+      ...(status.invalidKeys?.length ? { invalidVariables: status.invalidKeys } : {}),
     };
   }
   return null;
@@ -224,9 +223,9 @@ function otpMailConfigError(req, messageKey = 'auth.mailNotConfiguredOtp') {
 
 function otpSmsConfigError(req, messageKey = 'auth.smsNotConfiguredVerify') {
   const status = smsStatus();
-  if (!status.configured || status.provider === 'dev-sandbox' || status.simulated) {
+  if (!status.configured) {
     const baseMsg = reqMsg(req, messageKey);
-    const detail = status.provider === 'twilio' && status.reason ? ` ${status.reason}` : '';
+    const detail = status.reason ? ` ${status.reason}` : '';
     return {
       success: false,
       code: 'SMS_NOT_CONFIGURED',
@@ -1021,7 +1020,7 @@ router.post('/integrations/sms/grant', optionalAuth, asyncHandler(async (req, _r
   throw forbidden(reqMsg(req, 'authExtra.smsEnvOnly'));
 }));
 
-function enforceIntegrationAdminAccess(req, res, actionLabel = 'SMTP email verification') {
+function enforceIntegrationAdminAccess(req, res, actionLabel = 'Brevo email verification') {
   const perm = canManageIntegration(req);
   if (perm.allowed) return true;
   if (!req.user) {
@@ -1031,19 +1030,20 @@ function enforceIntegrationAdminAccess(req, res, actionLabel = 'SMTP email verif
   throw forbidden(reqMsg(req, 'authExtra.adminOnlyAction', { action: actionLabel }));
 }
 
-router.post('/integrations/smtp/grant', optionalAuth, asyncHandler(async (req, _res) => {
-  throw forbidden(reqMsg(req, 'authExtra.smtpEnvOnly'));
+router.post('/integrations/email/grant', optionalAuth, asyncHandler(async (req, _res) => {
+  throw forbidden(reqMsg(req, 'authExtra.emailEnvOnly'));
 }));
 
-router.post('/integrations/smtp/verify', optionalAuth, asyncHandler(async (req, res) => {
-  if (!enforceIntegrationAdminAccess(req, res, 'server SMTP verification')) return null;
-  const result = await verifyMailTransport();
+router.post('/integrations/email/verify', optionalAuth, asyncHandler(async (req, res) => {
+  if (!enforceIntegrationAdminAccess(req, res, 'Brevo email verification')) return null;
+  const result = await verifyEmailTransport();
   if (!result.ok) {
     const status = result.provider === 'unconfigured' ? 503 : 502;
     return res.status(status).json({
       success: false,
-      code: result.provider === 'unconfigured' ? 'MAIL_NOT_CONFIGURED' : 'SMTP_VERIFY_FAILED',
-      message: result.error || reqMsg(req, 'authExtra.smtpVerifyFailed'),
+      code: result.provider === 'unconfigured' ? 'MAIL_NOT_CONFIGURED' : 'BREVO_VERIFY_FAILED',
+      message: result.error || reqMsg(req, 'authExtra.emailVerifyFailed'),
+      ...(result.senderVerified === false ? { senderVerified: false } : {}),
     });
   }
   return res.json({
@@ -1051,13 +1051,13 @@ router.post('/integrations/smtp/verify', optionalAuth, asyncHandler(async (req, 
     data: {
       ...result,
       verifiedAt: new Date().toISOString(),
-      message: `SMTP connection verified (${result.host || result.provider}).`,
+      message: `Brevo email API verified (${result.fromAddress || result.host || 'api.brevo.com'}).`,
     },
   });
 }));
 
-router.post('/integrations/smtp/test', optionalAuth, asyncHandler(async (req, res) => {
-  if (!enforceIntegrationAdminAccess(req, res, 'SMTP email delivery tests')) return null;
+router.post('/integrations/email/test', optionalAuth, asyncHandler(async (req, res) => {
+  if (!enforceIntegrationAdminAccess(req, res, 'Brevo email delivery tests')) return null;
   const target = String(req.body?.to || req.user?.email || '').trim();
   const result = await sendTestEmail({ to: target });
   if (!result.ok) {
@@ -1070,9 +1070,9 @@ router.post('/integrations/smtp/test', optionalAuth, asyncHandler(async (req, re
   }
   recordAudit({
     actor: req.user || undefined,
-    action: 'system.smtp_test_sent',
+    action: 'system.brevo_test_email_sent',
     targetType: 'system',
-    summary: `SMTP test email sent to ${result.to}`,
+    summary: `Brevo test email sent to ${result.to}`,
     req,
   });
   return res.json({
@@ -1080,12 +1080,34 @@ router.post('/integrations/smtp/test', optionalAuth, asyncHandler(async (req, re
     data: {
       ok: true,
       status: result.status,
+      provider: 'brevo',
       messageId: result.messageId,
       to: result.to,
       host: result.host,
-      port: result.port,
       fromAddress: result.fromAddress,
-      message: `Test email sent to ${result.to}.`,
+      message: `Brevo test email accepted for ${result.to}.`,
+    },
+  });
+}));
+
+router.post('/integrations/sms/verify', optionalAuth, asyncHandler(async (req, res) => {
+  if (!enforceIntegrationAdminAccess(req, res, 'Brevo SMS verification')) return null;
+  const { verifySmsTransport } = require('../services/brevo');
+  const result = await verifySmsTransport();
+  if (!result.ok) {
+    const status = !result.configured || !result.enabled ? 503 : 502;
+    return res.status(status).json({
+      success: false,
+      code: 'SMS_NOT_CONFIGURED',
+      message: result.error || reqMsg(req, 'auth.smsNotConfiguredVerify'),
+    });
+  }
+  return res.json({
+    success: true,
+    data: {
+      ...result,
+      verifiedAt: new Date().toISOString(),
+      message: `Brevo Transactional SMS verified (sender: ${result.sender}).`,
     },
   });
 }));
@@ -1271,17 +1293,13 @@ router.post('/verify-email/request-otp', verifyToken, otpLimiter, asyncHandler(a
       message: sent.error || reqMsg(req, 'auth.mailSendFailedOtp'),
     });
   }
-  const isDev = process.env.NODE_ENV === 'development';
   return res.json({
     success: true,
     data: {
-      message: sent.simulated
-        ? reqMsg(req, 'auth.otpSentSimulated')
-        : reqMsg(req, 'auth.otpSent'),
+      message: reqMsg(req, 'auth.otpSent'),
       email: user.email,
       ttlMinutes,
       resendCooldownSeconds,
-      ...(isDev && sent.simulated ? { devSimulated: true } : {}),
     },
   });
 }));
@@ -1339,7 +1357,9 @@ router.put('/me', verifyToken, asyncHandler(async (req, res) => {
     if (preferences.departureCity !== undefined) next.departureCity = String(preferences.departureCity || '').trim().slice(0, 60);
     if (preferences.maxBudget !== undefined) {
       const b = preferences.maxBudget === '' || preferences.maxBudget === null ? null : Number(preferences.maxBudget);
-      if (b !== null && (!Number.isFinite(b) || b < 0)) throw badRequest(reqMsg(req, 'auth.budgetPositive'));
+      if (b !== null && (!Number.isFinite(b) || b < 0 || b > 5000000)) {
+        throw badRequest(b > 5000000 ? 'Maximum budget cannot exceed ₹50,00,000' : reqMsg(req, 'auth.budgetPositive'));
+      }
       next.maxBudget = b;
     }
     if (Array.isArray(preferences.categories)) {
@@ -1376,6 +1396,16 @@ router.post('/change-password', verifyToken, resetLimiter, asyncHandler(async (r
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
   res.cookie('token', sign(user), cookieOpts(req));
+  if (emailStatus().configured && user.email) {
+    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
+    const conf = accountNotificationTemplate({
+      name: user.name,
+      title: reqMsg(req, 'authExtra.passwordChangedEmailTitle'),
+      bodyText: reqMsg(req, 'authExtra.passwordChangedEmailBody'),
+      lang,
+    });
+    sendEmail({ to: user.email, ...conf }).catch(() => { });
+  }
   recordAudit({ actor: user, action: 'user.password_changed', targetType: 'user', targetId: user._id, summary: 'User changed password', req });
   res.json({ success: true, data: await profile(user) });
 }));
@@ -1447,8 +1477,6 @@ async function handleForgotPasswordRequest(req, res) {
     if (mailErr) return res.status(503).json(mailErr);
   }
 
-  let devMeta = {};
-  const isDev = process.env.NODE_ENV === 'development';
   const user = await User.findOne({ email });
   if (user && user.status !== 'suspended') {
     if (channel === 'sms') {
@@ -1497,21 +1525,15 @@ async function handleForgotPasswordRequest(req, res) {
           message: sent.error || reqMsg(req, 'auth.mailSendFailedOtp'),
         });
       }
-      if (isDev) {
-        if (sent.simulated) devMeta.devSimulated = true;
-      }
       recordAudit({ actor: user, action: 'user.password_reset_requested', targetType: 'user', targetId: user._id, summary: `Password reset OTP sent for ${user.email}`, req });
     }
   }
   return res.json({
     success: true,
     data: {
-      message: devMeta.devSimulated
-        ? reqMsg(req, 'auth.resetOtpSentSimulated')
-        : channel === 'sms'
-          ? reqMsg(req, 'auth.resetOtpSentSms')
-          : reqMsg(req, 'auth.resetOtpSent'),
-      ...devMeta,
+      message: channel === 'sms'
+        ? reqMsg(req, 'auth.resetOtpSentSms')
+        : reqMsg(req, 'auth.resetOtpSent'),
     },
   });
 }
@@ -1594,7 +1616,7 @@ router.post('/reset-password', resetLimiter, optionalAuth, asyncHandler(async (r
     res.clearCookie('token', { ...cookieOpts(req), maxAge: undefined });
   }
 
-  if (mailStatus().configured) {
+  if (emailStatus().configured) {
     const conf = passwordResetConfirmationTemplate({
       name: user.name,
       lang: user.preferences?.preferredLanguage || effectiveLang(req),
@@ -1671,7 +1693,7 @@ router.get('/login-activity', verifyToken, asyncHandler(async (req, res) => {
     data: {
       lastLoginAt: req.user.lastLoginAt || null,
       lastLoginMethod: req.user.lastLoginMethod || '',
-      emailConfigured: mailStatus().configured,
+      emailConfigured: emailStatus().configured,
       smsConfigured: smsStatus().configured,
       items: items.map((n) => ({
         _id: n._id,

@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { Bell, Check, CheckCheck, Mail, MessageSquare, Smartphone } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getRealtimeSocket } from '../lib/socket';
+import { getRealtimeSocket, isRealtimeUnavailable } from '../lib/socket';
 import { dateTime } from '../lib/format';
 import {
   CHANNEL_TONE,
@@ -72,8 +72,15 @@ export default function NotificationBell({ className = '' }) {
     socket?.on('notification:read', onRead);
     window.addEventListener('travex:notifications-refresh', onManualSync);
 
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (socket?.connected && !isRealtimeUnavailable()) return;
+      load();
+    }, 30000);
+
     return () => {
       active = false;
+      clearInterval(pollTimer);
       socket?.off('notification:new', onNew);
       socket?.off('notification:read', onRead);
       window.removeEventListener('travex:notifications-refresh', onManualSync);

@@ -5,6 +5,7 @@ const { verifyToken } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { badRequest, notFoundErr, forbidden, conflict } = require('../utils/http');
 const { bookingReference, isEmail, isPhone, EMERGENCY_CONTACT_MAX_LENGTH } = require('../utils/text');
+const { validateName } = require('../utils/authValidation');
 const { holdSeats, releaseSeats, adjustConfirmedSeats } = require('../services/seats');
 const { runInTransaction, supportsTransactions } = require('../config/db');
 const { computeBookingExpiresAt, expireStaleBookings, ensureRefundForPaidBooking } = require('../services/bookings');
@@ -17,6 +18,8 @@ const {
   markOrderAttemptStatus,
 } = require('../services/payments/razorpay');
 const { isBookable } = require('../services/trips');
+const { findBookingAlternatives } = require('../services/optimizer/availabilityOptimizer');
+const { delCache } = require('../services/cache');
 const { rateLimit } = require('../middleware/rateLimit');
 const { effectiveLang } = require('../utils/locale');
 const { reqMsg, msg } = require('../locales/messages');
@@ -32,11 +35,16 @@ function validateTravelers(list, seats, lang = 'en') {
   if (!Array.isArray(list) || list.length !== seats) throw badRequest(msg(lang, 'bookings.provideTravelers', { seats }));
   const normalized = list.map((t, i) => {
     const n = i + 1;
-    const fullName = String(t.fullName || '').trim();
-    const age = Number(t.age);
-    if (fullName.length < 2) throw badRequest(msg(lang, 'bookings.travelerFullName', { n }));
-    if (!Number.isInteger(age) || age < 0 || age > 110) throw badRequest(msg(lang, 'bookings.travelerAge', { n }));
-    if (t.email && !isEmail(t.email)) throw badRequest(msg(lang, 'bookings.travelerEmail', { n }));
+    if (!t || typeof t !== 'object') throw badRequest(msg(lang, 'bookings.travelerFullName', { n }));
+    const rawName = String(t.fullName || '').replace(/\s+/g, ' ').trim();
+    const ageRaw = typeof t.age === 'string' ? t.age.trim() : t.age;
+    const age = ageRaw === '' || ageRaw == null ? NaN : Number(ageRaw);
+    if (rawName.length < 2) throw badRequest(msg(lang, 'bookings.travelerFullName', { n }));
+    const nameCheck = validateName(rawName);
+    if (!nameCheck.ok) throw badRequest(`Traveller ${n}: ${nameCheck.message}`);
+    if (!Number.isInteger(age) || age < 0 || age > 100) throw badRequest(msg(lang, 'bookings.travelerAge', { n }));
+    const email = String(t.email || '').trim().toLowerCase();
+    if (email && !isEmail(email)) throw badRequest(msg(lang, 'bookings.travelerEmail', { n }));
     const phone = String(t.phone || '').trim();
     if (phone && !isPhone(phone)) throw badRequest(msg(lang, 'bookings.travelerPhone', { n }));
     const emergencyContact = String(t.emergencyContact || '').trim();
@@ -44,11 +52,11 @@ function validateTravelers(list, seats, lang = 'en') {
       throw badRequest(msg(lang, 'bookings.travelerEmergencyMax', { n, max: EMERGENCY_CONTACT_MAX_LENGTH }));
     }
     return {
-      fullName,
+      fullName: nameCheck.value,
       age,
       gender: ['female', 'male', 'other', 'prefer_not'].includes(t.gender) ? t.gender : 'prefer_not',
       phone,
-      email: String(t.email || '').trim(),
+      email,
       emergencyContact,
     };
   });
@@ -64,15 +72,28 @@ router.post('/', asyncHandler(async (req, res) => {
   if (req.user.role !== 'traveler') throw forbidden(msg(lang, 'bookings.useTravelerAccount'));
   const { departureId, specialRequests } = req.body || {};
   const contact = req.body?.contact && typeof req.body.contact === 'object' ? req.body.contact : {};
-  const seats = Number(req.body.seats);
+  const seatsRaw = typeof req.body?.seats === 'string' ? req.body.seats.trim() : req.body?.seats;
+  const seats = seatsRaw === '' || seatsRaw == null ? NaN : Number(seatsRaw);
   if (!departureId || typeof departureId !== 'string' || !mongoose.isValidObjectId(departureId)) {
     throw badRequest(msg(lang, 'bookings.chooseDeparture'));
   }
   if (!Number.isInteger(seats) || seats < 1 || seats > MAX_SEATS) throw badRequest(msg(lang, 'bookings.seatRange', { max: MAX_SEATS }));
   const travelers = validateTravelers(req.body.travelers, seats, lang);
-  if (!contact.name || !contact.email || !contact.phone) throw badRequest(msg(lang, 'bookings.contactRequired'));
-  if (!isEmail(contact.email)) throw badRequest(msg(lang, 'bookings.contactEmailInvalid'));
-  if (!isPhone(contact.phone)) throw badRequest(msg(lang, 'bookings.contactPhoneInvalid'));
+  const contactName = String(contact.name || '').replace(/\s+/g, ' ').trim();
+  const contactEmail = String(contact.email || '').trim().toLowerCase();
+  const contactPhone = String(contact.phone || '').trim();
+  if (!contactName || !contactEmail || !contactPhone) throw badRequest(msg(lang, 'bookings.contactRequired'));
+  const contactNameCheck = validateName(contactName);
+  if (!contactNameCheck.ok) throw badRequest(`Contact: ${contactNameCheck.message}`);
+  if (!isEmail(contactEmail)) throw badRequest(msg(lang, 'bookings.contactEmailInvalid'));
+  if (!isPhone(contactPhone)) throw badRequest(msg(lang, 'bookings.contactPhoneInvalid'));
+  if (specialRequests !== undefined && specialRequests !== null && typeof specialRequests !== 'string') {
+    throw badRequest('Special requests must be text');
+  }
+  const cleanSpecialRequests = String(specialRequests || '').trim();
+  if (cleanSpecialRequests.length > 1000) {
+    throw badRequest('Special requests must be 1000 characters or fewer');
+  }
 
   const cleanIdemKey = String(req.body?.idempotencyKey || req.get('x-idempotency-key') || '').trim().slice(0, 120);
 
@@ -93,11 +114,22 @@ router.post('/', asyncHandler(async (req, res) => {
 
       const departure = await TripDeparture.findById(departureId, null, sessOpt(session)).lean();
       if (!departure) throw notFoundErr(msg(lang, 'bookings.departureNotFound'));
-      const pkg = await TripPackage.findById(departure.package, null, sessOpt(session)).lean();
-      const operator = await Operator.findById(departure.operator, null, sessOpt(session)).lean();
+      const [pkg, operator] = await Promise.all([
+        TripPackage.findById(departure.package, null, sessOpt(session)).lean(),
+        Operator.findById(departure.operator, null, sessOpt(session)).lean(),
+      ]);
       if (!pkg || pkg.status !== 'published' || !operator || operator.status !== 'approved') throw badRequest(msg(lang, 'bookings.tripNotAccepting'));
-      if (!isBookable(departure)) throw conflict(msg(lang, 'bookings.departureClosed'));
-      if (departure.seatsAvailable < seats) throw conflict(msg(lang, 'bookings.seatsLeft', { count: departure.seatsAvailable }));
+      if (!isBookable(departure)) {
+        const alternatives = await findBookingAlternatives({ packageId: pkg._id, excludeDepartureId: departure._id, seats }).catch(() => ({ departures: [], similarTrips: [] }));
+        throw conflict(msg(lang, 'bookings.departureClosed'), { alternatives });
+      }
+      if (departure.price == null || !Number.isFinite(Number(departure.price)) || Number(departure.price) < 0) {
+        throw conflict('Pricing is unavailable for this departure right now');
+      }
+      if (departure.seatsAvailable < seats) {
+        const alternatives = await findBookingAlternatives({ packageId: pkg._id, excludeDepartureId: departure._id, seats }).catch(() => ({ departures: [], similarTrips: [] }));
+        throw conflict(msg(lang, 'bookings.seatsLeft', { count: departure.seatsAvailable }), { alternatives });
+      }
 
       // At most one open request per traveller per departure, so one account can't tie up a departure.
       // (The unique partial index on Booking is the race-free backstop for this check.)
@@ -107,10 +139,13 @@ router.post('/', asyncHandler(async (req, res) => {
       const held = await holdSeats(departure._id, seats, { session });
       if (!held) {
         const fresh = await TripDeparture.findById(departure._id, null, sessOpt(session)).lean();
-        throw conflict(msg(lang, 'bookings.seatsLeft', { count: fresh ? fresh.seatsAvailable : 0 }));
+        const alternatives = await findBookingAlternatives({ packageId: pkg._id, excludeDepartureId: departure._id, seats }).catch(() => ({ departures: [], similarTrips: [] }));
+        throw conflict(msg(lang, 'bookings.seatsLeft', { count: fresh ? fresh.seatsAvailable : 0 }), { alternatives });
       }
 
       try {
+        const pricePerSeat = Math.round(Number(departure.price) * 100) / 100;
+        const totalAmount = Math.round(pricePerSeat * seats * 100) / 100;
         const expiresAt = computeBookingExpiresAt(departure.startDate);
         const [created] = await Booking.create(
           [{
@@ -120,13 +155,13 @@ router.post('/', asyncHandler(async (req, res) => {
             package: pkg._id,
             departure: departure._id,
             seats,
-            pricePerSeat: departure.price,
-            totalAmount: departure.price * seats,
+            pricePerSeat,
+            totalAmount,
             currency: pkg.currency || 'INR',
             ...(cleanIdemKey ? { idempotencyKey: cleanIdemKey } : {}),
             travelers,
-            contact: { name: String(contact.name).trim(), email: String(contact.email).trim(), phone: String(contact.phone).trim() },
-            specialRequests: String(specialRequests || '').slice(0, 1000),
+            contact: { name: contactNameCheck.value, email: contactEmail, phone: contactPhone },
+            specialRequests: cleanSpecialRequests,
             expiresAt,
             history: [{ status: 'requested', note: 'Booking request submitted', by: req.user._id }],
           }],
@@ -139,18 +174,19 @@ router.post('/', asyncHandler(async (req, res) => {
       }
     });
     if (!duplicate && booking?._id) {
+      delCache('trips:opt_snapshot').catch(() => {});
       emitBookingLifecycleEvent({ bookingId: booking._id, kind: 'booking_requested' });
     }
     return res.status(duplicate ? 200 : 201).json({ success: true, data: booking, ...(duplicate ? { duplicate: true } : {}) });
   } catch (err) {
-    if (err?.code === 11000 && err?.keyPattern?.idempotencyKey && cleanIdemKey) {
+    if (err?.code === 11000 && (err?.keyPattern?.idempotencyKey || /unique_booking_idempotency/.test(String(err.message))) && cleanIdemKey) {
       const existing = await Booking.findOne({ user: req.user._id, idempotencyKey: cleanIdemKey }).lean();
       if (existing) return res.status(200).json({ success: true, data: existing, duplicate: true });
     }
     if (err?.code === 11000 && (err?.keyPattern?.departure || /one_open_request_per_user_departure/.test(String(err.message)))) {
-      throw openRequestExists();
+      throw openRequestExists(lang);
     }
-    if (err?.code === 11000 && !supportsTransactions()) throw openRequestExists();
+    if (err?.code === 11000 && !supportsTransactions()) throw openRequestExists(lang);
     throw err;
   }
 }));
@@ -262,6 +298,7 @@ router.post('/:id/cancel', asyncHandler(async (req, res) => {
     return { updated: freshUpdated, refund: createdRefund };
   });
   await revokeDepartureMembership(booking.departure._id, req.user._id, 'Booking cancelled');
+  delCache('trips:opt_snapshot').catch(() => {});
   emitBookingLifecycleEvent({
     bookingId: booking._id,
     kind: 'booking_cancelled',

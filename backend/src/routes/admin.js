@@ -9,6 +9,7 @@ const { asyncHandler } = require('../middleware/errorHandler');
 const { rateLimit } = require('../middleware/rateLimit');
 const { badRequest, notFoundErr, conflict, queryFilter } = require('../utils/http');
 const { escapeRegex, slugify, isEmail, isPhone } = require('../utils/text');
+const { validateName } = require('../utils/authValidation');
 const { cleanHttpUrl, cleanMediaUrl } = require('./operator/shared');
 const { recordAudit, getRecentApiErrors } = require('../services/audit');
 const { invalidatePublicTravelCache } = require('../services/cache');
@@ -19,6 +20,7 @@ const { expireStaleBookings, ensureRefundForPaidBooking } = require('../services
 const { emitBookingLifecycleEvent, emitPackageUpdatedEvent } = require('../services/notifications/dispatcher');
 const { emitModerationUpdate, revokeDepartureMembership } = require('../realtime');
 const { PLACE_KINDS, PLACE_TYPES } = require('../models/contentConstants');
+const { runSystemDataHygieneAudit } = require('../services/optimizer/dataHygieneService');
 const { effectiveLang } = require('../utils/locale');
 const { msg, reqMsg } = require('../locales/messages');
 
@@ -142,9 +144,9 @@ router.put('/users/:id', asyncHandler(async (req, res) => {
   const updates = {};
 
   if (body.name !== undefined) {
-    const name = String(body.name || '').trim();
-    if (name.length < 2 || name.length > 100) throw badRequest(msg(lang, 'auth.nameMin'));
-    updates.name = name;
+    const nameCheck = validateName(body.name);
+    if (!nameCheck.ok) throw badRequest(nameCheck.message);
+    updates.name = nameCheck.value;
   }
 
   if (body.username !== undefined) {
@@ -950,6 +952,11 @@ router.get('/audit-logs', asyncHandler(async (req, res) => {
   const q = action ? { action: new RegExp(escapeRegex(action), 'i') } : {};
   const logs = await AuditLog.find(q).sort({ createdAt: -1 }).limit(150).lean();
   res.json({ success: true, data: logs });
+}));
+
+router.get('/optimization-audit', asyncHandler(async (req, res) => {
+  const report = await runSystemDataHygieneAudit();
+  res.json({ success: true, data: report });
 }));
 
 router.get('/errors', asyncHandler(async (req, res) => {

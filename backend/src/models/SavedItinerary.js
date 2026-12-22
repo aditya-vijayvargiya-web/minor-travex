@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { isValidIsoDate } = require('../utils/dateValidation');
+const { BUDGET_ABS_MAX_INR } = require('../services/planner/budgetBounds');
 
 const locationPointSchema = new mongoose.Schema(
   {
@@ -68,13 +70,13 @@ const savedItinerarySchema = new mongoose.Schema(
     origin: { type: locationPointSchema, required: true },
     destination: { type: locationPointSchema, required: true },
     waypoints: { type: [locationPointSchema], default: [] },
-    startDate: { type: String, trim: true, default: '' },
-    endDate: { type: String, trim: true, default: '' },
-    days: { type: Number, required: true, min: 1, max: 30 },
-    travellers: { type: Number, required: true, min: 1, max: 20 },
+    startDate: { type: String, trim: true, default: '', validate: [(v) => !v || isValidIsoDate(v), 'Start date must be a valid YYYY-MM-DD date'] },
+    endDate: { type: String, trim: true, default: '', validate: [(v) => !v || isValidIsoDate(v), 'End date must be a valid YYYY-MM-DD date'] },
+    days: { type: Number, required: true, min: 1, max: 30, validate: [Number.isInteger, 'Days must be a whole number'] },
+    travellers: { type: Number, required: true, min: 1, max: 20, validate: [Number.isInteger, 'Travellers must be a whole number'] },
     travellerAges: { type: [Number], default: [] },
     travellerProfile: { type: mongoose.Schema.Types.Mixed, default: null },
-    totalBudgetInr: { type: Number, min: 0, default: null },
+    totalBudgetInr: { type: Number, min: 0, max: BUDGET_ABS_MAX_INR, default: null },
     travelStyle: { type: String, enum: ['budget', 'balanced', 'comfort', 'luxury'], default: 'balanced' },
     preferredTransport: { type: String, trim: true, default: 'balanced' },
     accommodationType: { type: String, trim: true, default: 'hotel' },
@@ -93,5 +95,13 @@ const savedItinerarySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+savedItinerarySchema.pre('validate', function validateSavedItineraryDates() {
+  if (this.startDate && this.endDate && isValidIsoDate(this.startDate) && isValidIsoDate(this.endDate) && this.endDate < this.startDate) {
+    this.invalidate('endDate', 'End date cannot be earlier than start date');
+  }
+});
+
+savedItinerarySchema.index({ user: 1, updatedAt: -1 });
 
 module.exports = mongoose.model('SavedItinerary', savedItinerarySchema);

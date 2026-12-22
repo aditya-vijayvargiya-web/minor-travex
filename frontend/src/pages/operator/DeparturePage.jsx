@@ -7,6 +7,9 @@ import api from '../../lib/api';
 import useAsync from '../../lib/useAsync';
 import { money, dateRange, date, dateTime, toInputDate, todayInputDate } from '../../lib/format';
 import { Button, Card, Badge, Input, Textarea, Select, StatusBadge, Spinner, ErrorState, Modal, Notice } from '../../components/ui';
+import {
+  BUDGET_MAX_INR, bookingDeadlineError, endDateError, integerRangeError, optionalPhoneError, positivePriceError, startDateError, PHONE_MAX_LENGTH,
+} from '../../lib/validation';
 import { apiUrl, getAnnouncementKinds, getGenderLabels } from './_shared';
 
 function EditDeparture({ dep, open, onClose, onSaved }) {
@@ -20,18 +23,34 @@ function EditDeparture({ dep, open, onClose, onSaved }) {
   }));
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErr(''); };
   const today = todayInputDate();
   const origStart = toInputDate(dep.startDate);
   const origDeadline = toInputDate(dep.bookingDeadline);
+  const heldSeats = Math.max(0, Number(dep.totalCapacity || 0) - Number(dep.seatsAvailable || 0));
+
+  const validateEdit = () => {
+    if (!form.startDate || !form.endDate) return t('dashboard:operatorExtra.departure.datesRequiredError');
+    const sErr = startDateError(form.startDate, form.startDate !== origStart ? today : null);
+    if (sErr) return form.startDate !== origStart && form.startDate < today ? t('dashboard:operatorExtra.departure.startDatePastError') : sErr;
+    const eErr = endDateError(form.endDate, form.startDate, null);
+    if (eErr) return form.endDate < form.startDate ? t('dashboard:operatorExtra.departure.returnDateAfterError') : eErr;
+    if (form.bookingDeadline) {
+      const dlErr = bookingDeadlineError(form.bookingDeadline, form.startDate, form.bookingDeadline !== origDeadline ? today : null);
+      if (dlErr) return dlErr;
+    }
+    const pErr = positivePriceError(form.price, { label: 'Price', required: true, allowZero: true, max: BUDGET_MAX_INR });
+    if (pErr) return form.price === '' ? t('dashboard:operatorExtra.departure.priceError') : pErr;
+    const capErr = integerRangeError(form.totalCapacity, { label: 'Total capacity', required: true, min: Math.max(1, heldSeats), max: 500 });
+    if (capErr) return capErr;
+    const phErr = optionalPhoneError(form.driverPhone);
+    if (phErr) return phErr;
+    return '';
+  };
+  const liveErr = validateEdit();
+
   const save = async () => {
-    if (!form.startDate || !form.endDate) { setErr(t('dashboard:operatorExtra.departure.datesRequiredError')); return; }
-    if (form.startDate !== origStart && form.startDate < today) { setErr(t('dashboard:operatorExtra.departure.startDatePastError')); return; }
-    if (form.endDate < form.startDate) { setErr(t('dashboard:operatorExtra.departure.returnDateAfterError')); return; }
-    if (form.bookingDeadline && form.bookingDeadline !== origDeadline && form.bookingDeadline < today) { setErr(t('dashboard:operatorExtra.departure.deadlinePastError')); return; }
-    if (form.bookingDeadline && form.bookingDeadline > form.startDate) { setErr(t('dashboard:operatorExtra.departure.deadlineError')); return; }
-    if (!(Number(form.price) >= 0) || form.price === '') { setErr(t('dashboard:operatorExtra.departure.priceError')); return; }
-    if (!Number.isInteger(Number(form.totalCapacity)) || Number(form.totalCapacity) < 1) { setErr(t('dashboard:operatorExtra.departure.capacityMinError')); return; }
+    if (liveErr) { setErr(liveErr); return; }
     setErr('');
     setSaving(true);
     try {
@@ -46,13 +65,13 @@ function EditDeparture({ dep, open, onClose, onSaved }) {
     }
   };
   return (
-    <Modal open={open} onClose={onClose} title={t('dashboard:operatorExtra.departure.editTitle')} footer={<><Button variant="ghost" onClick={onClose}>{t('common:cancel')}</Button><Button loading={saving} onClick={save}>{t('common:save')}</Button></>}>
+    <Modal open={open} onClose={onClose} title={t('dashboard:operatorExtra.departure.editTitle')} footer={<><Button variant="ghost" onClick={onClose}>{t('common:cancel')}</Button><Button loading={saving} disabled={Boolean(liveErr)} onClick={save}>{t('common:save')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {err && <Notice tone="danger" className="sm:col-span-2">{err}</Notice>}
+        {(err || liveErr) && <Notice tone="danger" className="sm:col-span-2">{err || liveErr}</Notice>}
         <Input label={t('dashboard:operatorExtra.departure.departureDate')} type="date" min={origStart && origStart < today ? origStart : today} value={form.startDate} onChange={set('startDate')} required />
         <Input label={t('dashboard:operatorExtra.departure.returnDate')} type="date" min={form.startDate || today} value={form.endDate} onChange={set('endDate')} required />
-        <Input label={t('dashboard:operatorExtra.departure.pricePerPerson')} type="number" min="0" value={form.price} onChange={set('price')} hint={t('dashboard:operatorExtra.departure.appliesNewHint')} required />
-        <Input label={t('dashboard:operatorExtra.departure.totalCapacity')} type="number" min="1" value={form.totalCapacity} onChange={set('totalCapacity')} hint={t('dashboard:operatorExtra.departure.seatsAlreadyTaken', { taken: dep.totalCapacity - dep.seatsAvailable })} required />
+        <Input label={t('dashboard:operatorExtra.departure.pricePerPerson')} type="number" min="0" max={BUDGET_MAX_INR} value={form.price} onChange={set('price')} hint={t('dashboard:operatorExtra.departure.appliesNewHint')} required />
+        <Input label={t('dashboard:operatorExtra.departure.totalCapacity')} type="number" min={Math.max(1, heldSeats)} max="500" value={form.totalCapacity} onChange={set('totalCapacity')} hint={t('dashboard:operatorExtra.departure.seatsAlreadyTaken', { taken: heldSeats })} required />
         <Input label={t('dashboard:operatorExtra.departure.bookingDeadline')} type="date" min={origDeadline && origDeadline < today ? origDeadline : today} max={form.startDate || undefined} value={form.bookingDeadline} onChange={set('bookingDeadline')} />
         <Select label={t('dashboard:operatorExtra.departure.statusLabel')} value={form.status} onChange={set('status')}>
           <option value="open">{t('dashboard:operatorExtra.departure.statusOpen')}</option><option value="closed">{t('dashboard:operatorExtra.departure.statusClosed')}</option><option value="completed">{t('dashboard:operatorExtra.departure.statusCompleted')}</option><option value="cancelled">{t('dashboard:operatorExtra.departure.statusCancelled')}</option>
@@ -60,7 +79,7 @@ function EditDeparture({ dep, open, onClose, onSaved }) {
         <Input label={t('dashboard:operatorExtra.departure.pickupPoint')} value={form.pickupPoint} onChange={set('pickupPoint')} className="sm:col-span-2" />
         <Input label={t('dashboard:operatorExtra.departure.reportingTime')} value={form.reportingTime} onChange={set('reportingTime')} placeholder={t('dashboard:operatorExtra.departure.reportingPlaceholder')} />
         <Input label={t('dashboard:operatorExtra.departure.driverName')} value={form.driverName} onChange={set('driverName')} placeholder={t('dashboard:operatorExtra.departure.driverPlaceholder')} />
-        <Input label={t('dashboard:operatorExtra.departure.driverPhone')} value={form.driverPhone} onChange={set('driverPhone')} placeholder={t('dashboard:operatorExtra.departure.phonePlaceholder')} />
+        <Input label={t('dashboard:operatorExtra.departure.driverPhone')} type="tel" maxLength={PHONE_MAX_LENGTH} value={form.driverPhone} error={form.driverPhone ? optionalPhoneError(form.driverPhone) : undefined} onChange={set('driverPhone')} placeholder={t('dashboard:operatorExtra.departure.phonePlaceholder')} />
         <Input label={t('dashboard:operatorExtra.departure.vehicleModel')} value={form.vehicleModel} onChange={set('vehicleModel')} placeholder={t('dashboard:operatorExtra.departure.vehiclePlaceholder')} />
         <Input label={t('dashboard:operatorExtra.departure.vehicleNumber')} value={form.vehicleNumber} onChange={set('vehicleNumber')} placeholder={t('dashboard:operatorExtra.departure.vehicleNumPlaceholder')} />
       </div>

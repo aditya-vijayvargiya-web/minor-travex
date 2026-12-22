@@ -1,16 +1,22 @@
 // Shared form rules. They mirror the server (server/src/utils/text.js), which is the real check.
 import i18n from '../i18n/index.js';
 import { computeDynamicBudgetBounds, BUDGET_ABS_MAX_INR } from './budgetBounds.js';
-import { getFormatLocale } from './format.js';
+import { getFormatLocale, isValidIsoDate, diffDaysIso } from './format.js';
 
 const vt = (key, opts) => i18n.t(`common:validation.${key}`, opts);
 
-// An optional leading +, then 8-17 digits, spaces or hyphens, e.g. +91 98765 43210.
-export const PHONE_PATTERN = /^[+\d][\d\s-]{7,16}$/;
-export const PHONE_MAX_LENGTH = 17; // the longest string PHONE_PATTERN accepts
+// Optional leading +, 8-15 actual digits, total trimmed length 8-17 with spaces or hyphens.
+// Mirrors backend/src/utils/text.js; rejects strings like "1-------" or "++123456".
+export const PHONE_PATTERN = /^\+?\d[\d\s-]{6,15}\d$/;
+export const PHONE_MAX_LENGTH = 17;
 export const EMERGENCY_CONTACT_MAX_LENGTH = 120;
 
-export const isPhone = (value) => PHONE_PATTERN.test(String(value ?? '').trim());
+export const isPhone = (value) => {
+  const s = String(value ?? '').trim();
+  if (!PHONE_PATTERN.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 8 && digits <= 15;
+};
 
 // For optional phone fields: blank is fine, anything else must look like a phone number.
 export const optionalPhoneError = (value) =>
@@ -222,18 +228,71 @@ export function waypointStopError(value, idx = 0, { waypoints = [], fromText = '
 export function startDateError(value, minDate) {
   const raw = String(value ?? '').trim();
   if (!raw) return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return vt('startDateInvalid');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !isValidIsoDate(raw)) return vt('startDateInvalid');
   if (minDate && raw < minDate) return vt('startDatePast');
   return undefined;
 }
 
-export function endDateError(value, startDateValue, minDate) {
+export function endDateError(value, startDateValue, minDate, { maxDays = null } = {}) {
   const raw = String(value ?? '').trim();
   if (!raw) return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return vt('endDateInvalid');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !isValidIsoDate(raw)) return vt('endDateInvalid');
   if (minDate && raw < minDate) return vt('endDatePast');
-  if (startDateValue && raw < startDateValue) return vt('endDateBeforeStart');
+  if (startDateValue && isValidIsoDate(startDateValue) && raw < startDateValue) return vt('endDateBeforeStart');
+  if (maxDays != null && startDateValue && isValidIsoDate(startDateValue)) {
+    const span = diffDaysIso(startDateValue, raw) + 1;
+    if (span > maxDays) return vt('tripDaysMax', { max: maxDays });
+  }
   return undefined;
+}
+
+export function safeEmailError(value, { required = false } = {}) {
+  const clean = String(value ?? '').trim().toLowerCase();
+  if (!clean) return required ? vt('emailValid') : undefined;
+  if (clean.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return vt('emailValid');
+  return undefined;
+}
+
+export function positivePriceError(value, { label = 'Price', required = false, allowZero = true, min = 0, max = BUDGET_MAX_INR } = {}) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return required ? `${label} is required` : undefined;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return `${label} must be a valid number`;
+  if (n < 0) return `${label} cannot be negative`;
+  if (!allowZero && n <= 0) return `${label} must be greater than 0`;
+  if (n < min) return `${label} must be at least ₹${Number(min).toLocaleString(getFormatLocale())}`;
+  if (n > max) return `${label} cannot exceed ₹${Number(max).toLocaleString(getFormatLocale())}`;
+  return undefined;
+}
+
+export function integerRangeError(value, { label = 'Value', required = false, min = 1, max = 500 } = {}) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return required ? `${label} is required` : undefined;
+  if (!/^-?\d+$/.test(raw)) return `${label} must be a whole number`;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) return `${label} must be between ${min} and ${max}`;
+  return undefined;
+}
+
+export function bookingDeadlineError(deadline, startDate, today) {
+  const raw = String(deadline ?? '').trim();
+  if (!raw) return undefined;
+  if (!isValidIsoDate(raw)) return 'Enter a valid booking deadline date';
+  if (today && raw < today) return 'Booking deadline cannot be in the past';
+  if (startDate && isValidIsoDate(startDate) && raw > startDate) return 'Booking deadline must be on or before departure date';
+  return undefined;
+}
+
+export function httpUrlError(value, { label = 'URL', required = false } = {}) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return required ? `${label} is required` : undefined;
+  try {
+    const parsed = new URL(raw);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return `${label} must start with http:// or https://`;
+    return undefined;
+  } catch {
+    return `Enter a valid ${label.toLowerCase()}`;
+  }
 }
 
 export function routePlaceError(value, label, { required = false } = {}) {
@@ -278,7 +337,7 @@ export function aiInstructionError(value) {
 }
 
 export const TRAVELLER_AGE_MIN = 0;
-export const TRAVELLER_AGE_MAX = 110;
+export const TRAVELLER_AGE_MAX = 100;
 
 export function classifyTravellerAge(value) {
   const clean = String(value ?? '').trim();

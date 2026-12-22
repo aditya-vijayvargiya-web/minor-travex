@@ -13,7 +13,7 @@ import api from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { Button, Input, Textarea, Select, Card, cx } from '../../components/ui';
 import { LogoPicker, getRegTypes } from './ProfilePage';
-import { isPhone } from '../../lib/validation';
+import { httpUrlError, isPhone, safeEmailError } from '../../lib/validation';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ORGANISER_TYPES = [
@@ -45,15 +45,15 @@ function validateStep(step, f, t) {
     if (!f.organiserType) e.organiserType = t('dashboard:operatorExtra.profile.typeRequiredErr');
   }
   if (step === 2) {
-    if (!/^\S+@\S+\.\S+$/.test(f.contactEmail.trim())) e.contactEmail = t('dashboard:operatorExtra.profile.emailInvalid');
+    if (safeEmailError(f.contactEmail, { required: true })) e.contactEmail = t('dashboard:operatorExtra.profile.emailInvalid');
     if (!isPhone(f.contactPhone)) e.contactPhone = t('dashboard:operatorExtra.profile.phoneInvalid');
     if (f.location.trim().length < 2) e.location = t('dashboard:operatorExtra.profile.locationRequired');
   }
   if (step === 3) {
     const n = f.description.trim().length;
     if (n < 30) e.description = t('dashboard:operatorExtra.profile.descMinError', { len: n });
-    if (f.website && !/^https?:\/\//i.test(f.website.trim())) e.website = t('dashboard:operatorExtra.profile.websiteStartErr');
-    if (f.foundedYear) {
+    if (httpUrlError(f.website, { label: 'Website' })) e.website = t('dashboard:operatorExtra.profile.websiteStartErr');
+    if (f.foundedYear !== '' && f.foundedYear != null) {
       const y = Number(f.foundedYear);
       if (!Number.isInteger(y) || y < 1950 || y > new Date().getFullYear()) e.foundedYear = t('dashboard:operatorExtra.profile.foundedRangeErr');
     }
@@ -61,7 +61,7 @@ function validateStep(step, f, t) {
   if (step === 4) {
     const v = f.verify;
     if (v.registrationNumber && v.registrationNumber.trim().length < 3) e.registrationNumber = t('dashboard:operatorExtra.profile.regNumShortErr');
-    if (v.documentUrl && !/^https?:\/\//i.test(v.documentUrl.trim())) e.documentUrl = t('dashboard:operatorExtra.profile.docUrlStartErr');
+    if (httpUrlError(v.documentUrl, { label: 'Document URL' })) e.documentUrl = t('dashboard:operatorExtra.profile.docUrlStartErr');
   }
   return e;
 }

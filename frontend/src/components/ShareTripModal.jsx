@@ -7,6 +7,7 @@ import api from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, Modal, Notice, Select, Textarea, Input } from './ui';
 import { dateRange } from '../lib/format';
+import { nameError, optionalPhoneError, safeEmailError, PHONE_MAX_LENGTH } from '../lib/validation';
 
 export default function ShareTripModal({ open, onClose, trip, selectedDepartureId }) {
   const { t } = useTranslation(['dashboard', 'common']);
@@ -39,6 +40,14 @@ function ShareTripModalBody({ onClose, trip, selectedDepartureId }) {
   // Quick inline trusted-contact creation if user has none yet.
   const [adding, setAdding] = useState(false);
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '', relationship: 'family' });
+  const [contactTouched, setContactTouched] = useState(false);
+
+  const quickErrs = {
+    name: nameError(newContact.name),
+    email: safeEmailError(newContact.email, { required: true }),
+    phone: optionalPhoneError(newContact.phone),
+  };
+  const quickValid = !quickErrs.name && !quickErrs.email && !quickErrs.phone;
 
   useEffect(() => {
     let cancelled = false;
@@ -55,12 +64,20 @@ function ShareTripModalBody({ onClose, trip, selectedDepartureId }) {
 
   const addQuickContact = async (e) => {
     e.preventDefault();
+    setContactTouched(true);
+    if (!quickValid) return;
     setBusy(true);
     try {
-      const created = await api.post('/trusted-contacts', newContact);
+      const created = await api.post('/trusted-contacts', {
+        ...newContact,
+        name: newContact.name.trim(),
+        email: newContact.email.trim().toLowerCase(),
+        phone: newContact.phone.trim(),
+      });
       setContacts((c) => [created, ...c]);
       setContactId(created._id);
       setAdding(false);
+      setContactTouched(false);
       setNewContact({ name: '', email: '', phone: '', relationship: 'family' });
       toast.success(t('dashboard:myTrips.shareModal.contactAdded'));
     } catch (err) {
@@ -114,13 +131,13 @@ function ShareTripModalBody({ onClose, trip, selectedDepartureId }) {
   }
   if (adding || contacts.length === 0) {
     return (
-      <form onSubmit={addQuickContact} className="space-y-3">
+      <form onSubmit={addQuickContact} className="space-y-3" noValidate>
         <Notice tone="brand" title={t('dashboard:myTrips.shareModal.addQuickTitle')}>
           {t('dashboard:myTrips.shareModal.addQuickCopy')}
         </Notice>
-        <Input label={t('dashboard:myTrips.contactName')} required value={newContact.name} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} />
-        <Input label={t('dashboard:myTrips.contactEmail')} type="email" required value={newContact.email} onChange={(e) => setNewContact({ ...newContact, email: e.target.value })} />
-        <Input label={t('dashboard:myTrips.contactPhone')} type="tel" value={newContact.phone} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} hint={t('common:optional')} />
+        <Input label={t('dashboard:myTrips.contactName')} required value={newContact.name} error={(contactTouched || newContact.name) ? quickErrs.name : undefined} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} />
+        <Input label={t('dashboard:myTrips.contactEmail')} type="email" required value={newContact.email} error={(contactTouched || newContact.email) ? quickErrs.email : undefined} onChange={(e) => setNewContact({ ...newContact, email: e.target.value })} />
+        <Input label={t('dashboard:myTrips.contactPhone')} type="tel" maxLength={PHONE_MAX_LENGTH} value={newContact.phone} error={newContact.phone ? quickErrs.phone : undefined} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} hint={t('common:optional')} />
         <Select label={t('dashboard:myTrips.relationship')} value={newContact.relationship} onChange={(e) => setNewContact({ ...newContact, relationship: e.target.value })}>
           <option value="family">{t('dashboard:myTrips.relationships.family')}</option>
           <option value="friend">{t('dashboard:myTrips.relationships.friend')}</option>
@@ -131,7 +148,7 @@ function ShareTripModalBody({ onClose, trip, selectedDepartureId }) {
         </Select>
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
           {contacts.length > 0 && <Button variant="ghost" onClick={() => setAdding(false)}>{t('common:cancel')}</Button>}
-          <Button type="submit" loading={busy} className="flex-1"><UserPlus className="size-4" />{t('dashboard:myTrips.saveContact')}</Button>
+          <Button type="submit" loading={busy} disabled={!quickValid} className="flex-1"><UserPlus className="size-4" />{t('dashboard:myTrips.saveContact')}</Button>
         </div>
       </form>
     );
@@ -177,7 +194,7 @@ function ShareTripModalBody({ onClose, trip, selectedDepartureId }) {
         <p className="mt-1 font-semibold text-ink">{preview.emailSubject}</p>
         <pre className="mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-white p-3 font-sans text-xs leading-relaxed text-ink/85 ring-1 ring-line">{preview.emailText}</pre>
       </div>
-      {!(preview.capabilities.email.configured && preview.capabilities.email.provider === 'smtp' && !preview.capabilities.email.simulated) && (
+      {!(preview.capabilities.email.configured && preview.capabilities.email.provider === 'brevo') && (
         <Notice tone="warning" title={t('dashboard:myTrips.shareModal.emailUnavailableTitle')}>
           {t('dashboard:myTrips.shareModal.emailUnavailableBody')}
         </Notice>

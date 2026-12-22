@@ -9,9 +9,16 @@ const {
   NotificationLog,
   UserNotification,
 } = require('../../models');
-const { getMailConfig, isLoopbackHost } = require('../../config/email.config');
-const { sendEmail, mailStatus, isTestEmailSenderActive, trackEmailJob } = require('../email.service');
-const { sendSms, smsStatus } = require('./sms');
+const {
+  sendEmail,
+  emailStatus,
+  getBrevoBaseUrl,
+  isTestEmailSenderActive,
+  trackEmailJob,
+  sendSms,
+  smsStatus,
+  isTestSmsSenderActive,
+} = require('../brevo');
 const { bookingNotificationTemplate, tripUpdatedNotificationTemplate } = require('../email.templates');
 const { emitUserNotification } = require('../../realtime');
 const { normalizeLanguage } = require('../../utils/locale');
@@ -24,15 +31,23 @@ const NON_ROUTABLE_EMAIL_DOMAINS = new Set([
   'example.com', 'example.org', 'example.net', 'travex', 'travex.demo', 'travex.local', 'travex.test',
 ]);
 
+function isLoopbackBrevoBaseUrl() {
+  try {
+    const h = new URL(getBrevoBaseUrl()).hostname.toLowerCase();
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 function canSendEmailNotification(user) {
-  const status = mailStatus();
-  if (!status.configured || status.provider === 'dev-fallback' || status.provider === 'ethereal') return false;
+  const status = emailStatus();
+  if (!status.configured) return false;
   const email = String(user?.email || '').toLowerCase().trim();
   if (!email || !email.includes('@')) return false;
   if (isTestEmailSenderActive()) return true;
   if (user?.isDemo) return false;
-  const mailCfg = getMailConfig();
-  if (mailCfg && isLoopbackHost(mailCfg.host)) return true;
+  if (isLoopbackBrevoBaseUrl()) return true;
   const domain = email.split('@')[1] || '';
   if (!domain || !domain.includes('.')) return false;
   return !NON_ROUTABLE_EMAIL_DOMAINS.has(domain)
@@ -64,11 +79,12 @@ function resolveVerifiedTargets(user, { requireVerifiedContacts = true } = {}) {
   const emailVerified = Boolean(user?.emailVerified);
   const phoneVerified = Boolean(user?.phoneVerified);
 
-  const emailAllowed = canSendEmailNotification(user) && (!requireVerifiedContacts || emailVerified);
+  const emailCap = emailStatus();
   const smsCap = smsStatus();
+  const emailAllowed = canSendEmailNotification(user) && (!requireVerifiedContacts || emailVerified);
   const smsAllowed = Boolean(phone)
     && smsCap.configured
-    && (isTestEmailSenderActive() || (!user?.isDemo && smsCap.provider === 'dev-sandbox') || canSendLiveSms(email))
+    && (isTestEmailSenderActive() || isTestSmsSenderActive() || (!user?.isDemo && canSendLiveSms(email)))
     && (!requireVerifiedContacts || phoneVerified);
 
   return {
@@ -78,7 +94,7 @@ function resolveVerifiedTargets(user, { requireVerifiedContacts = true } = {}) {
     phoneVerified,
     emailAllowed,
     smsAllowed,
-    emailSkipReason: !mailStatus().configured
+    emailSkipReason: !emailCap.configured
       ? 'SKIPPED_UNCONFIGURED'
       : (requireVerifiedContacts && !emailVerified)
         ? 'SKIPPED_UNVERIFIED'
@@ -87,7 +103,7 @@ function resolveVerifiedTargets(user, { requireVerifiedContacts = true } = {}) {
       ? 'SKIPPED_NO_PHONE'
       : (requireVerifiedContacts && !phoneVerified)
         ? 'SKIPPED_UNVERIFIED'
-        : !smsStatus().configured
+        : !smsCap.configured
           ? 'SKIPPED_UNCONFIGURED'
           : 'SKIPPED',
   };
@@ -124,7 +140,7 @@ async function dispatchExternalChannels({
             eventType,
             eventKey,
             channel: 'email',
-            provider: res.provider || 'smtp',
+            provider: res.provider || 'brevo',
             recipient: targets.email,
             subject: emailPayload.subject || '',
             status: res.status || (res.ok ? 'SENT' : 'FAILED'),
@@ -171,7 +187,7 @@ async function dispatchExternalChannels({
             eventType,
             eventKey,
             channel: 'sms',
-            provider: res.provider || 'twilio',
+            provider: res.provider || 'brevo',
             recipient: res.normalizedTo || targets.phone,
             subject: notifDoc.title || eventType,
             status: res.status || (res.ok ? 'SENT' : 'FAILED'),

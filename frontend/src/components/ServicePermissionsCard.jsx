@@ -5,8 +5,8 @@ import { BellRing, CheckCircle2, MapPin, ShieldCheck, Smartphone } from 'lucide-
 import api from '../lib/api';
 import useAsync from '../lib/useAsync';
 import { Badge, Button } from './ui';
-import GrantSmsAccessPanel from './GrantSmsAccessPanel';
-import GrantSmtpAccessPanel from './GrantSmtpAccessPanel';
+import BrevoSmsStatusPanel from './BrevoSmsStatusPanel';
+import BrevoEmailStatusPanel from './BrevoEmailStatusPanel';
 
 export default function ServicePermissionsCard({ className = '' }) {
   const { t } = useTranslation('common');
@@ -75,8 +75,8 @@ export default function ServicePermissionsCard({ className = '' }) {
     );
   };
 
-  const smsConfigured = Boolean(caps.data?.sms?.configured && !caps.data?.sms?.simulated);
-  const mailConfigured = Boolean(caps.data?.email?.configured && caps.data?.email?.provider === 'smtp' && !caps.data?.email?.simulated);
+  const smsConfigured = Boolean(caps.data?.sms?.configured && caps.data?.sms?.provider === 'brevo');
+  const mailConfigured = Boolean(caps.data?.email?.configured && caps.data?.email?.provider === 'brevo');
   const canGrantNotif = notifPerm !== 'granted' && notifPerm !== 'denied' && notifPerm !== 'unsupported';
   const canGrantGeo = geoPerm !== 'granted' && geoPerm !== 'denied';
   const canAllowAll = canGrantNotif || canGrantGeo;
@@ -121,14 +121,14 @@ export default function ServicePermissionsCard({ className = '' }) {
               <Smartphone className="size-4 shrink-0 text-[#0F766E]" aria-hidden />
               <span className="min-w-0">
                 {t('permissions.smsGatewayLive', {
-                  provider: caps.data?.sms?.provider === 'dev-sandbox' ? t('permissions.smsProviderSandbox') : t('permissions.smsProviderTwilio'),
+                  provider: t('permissions.smsProviderBrevo'),
                 })}
               </span>
             </span>
             <Badge tone="success" icon={CheckCircle2}>{t('permissions.allowedBadge')}</Badge>
           </div>
         ) : (
-          <GrantSmsAccessPanel
+          <BrevoSmsStatusPanel
             smsStatus={caps.data?.sms}
             onGranted={() => caps.reload({ silent: true })}
             title={t('permissions.smsGatewayTitle')}
@@ -136,10 +136,10 @@ export default function ServicePermissionsCard({ className = '' }) {
         )}
 
         {/* 2. Email OTP & Alert Service */}
-        <GrantSmtpAccessPanel
+        <BrevoEmailStatusPanel
           emailStatus={caps.data?.email}
           onGranted={() => caps.reload({ silent: true })}
-          title={t('permissions.smtpEmailTitle')}
+          title={t('permissions.emailServiceTitle')}
         />
 
         {/* 3. Browser Security Alerts Permission */}

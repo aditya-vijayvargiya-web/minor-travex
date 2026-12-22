@@ -111,8 +111,13 @@ async function createCheckoutOrder({ bookingId, userId, requestedAmountInr = nul
   if (remainingInr < 1) throw conflict('This booking has already been paid in full');
 
   let amountInr = remainingInr;
-  if (requestedAmountInr != null && Number.isFinite(Number(requestedAmountInr))) {
-    const reqRounded = Math.round(Number(requestedAmountInr) * 100) / 100;
+  if (requestedAmountInr !== null && requestedAmountInr !== undefined) {
+    const rawStr = typeof requestedAmountInr === 'string' ? requestedAmountInr.trim() : requestedAmountInr;
+    const parsedReq = rawStr === '' ? NaN : Number(rawStr);
+    if (!Number.isFinite(parsedReq)) {
+      throw badRequest(`Payment amount must be a valid number between ₹1 and ₹${remainingInr}`);
+    }
+    const reqRounded = Math.round(parsedReq * 100) / 100;
     if (reqRounded < 1 || reqRounded > remainingInr) {
       throw badRequest(`Payment amount must be between ₹1 and ₹${remainingInr}`);
     }

@@ -74,7 +74,7 @@
       "confirmSend": "पुष्टी करा आणि पाठवा",
       "sentSuccess": "ट्रिप सुरक्षा माहिती पाठवण्यासाठी रांगेत ठेवली",
       "emailUnavailableTitle": "ईमेल वितरण उपलब्ध नाही",
-      "emailUnavailableBody": "या सर्व्हरवर अद्याप SMTP कॉन्फिगर केलेले नाही. ईमेल सुरक्षा माहिती सुरू करण्यासाठी प्रशासकाशी संपर्क साधा.",
+      "emailUnavailableBody": "या सर्व्हरवर अद्याप Brevo ईमेल सेवा कॉन्फिगर केलेली नाही. ईमेल सुरक्षा माहिती सुरू करण्यासाठी प्रशासकाशी संपर्क साधा.",
       "contactAdded": "विश्वसनीय संपर्क जोडला",
       "selectContactToast": "विश्वसनीय संपर्क निवडा"
     }
@@ -850,7 +850,7 @@
     "moderateReviewsBtn": "पुनरावलोकने तपासा",
     "platformAnalyticsBtn": "प्लॅटफॉर्म विश्लेषण",
     "handleReportsBtn": "तक्रारी हाताळा",
-    "smtpPanelTitle": "SMTP ईमेल वितरण व पडताळणी",
+    "emailPanelTitle": "Brevo ईमेल वितरण व पडताळणी",
     "suspendReasonLabel": "निलंबन कारण",
     "suspendBody": "निलंबित वापरकर्ते त्वरित लॉगिन किंवा सुरक्षित API वापरण्यापासून रोखले जातात.",
     "suspendedToast": "खाते निलंबित केले",

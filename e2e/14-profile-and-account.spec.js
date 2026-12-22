@@ -4,7 +4,7 @@ const { accounts, apiLogin, horizontalOverflow, uiLogin } = require('./helpers')
 
 const AI_STUB_URL = `http://127.0.0.1:${process.env.E2E_AI_PORT || 5199}`;
 
-async function lastSmtpOtp() {
+async function lastCapturedOtp() {
   const res = await fetch(`${AI_STUB_URL}/__last-otp`);
   return res.json();
 }
@@ -31,7 +31,7 @@ test('Profile dropdown, Update Password, Email OTP Forgot Password, /account, Pe
   await page.getByLabel('Password').fill(pass1);
   await page.getByRole('button', { name: 'Send verification OTP' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Verify your email' })).toBeVisible();
-  const regMail = await lastSmtpOtp();
+  const regMail = await lastCapturedOtp();
   await page.getByLabel('Verification OTP').fill(regMail.otp);
   await page.getByRole('button', { name: /Verify & create account/ }).click();
   await expect(page).toHaveURL(/\/login/);
@@ -78,7 +78,7 @@ test('Profile dropdown, Update Password, Email OTP Forgot Password, /account, Pe
   ]);
 
   await expect(forgotDialog.getByLabel('Verification OTP')).toBeVisible();
-  const resetMail = await lastSmtpOtp();
+  const resetMail = await lastCapturedOtp();
   expect(resetMail.otp).toMatch(/^\d{6}$/);
   expect(resetMail.raw).not.toContain(pass1);
   expect(resetMail.raw).not.toContain(pass2);
@@ -117,11 +117,10 @@ test('Profile dropdown, Update Password, Email OTP Forgot Password, /account, Pe
   await expect(page.getByTestId('login-activity-list')).toContainText(/Alert emailed/i);
   const permsCard = page.getByTestId('service-permissions-card');
   await expect(permsCard).toBeVisible();
-  await expect(permsCard).toContainText(/Real SMTP Active/i);
-  await expect(permsCard.getByTestId('sms-permission-panel')).toBeVisible();
-  await expect(permsCard.getByTestId('sms-sid-input')).toHaveCount(0);
-  await expect(permsCard.getByTestId('smtp-pass-input')).toHaveCount(0);
-  await expect(permsCard).toContainText(/Browser Security|Location Access/i);
+  await expect(permsCard).toContainText(/Brevo Email API Active/i);
+  await expect(permsCard.getByTestId('brevo-sms-panel')).toBeVisible();
+  await expect(permsCard.locator('input')).toHaveCount(0);
+  await expect(permsCard).toContainText(/Browser Notifications|Location \(GPS|Browser Security|Location Access/i);
 
   expect(consoleErrors).toEqual([]);
 
@@ -151,7 +150,7 @@ test('Profile dropdown, Update Password, Email OTP Forgot Password, /account, Pe
   await uiLogin(page, email, pass3);
   await expect(page).toHaveURL(/\/me\/trips/);
 
-  // Verify unconfigured SMTP & SMS read strictly from backend/.env and expose zero credential input forms
+  // Verify unconfigured Brevo email & SMS read strictly from backend/.env and expose zero credential input forms
   await page.route('**/api/auth/capabilities', async (route) => {
     await route.fulfill({
       status: 200,
@@ -169,23 +168,20 @@ test('Profile dropdown, Update Password, Email OTP Forgot Password, /account, Pe
   });
   await page.goto('/account');
   const unconfiguredPerms = page.getByTestId('service-permissions-card');
-  await expect(unconfiguredPerms.getByTestId('smtp-permission-panel')).toContainText(/backend\/\.env/i);
-  await expect(unconfiguredPerms.getByTestId('grant-smtp-access-open')).toHaveCount(0);
-  await expect(unconfiguredPerms.getByTestId('smtp-pass-input')).toHaveCount(0);
-  await expect(unconfiguredPerms.getByTestId('sms-permission-panel')).toContainText(/backend\/\.env/i);
-  await expect(unconfiguredPerms.getByTestId('grant-sms-access-open')).toHaveCount(0);
-  await expect(unconfiguredPerms.getByTestId('sms-sid-input')).toHaveCount(0);
+  await expect(unconfiguredPerms.getByTestId('brevo-email-panel')).toContainText(/backend\/\.env/i);
+  await expect(unconfiguredPerms.getByTestId('brevo-sms-panel')).toContainText(/backend\/\.env/i);
+  await expect(unconfiguredPerms.locator('input')).toHaveCount(0);
   await page.unroute('**/api/auth/capabilities');
 
-  // Admin can verify live SMTP connection & send test delivery email from /admin
+  // Admin can verify live Brevo API connection & send test delivery email from /admin
   await apiLogin(page.request, accounts.admin);
   await page.goto('/admin');
-  await expect(page.getByTestId('verify-smtp-connection-btn')).toBeVisible();
-  await page.getByTestId('verify-smtp-connection-btn').click();
-  await expect(page.getByTestId('smtp-permission-panel')).toContainText(/SMTP connection verified/i);
-  await page.getByTestId('smtp-test-recipient-input').fill('admin-smtp-check@example.com');
-  await page.getByTestId('send-smtp-test-btn').click();
-  await expect(page.getByTestId('smtp-permission-panel')).toContainText(/Test email sent to admin-smtp-check@example\.com/i);
+  await expect(page.getByTestId('verify-brevo-email-btn')).toBeVisible();
+  await page.getByTestId('verify-brevo-email-btn').click();
+  await expect(page.getByTestId('brevo-email-panel')).toContainText(/Brevo email API verified/i);
+  await page.getByTestId('brevo-test-recipient-input').fill('admin-brevo-check@example.com');
+  await page.getByTestId('send-brevo-test-btn').click();
+  await expect(page.getByTestId('brevo-email-panel')).toContainText(/Brevo test email accepted for admin-brevo-check@example\.com/i);
 
   // Organiser profile dropdown on /operator
   await apiLogin(page.request, accounts.operator);

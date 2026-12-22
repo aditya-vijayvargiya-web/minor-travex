@@ -55,6 +55,8 @@ async function setCached(key, { provider, data, ttlMs }) {
   return { fetchedAt };
 }
 
+const extInFlight = new Map();
+
 async function cachedFetch(key, { provider, ttlMs, fetcher }) {
   const cached = await getCached(key);
   if (cached.hit) {
@@ -67,31 +69,43 @@ async function cachedFetch(key, { provider, ttlMs, fetcher }) {
     };
   }
 
-  const fresh = await fetcher();
-  if (!fresh || fresh.ok === false) {
-    return {
-      ok: false,
-      data: fresh?.data ?? null,
-      error: fresh?.error || 'Provider unavailable',
-      provider,
-      dataStatus: 'unavailable',
-      fetchedAt: null,
-    };
-  }
+  if (extInFlight.has(key)) return extInFlight.get(key);
 
-  const payload = fresh.data !== undefined ? fresh.data : fresh;
-  const effectiveProvider = fresh.provider || provider;
-  const { fetchedAt } = await setCached(key, { provider: effectiveProvider, data: payload, ttlMs });
-  return {
-    ok: true,
-    data: payload,
-    dataStatus: 'live',
-    provider: effectiveProvider,
-    fetchedAt,
-  };
+  const task = (async () => {
+    try {
+      const fresh = await fetcher();
+      if (!fresh || fresh.ok === false) {
+        return {
+          ok: false,
+          data: fresh?.data ?? null,
+          error: fresh?.error || 'Provider unavailable',
+          provider,
+          dataStatus: 'unavailable',
+          fetchedAt: null,
+        };
+      }
+
+      const payload = fresh.data !== undefined ? fresh.data : fresh;
+      const effectiveProvider = fresh.provider || provider;
+      const { fetchedAt } = await setCached(key, { provider: effectiveProvider, data: payload, ttlMs });
+      return {
+        ok: true,
+        data: payload,
+        dataStatus: 'live',
+        provider: effectiveProvider,
+        fetchedAt,
+      };
+    } finally {
+      extInFlight.delete(key);
+    }
+  })();
+
+  extInFlight.set(key, task);
+  return task;
 }
 
 function clearMemoryCache() {
+  extInFlight.clear();
   return invalidatePrefix('ext:');
 }
 

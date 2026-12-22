@@ -66,7 +66,7 @@ function getDestinationCostFactor(destination = '', destDailyRates = null) {
 function summarizeGroupWeights(travellers = 2, travellerAges = []) {
   const n = Math.max(1, Math.min(20, Number(travellers) || 2));
   const validAges = Array.isArray(travellerAges)
-    ? travellerAges.slice(0, n).map((a) => Number(a)).filter((a) => Number.isInteger(a) && a >= 0 && a <= 110)
+    ? travellerAges.slice(0, n).map((a) => Number(a)).filter((a) => Number.isInteger(a) && a >= 0 && a <= 100)
     : [];
 
   if (!validAges.length) {

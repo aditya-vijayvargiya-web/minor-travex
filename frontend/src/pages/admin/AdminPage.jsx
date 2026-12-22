@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import DashboardShell from '../../components/DashboardShell';
 import AccountSecurityCard from '../../components/AccountSecurityCard';
-import GrantSmtpAccessPanel from '../../components/GrantSmtpAccessPanel';
+import BrevoEmailStatusPanel from '../../components/BrevoEmailStatusPanel';
 import api from '../../lib/api';
 import useAsync from '../../lib/useAsync';
 import { money, numberFormat as formatNum, date, shortDate, dateTime } from '../../lib/format';
@@ -45,6 +45,7 @@ function Overview() {
   const { t } = useTranslation('dashboard');
   const { data: s, error, loading, reload } = useAsync(() => api.get('/admin/stats'), []);
   const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const audit = useAsync(() => api.get('/admin/optimization-audit'), []);
   if (loading && !s) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   return (
@@ -67,13 +68,53 @@ function Overview() {
         <Button size="sm" variant="secondary" to="/admin/analytics">{t('adminExtra.platformAnalyticsBtn')}</Button>
         <Button size="sm" variant="secondary" to="/admin/reports">{t('adminExtra.handleReportsBtn')}</Button>
       </div>
+      {audit.data?.available && (
+        <Card data-testid="admin-optimization-audit" className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-extrabold text-ink">Data Hygiene &amp; Optimization Audit</p>
+            <div className="flex items-center gap-2">
+              <Badge tone={audit.data.healthy ? 'success' : 'warning'}>
+                {audit.data.healthy ? 'Healthy' : `${audit.data.recommendations?.length || 0} item(s) to review`}
+              </Badge>
+              <Button size="sm" variant="ghost" onClick={() => audit.reload({ silent: true })}>Refresh</Button>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
+            <div className="rounded-xl bg-ivory px-3 py-2">
+              <p className="text-subtle">Past open departures</p>
+              <p className="num text-base font-extrabold text-ink">{audit.data.totals?.staleOpenDepartures ?? 0}</p>
+            </div>
+            <div className="rounded-xl bg-ivory px-3 py-2">
+              <p className="text-subtle">Seat counter mismatches</p>
+              <p className="num text-base font-extrabold text-ink">{audit.data.totals?.inventoryMismatches ?? 0}</p>
+            </div>
+            <div className="rounded-xl bg-ivory px-3 py-2">
+              <p className="text-subtle">Overlapping packages</p>
+              <p className="num text-base font-extrabold text-ink">{audit.data.totals?.packagesWithOverlaps ?? 0}</p>
+            </div>
+            <div className="rounded-xl bg-ivory px-3 py-2">
+              <p className="text-subtle">Packages w/ duplicates</p>
+              <p className="num text-base font-extrabold text-ink">{audit.data.totals?.packagesWithDuplicates ?? 0}</p>
+            </div>
+            <div className="rounded-xl bg-ivory px-3 py-2">
+              <p className="text-subtle">Expired cache entries</p>
+              <p className="num text-base font-extrabold text-ink">{audit.data.totals?.expiredCacheEntries ?? 0}</p>
+            </div>
+          </div>
+          {audit.data.recommendations?.length > 0 && (
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs font-semibold text-subtle">
+              {audit.data.recommendations.map((rec, idx) => <li key={idx}>{rec}</li>)}
+            </ul>
+          )}
+        </Card>
+      )}
       <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
         <AccountSecurityCard />
-        <GrantSmtpAccessPanel
+        <BrevoEmailStatusPanel
           allowReconfigure
           emailStatus={caps.data?.email}
           onGranted={() => caps.reload({ silent: true })}
-          title={t('adminExtra.smtpPanelTitle')}
+          title={t('adminExtra.emailPanelTitle')}
         />
       </div>
     </div>

@@ -8,7 +8,7 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { requestLog } = require('./middleware/requestLog');
 const { attachLocale } = require('./middleware/locale');
 const { msg } = require('./locales/messages');
-const { requestSelfOrigin, resolveAllowedOrigins } = require('./config/origins');
+const { resolveAllowedOrigins, isOriginAllowed } = require('./config/origins');
 const { csrfProtection } = require('./middleware/csrf');
 const { getCacheStats } = require('./services/cache');
 const { getDbTopology } = require('./config/db');
@@ -42,12 +42,8 @@ app.use(helmet({
 
 app.use(cors((req, cb) => {
   const origin = req.headers.origin;
-  const selfOrigin = requestSelfOrigin(req);
-  const allowed = !origin
-    || (selfOrigin && origin === selfOrigin)
-    || resolveAllowedOrigins(process.env).includes(origin);
   cb(null, {
-    origin: allowed,
+    origin: isOriginAllowed(req, origin, process.env),
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Request-Id', 'X-TraveX-Lang', 'Accept-Language'],
     exposedHeaders: ['X-Request-Id', 'X-CSRF-Token', 'Content-Language'],
@@ -55,7 +51,7 @@ app.use(cors((req, cb) => {
 }));
 // Razorpay webhook signature verification requires exact raw JSON bytes; keep strict JSON parsing elsewhere.
 app.use((req, res, next) => {
-  if (req.originalUrl === '/api/webhooks/razorpay') return next();
+  if (req.path === '/api/webhooks/razorpay') return next();
   return express.json({ limit: '5mb' })(req, res, next);
 });
 app.use(cookieParser());

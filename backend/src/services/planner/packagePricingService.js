@@ -6,30 +6,10 @@
 const mongoose = require('mongoose');
 const { Operator, TripPackage, TripDeparture } = require('../../models');
 const { escapeRegex } = require('../../utils/text');
+const { isValidIsoDate, parseIsoDateToIstStart, isWeekendDayIso, toIstDateKey } = require('../../utils/dateValidation');
 const { buildTravellerProfile } = require('./travellerProfile');
 const { calculateTripBudget } = require('./budgetService');
-
-const round50 = (n) => Math.max(0, Math.round(Number(n) / 50) * 50);
-
-function computeSeasonFactor(startDateStr, exploreData) {
-  const clean = String(startDateStr || '').trim();
-  if (!clean || !/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
-    return { factor: 1, label: 'Flexible dates' };
-  }
-  const month = Number(clean.slice(5, 7));
-  const bestMonths = Array.isArray(exploreData?.profile?.bestMonths) ? exploreData.profile.bestMonths : [];
-  if (bestMonths.length) {
-    if (bestMonths.includes(month)) {
-      return { factor: 1.08, label: 'Peak season date demand (+8%)' };
-    }
-    return { factor: 0.94, label: 'Off-peak season date savings (-6%)' };
-  }
-  const holidayMonths = [5, 6, 10, 11, 12];
-  if (holidayMonths.includes(month)) {
-    return { factor: 1.06, label: 'High-demand travel month (+6%)' };
-  }
-  return { factor: 1, label: 'Standard seasonal pricing' };
-}
+const { computeDatePricingProfile } = require('./datePricing');
 
 function cityMatch(a, b) {
   const x = String(a || '').trim().toLowerCase();
@@ -70,11 +50,13 @@ async function fetchMatchingOrganizedPackages({
   accommodationType = 'hotel',
   interests = [],
 }) {
-  if (mongoose.connection.readyState !== 1 || !originName || !destinationName) return [];
+  if (mongoose.connection.readyState !== 1 || !originName || !destinationName) {
+    return { packages: [], unavailableOrganizedCount: 0 };
+  }
 
   const now = new Date();
   const ops = await Operator.find({ status: 'approved' }, '_id businessName slug verifiedAt status').lean();
-  if (!ops.length) return [];
+  if (!ops.length) return { packages: [], unavailableOrganizedCount: 0 };
   const opMap = new Map(ops.map((o) => [String(o._id), o]));
 
   const destRx = new RegExp(escapeRegex(destinationName), 'i');
@@ -83,7 +65,9 @@ async function fetchMatchingOrganizedPackages({
     approvalStatus: { $ne: 'rejected' },
     operator: { $in: ops.map((o) => o._id) },
     $or: [{ destination: destRx }, { title: destRx }, { region: destRx }],
-  }).lean();
+  })
+    .select('_id operator slug title summary startLocation destination region durationDays durationNights accommodation categories activities highlights currency basePrice')
+    .lean();
 
   const routeMatches = pkgs.filter((p) => (
     cityMatch(p.startLocation, originName)
@@ -91,20 +75,24 @@ async function fetchMatchingOrganizedPackages({
     && (!days || Math.abs((p.durationDays || days) - days) <= 3)
     && doesOrganizedPkgMatchPreferences(p, { style, accommodationType, interests })
   ));
-  if (!routeMatches.length) return [];
+  if (!routeMatches.length) return { packages: [], unavailableOrganizedCount: 0 };
 
-  const deps = await TripDeparture.find({
+  const allUpcomingDeps = await TripDeparture.find({
     package: { $in: routeMatches.map((p) => p._id) },
     status: 'open',
     startDate: { $gte: now },
-    seatsAvailable: { $gte: travellers },
-  }).sort({ price: 1, startDate: 1 }).lean();
+  })
+    .select('_id package startDate endDate price seatsAvailable bookingDeadline')
+    .sort({ price: 1, startDate: 1 })
+    .lean();
+  const deps = allUpcomingDeps.filter((d) => Number(d.seatsAvailable) >= travellers);
+  const unavailableOrganizedCount = Math.max(0, allUpcomingDeps.length - deps.length);
 
   let windowStart = null;
   let windowEnd = null;
-  if (startDate && /^\d{4}-\d{2}-\d{2}$/.test(String(startDate).trim())) {
-    const parsed = new Date(`${String(startDate).trim()}T00:00:00Z`);
-    if (Number.isFinite(parsed.getTime())) {
+  if (startDate && isValidIsoDate(String(startDate).trim())) {
+    const parsed = parseIsoDateToIstStart(String(startDate).trim());
+    if (parsed) {
       windowStart = new Date(parsed.getTime() - (2 * 86400000));
       windowEnd = new Date(parsed.getTime() + (21 * 86400000));
     }
@@ -127,8 +115,11 @@ async function fetchMatchingOrganizedPackages({
     const op = opMap.get(String(pkg.operator));
     for (const dep of pkgDeps.slice(0, 3)) {
       const perPerson = Number(dep.price);
-      const groupTotal = Math.round(perPerson * travellers);
+      if (dep.price == null || !Number.isFinite(perPerson) || perPerson <= 0) continue;
+      const groupTotal = Math.round(perPerson * travellers * 100) / 100;
       if (!Number.isFinite(groupTotal) || groupTotal <= 0) continue;
+      const depIso = toIstDateKey(dep.startDate);
+      const isWeekendDep = depIso ? isWeekendDayIso(depIso) : false;
       results.push({
         id: `org:${pkg.slug}:${dep._id}`,
         kind: 'organized_package',
@@ -144,7 +135,30 @@ async function fetchMatchingOrganizedPackages({
         endDate: dep.endDate,
         seatsAvailable: dep.seatsAvailable,
         perPersonPriceInr: Math.round(perPerson),
-        totalGroupPriceInr: groupTotal,
+        totalGroupPriceInr: Math.round(groupTotal),
+        pricingBreakdown: {
+          basePerPersonInr: Math.round(perPerson),
+          travellers,
+          subtotalInr: Math.round(groupTotal),
+          weekendSurchargeInr: 0,
+          holidaySurchargeInr: 0,
+          seasonalSurchargeInr: 0,
+          offPeakDiscountInr: 0,
+          groupDiscountInr: 0,
+          gstTaxesInr: 0,
+          serviceBufferInr: 0,
+          totalTaxesAndFeesInr: 0,
+          totalGroupCostInr: Math.round(groupTotal),
+          note: isWeekendDep
+            ? 'Verified organizer weekend departure fare (taxes as listed in inclusions/exclusions)'
+            : 'Verified organizer departure fare (taxes as listed in inclusions/exclusions)',
+        },
+        datePricing: {
+          hasDates: Boolean(depIso),
+          startDate: depIso,
+          endDate: toIstDateKey(dep.endDate),
+          isWeekendDeparture: isWeekendDep,
+        },
         currency: pkg.currency || 'INR',
         available: true,
         pricingType: 'verified',
@@ -154,7 +168,7 @@ async function fetchMatchingOrganizedPackages({
       });
     }
   }
-  return results;
+  return { packages: results, unavailableOrganizedCount };
 }
 
 function isModeEligibleForStyle(modeKey, style, routeKm) {
@@ -179,6 +193,7 @@ async function computeRoutePackagePricing({
   interests = [],
   selectedAddOns = [],
   totalBudgetLimitInr = null,
+  externalHolidays = [],
   lang = 'en',
 }) {
   const profile = travellerProfile || buildTravellerProfile({ travellers, travellerAges });
@@ -186,31 +201,40 @@ async function computeRoutePackagePricing({
   const nDays = Math.max(1, Math.min(30, Number(days) || 4));
   const originName = origin?.name || comparison?.from || '';
   const destName = destination?.name || comparison?.to || '';
-  const { factor: seasonFactor, label: seasonNote } = computeSeasonFactor(startDate, exploreData);
-  const interestFactor = Array.isArray(interests) && interests.length > 0
-    ? 1 + Math.min(0.08, interests.length * 0.02)
-    : 1;
+  const countryCode = destination?.countryCode || 'IN';
+  const cleanStartDate = isValidIsoDate(String(startDate || '').trim()) ? String(startDate).trim() : '';
 
-  const [organizedPackages] = await Promise.all([
-    fetchMatchingOrganizedPackages({
-      originName,
-      destinationName: destName,
-      startDate,
-      days: nDays,
-      travellers: nTrav,
-      style,
-      accommodationType,
-      interests,
-    }).catch(() => []),
-  ]);
+  const dateProfile = computeDatePricingProfile({
+    startDate: cleanStartDate,
+    days: nDays,
+    nights: Math.max(1, nDays - 1),
+    exploreData,
+    externalHolidays,
+    countryCode,
+  });
+  const seasonNote = dateProfile.seasonLabel;
+
+  const orgRes = await fetchMatchingOrganizedPackages({
+    originName,
+    destinationName: destName,
+    startDate: cleanStartDate,
+    days: nDays,
+    travellers: nTrav,
+    style,
+    accommodationType,
+    interests,
+  }).catch(() => ({ packages: [], unavailableOrganizedCount: 0 }));
+  const organizedPackages = Array.isArray(orgRes?.packages) ? orgRes.packages : [];
+  const unavailableOrganizedCount = Number(orgRes?.unavailableOrganizedCount || 0);
 
   const modes = Array.isArray(comparison?.modes) ? comparison.modes : [];
   const eligibleModes = modes.filter((m) => (
-    m && m.available === true && m.typicalCostPerPerson != null && isModeEligibleForStyle(m.mode, style, m.distanceKm || route?.distanceKm || 0)
+    m && m.available === true && Number.isFinite(Number(m.typicalCostPerPerson)) && Number(m.typicalCostPerPerson) >= 0
+    && isModeEligibleForStyle(m.mode, style, m.distanceKm || route?.distanceKm || 0)
   ));
   const fallbackModes = eligibleModes.length
     ? eligibleModes
-    : modes.filter((m) => m && m.available === true && m.typicalCostPerPerson != null);
+    : modes.filter((m) => m && m.available === true && Number.isFinite(Number(m.typicalCostPerPerson)) && Number(m.typicalCostPerPerson) >= 0);
 
   const routePackages = fallbackModes.map((m) => {
     const budget = calculateTripBudget({
@@ -224,12 +248,19 @@ async function computeRoutePackagePricing({
       selectedAddOns,
       totalBudgetLimitInr,
       dailyRates: exploreData?.profile?.estimatedDailyBudgetInr,
+      startDate: cleanStartDate,
+      exploreData,
+      externalHolidays,
+      countryCode,
+      interests,
       lang,
     });
 
-    const combinedFactor = Number((seasonFactor * interestFactor).toFixed(4));
-    const adjustedGroup = Math.max(100, round50(budget.totalGroupCostInr * combinedFactor));
-    const adjustedPerPerson = Math.round(adjustedGroup / nTrav);
+    const adjustedGroup = budget.totalGroupCostInr;
+    const adjustedPerPerson = budget.perPersonCostInr;
+    if (!Number.isFinite(adjustedGroup) || adjustedGroup <= 0 || !Number.isFinite(adjustedPerPerson) || adjustedPerPerson <= 0) {
+      return null;
+    }
 
     const bookingLinks = Array.isArray(m.bookingLinks) && m.bookingLinks.length
       ? m.bookingLinks
@@ -240,7 +271,7 @@ async function computeRoutePackagePricing({
     const stayBookingLinks = destName ? [
       {
         provider: 'Booking.com',
-        url: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(destName)}${startDate ? `&checkin=${encodeURIComponent(startDate)}` : ''}&group_adults=${nTrav}`,
+        url: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(destName)}${cleanStartDate ? `&checkin=${encodeURIComponent(cleanStartDate)}` : ''}&group_adults=${nTrav}`,
       },
       {
         provider: 'MakeMyTrip Hotels',
@@ -248,12 +279,16 @@ async function computeRoutePackagePricing({
       },
     ] : [];
     const ageQuery = profile.ages?.length ? `&ages=${profile.ages.join(',')}` : '';
-    const dateQuery = startDate ? `&startDate=${encodeURIComponent(startDate)}` : '';
+    const dateQuery = cleanStartDate ? `&startDate=${encodeURIComponent(cleanStartDate)}` : '';
     const tripsSearchUrl = `/trips?${new URLSearchParams({
       ...(originName ? { from: originName } : {}),
       ...(destName ? { q: destName } : {}),
       travellers: String(nTrav),
     }).toString()}${dateQuery}${ageQuery}`;
+
+    const weekendNote = budget.pricingBreakdown?.weekendNights > 0
+      ? `${budget.pricingBreakdown.weekendNights} weekend night${budget.pricingBreakdown.weekendNights > 1 ? 's' : ''} (+${Math.round(budget.pricingBreakdown.weekendSurchargeRate * 100)}% stay)`
+      : '';
 
     return {
       id: `route:${m.mode}:${style}:${accommodationType}`,
@@ -269,38 +304,32 @@ async function computeRoutePackagePricing({
       durationText: m.duration || '',
       style,
       accommodationType,
-      departureDate: startDate || null,
+      departureDate: cleanStartDate || null,
+      endDate: budget.datePricing?.endDate || null,
       seatsAvailable: null,
       perPersonPriceInr: adjustedPerPerson,
       totalGroupPriceInr: adjustedGroup,
       perCategoryBreakdown: budget.perCategoryBreakdown,
       perMemberBreakdown: budget.perMemberBreakdown,
-      budgetSummary: {
-        ...budget,
-        totalGroupCostInr: adjustedGroup,
-        perPersonCostInr: adjustedPerPerson,
-        dailyAverageGroupInr: Math.round(adjustedGroup / nDays),
-        dailyAveragePerPersonInr: Math.round(adjustedPerPerson / nDays),
-        ...(budget.budgetLimitInr != null ? {
-          remainingInr: budget.budgetLimitInr - adjustedGroup,
-          overBudget: (budget.budgetLimitInr - adjustedGroup) < 0,
-          exceededByInr: Math.max(0, adjustedGroup - budget.budgetLimitInr),
-        } : {}),
-      },
+      datePricing: budget.datePricing,
+      pricingBreakdown: budget.pricingBreakdown,
+      budgetSummary: budget,
       currency: 'INR',
       available: true,
       pricingType: m.pricingType === 'verified' ? 'verified' : 'estimate',
       availabilityStatus: m.availabilityStatus || 'Available',
       highlights: [
         seasonNote,
+        weekendNote,
+        budget.pricingBreakdown?.holidayNote || '',
         ...(Array.isArray(interests) && interests.length ? [`Tailored for ${interests.join(', ')}`] : []),
         m.ageAdjustedNote || m.comfort || '',
-      ].filter(Boolean).slice(0, 3),
+      ].filter(Boolean).slice(0, 4),
       bookingLinks,
       stayBookingLinks,
       tripsSearchUrl,
     };
-  });
+  }).filter(Boolean);
 
   // Only keep genuinely available packages with valid positive pricing
   const allCandidates = [...organizedPackages, ...routePackages]
@@ -309,6 +338,8 @@ async function computeRoutePackagePricing({
   if (!allCandidates.length) {
     return {
       currency: 'INR',
+      pricingAvailable: false,
+      unavailableReason: 'Pricing data is currently unavailable for the selected route, dates, and preferences.',
       availableCount: 0,
       minGroupPriceInr: null,
       maxGroupPriceInr: null,
@@ -319,6 +350,7 @@ async function computeRoutePackagePricing({
       selectedPackage: null,
       budgetCapBelowMinimum: false,
       seasonNote,
+      datePricing: dateProfile,
       packages: [],
     };
   }
@@ -335,7 +367,7 @@ async function computeRoutePackagePricing({
   const minPerPersonInr = Math.min(...allCandidates.map((p) => p.perPersonPriceInr));
   const maxPerPersonInr = Math.max(...allCandidates.map((p) => p.perPersonPriceInr));
 
-  const cleanBudgetCap = totalBudgetLimitInr != null && Number(totalBudgetLimitInr) > 0
+  const cleanBudgetCap = totalBudgetLimitInr != null && Number.isFinite(Number(totalBudgetLimitInr)) && Number(totalBudgetLimitInr) > 0
     ? Math.round(Number(totalBudgetLimitInr))
     : null;
   const budgetCapBelowMinimum = Boolean(cleanBudgetCap !== null && cleanBudgetCap < minGroupPriceInr);
@@ -354,6 +386,9 @@ async function computeRoutePackagePricing({
 
   return {
     currency: 'INR',
+    pricingAvailable: true,
+    unavailableReason: '',
+    unavailableOrganizedCount,
     availableCount: rangedPackages.length,
     minGroupPriceInr,
     maxGroupPriceInr,
@@ -365,10 +400,12 @@ async function computeRoutePackagePricing({
     budgetCapBelowMinimum,
     budgetLimitInr: cleanBudgetCap,
     seasonNote,
+    datePricing: dateProfile,
     criteriaSummary: {
       from: originName,
       to: destName,
-      startDate: startDate || '',
+      startDate: cleanStartDate,
+      endDate: dateProfile.endDate || '',
       days: nDays,
       travellers: nTrav,
       summaryLabel: profile.summaryLabel,

@@ -206,7 +206,13 @@ export default function PlannerBudgetAndAddOnsTab({
             <p role="alert" className="mt-1 text-xs font-semibold text-danger">{budgetErr}</p>
           )}
 
-          {budgetSummary && (
+          {budgetSummary?.pricingAvailable === false && (
+            <div role="status" className="mt-4 rounded-2xl border border-warning/35 bg-warning-bg/40 px-3.5 py-2.5 text-xs font-bold text-warning">
+              Pricing data is currently unavailable for the selected dates and route. Please adjust your selections or retry.
+            </div>
+          )}
+
+          {budgetSummary && budgetSummary.pricingAvailable !== false && (
             <>
               <div className="mt-5 grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
                 <div className="min-w-0 rounded-2xl bg-ivory p-3 ring-1 ring-line">
@@ -272,18 +278,73 @@ export default function PlannerBudgetAndAddOnsTab({
                 </div>
               )}
 
-              <div className="mt-5 space-y-2.5">
-                {budgetSummary.breakdown.map((row) => (
-                  <div key={row.key} className="space-y-1 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-ink">
-                      <span className="min-w-0">{t(`budget:categories.${row.key}`, { defaultValue: row.label })}</span>
-                      <span className="num shrink-0">{money(row.amountInr, 'INR')} ({row.percent}%)</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-sand">
-                      <div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(4, row.percent)}%` }} />
-                    </div>
+              {budgetSummary.pricingBreakdown?.hasDates && (
+                <div data-testid="date-pricing-breakdown" className="mt-4 rounded-2xl border border-brand/20 bg-peach/25 p-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-ink">Date-Based Pricing Details</p>
+                    {budgetSummary.pricingBreakdown.monthsCovered?.length > 0 && (
+                      <span className="text-[10px] font-bold text-subtle">
+                        {budgetSummary.pricingBreakdown.monthsCovered.join(' → ')}
+                      </span>
+                    )}
                   </div>
-                ))}
+                  <p className="mt-1 text-[11px] font-semibold text-ink">{budgetSummary.pricingBreakdown.seasonLabel}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-ink ring-1 ring-line">
+                      Weekday: {budgetSummary.pricingBreakdown.weekdayNights}N
+                    </span>
+                    <span className={cx('rounded-full px-2 py-0.5', budgetSummary.pricingBreakdown.weekendNights > 0 ? 'bg-peach text-brand-ink' : 'bg-white text-subtle ring-1 ring-line')}>
+                      Weekend (Fri/Sat): {budgetSummary.pricingBreakdown.weekendNights}N
+                    </span>
+                    {budgetSummary.datePricing?.spansYearBoundary && (
+                      <span className="rounded-full bg-white px-2 py-0.5 text-ink ring-1 ring-line">Cross-year</span>
+                    )}
+                    {budgetSummary.datePricing?.includesLeapDay && (
+                      <span className="rounded-full bg-white px-2 py-0.5 text-brand-ink ring-1 ring-brand/30">Leap day (Feb 29)</span>
+                    )}
+                  </div>
+                  {budgetSummary.pricingBreakdown.holidayNote && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-warning">{budgetSummary.pricingBreakdown.holidayNote}</p>
+                  )}
+                  {budgetSummary.pricingBreakdown.dailyBreakdown?.length > 0 && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-[11px] font-extrabold text-brand-ink hover:underline">
+                        View daily rate schedule ({budgetSummary.pricingBreakdown.dailyBreakdown.length} days)
+                      </summary>
+                      <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1 text-[11px]">
+                        {budgetSummary.pricingBreakdown.dailyBreakdown.map((d) => (
+                          <li key={d.date} className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-2 py-1 ring-1 ring-line/60">
+                            <span className="min-w-0 truncate text-ink">
+                              <strong className="font-bold">D{d.dayNumber}</strong> · {d.date} ({d.dayName})
+                              {d.isWeekendNight ? ' · Wknd' : ''}
+                              {d.isHoliday ? ` · ${d.holidayName}` : ''}
+                            </span>
+                            <span className="num shrink-0 font-bold text-ink">{money(d.dayTotalInr, 'INR')}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-5 space-y-2.5">
+                {budgetSummary.breakdown.map((row) => {
+                  const isDiscount = row.amountInr < 0 || row.isDiscount;
+                  return (
+                    <div key={row.key} className="space-y-1 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-ink">
+                        <span className="min-w-0">{t(`budget:categories.${row.key}`, { defaultValue: row.label })}</span>
+                        <span className={cx('num shrink-0', isDiscount && 'text-success')}>
+                          {isDiscount ? `−${money(Math.abs(row.amountInr), 'INR')}` : money(row.amountInr, 'INR')} ({row.percent}%)
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-sand">
+                        <div className={cx('h-full rounded-full', isDiscount ? 'bg-success' : 'bg-brand')} style={{ width: `${Math.max(4, Math.min(100, row.percent))}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="mt-5 border-t border-line pt-4">

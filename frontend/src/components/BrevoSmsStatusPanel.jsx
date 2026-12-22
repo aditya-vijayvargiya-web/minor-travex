@@ -3,22 +3,24 @@ import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { Badge } from './ui';
 
 /**
- * Displays read-only SMS gateway status derived from backend/.env.
- * Never prompts for or accepts Twilio secrets in the browser UI.
+ * Displays read-only Brevo Transactional SMS status derived from backend/.env.
+ * Never prompts for or accepts Brevo secrets in browser UI.
  */
-export default function GrantSmsAccessPanel({
+export default function BrevoSmsStatusPanel({
   smsStatus,
   compact = false,
   title,
 }) {
   const { t } = useTranslation('common');
-  const isTwilioLive = Boolean(smsStatus?.configured && !smsStatus?.simulated);
-  const isDevSandbox = Boolean(smsStatus?.configured && smsStatus?.simulated);
+  const isBrevoSmsReady = Boolean(
+    smsStatus?.configured
+    && smsStatus?.provider === 'brevo'
+  );
 
-  if (isTwilioLive) {
+  if (isBrevoSmsReady) {
     return (
       <div
-        data-testid="sms-permission-panel"
+        data-testid="brevo-sms-panel"
         className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-success-bg/50 px-4 py-3 text-xs"
       >
         <span className="inline-flex min-w-0 items-center gap-2 font-bold text-[#2a5a3d]">
@@ -30,24 +32,9 @@ export default function GrantSmsAccessPanel({
     );
   }
 
-  if (isDevSandbox) {
-    return (
-      <div
-        data-testid="sms-permission-panel"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-sand/60 px-4 py-3 text-xs"
-      >
-        <span className="inline-flex min-w-0 items-center gap-2 font-bold text-ink">
-          <CheckCircle2 className="size-4 shrink-0 text-[#0F766E]" aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{t('permissions.smsSandbox')}</span>
-        </span>
-        <Badge tone="neutral">{t('permissions.localDev')}</Badge>
-      </div>
-    );
-  }
-
   return (
     <div
-      data-testid="sms-permission-panel"
+      data-testid="brevo-sms-panel"
       className={`space-y-1.5 rounded-2xl border border-[#f1dcae] bg-warning-bg/70 text-left ${compact ? 'p-3.5' : 'p-4'}`}
     >
       <p className="flex items-center gap-1.5 text-sm font-extrabold text-[#5a3b06]">
@@ -55,7 +42,7 @@ export default function GrantSmsAccessPanel({
         {title || t('permissions.smsTitle')}
       </p>
       <p className="text-xs leading-relaxed text-[#6b4a0c] [overflow-wrap:anywhere]">
-        {t('permissions.smsUnavailableDesc')}
+        {smsStatus?.reason || t('permissions.smsUnavailableDesc')}
       </p>
     </div>
   );

@@ -8,7 +8,7 @@ import useAsync from '../lib/useAsync';
 import { emailDomainError, passwordError } from '../lib/validation';
 import { Button, Input, Modal, Notice } from './ui';
 import { PasswordInput, PasswordStrengthMeter } from './PasswordStrengthMeter';
-import GrantSmtpAccessPanel from './GrantSmtpAccessPanel';
+import BrevoEmailStatusPanel from './BrevoEmailStatusPanel';
 
 /**
  * Three-step email OTP password reset flow:
@@ -37,7 +37,7 @@ export function ForgotPasswordOtpFlow({
   const [msgText, setMsgText] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [cooldown, setCooldown] = useState(0);
-  const [needsSmtpGrant, setNeedsSmtpGrant] = useState(false);
+  const [needsEmailConfig, setNeedsEmailConfig] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -58,13 +58,13 @@ export function ForgotPasswordOtpFlow({
     try {
       const res = await api.post('/auth/forgot-password/request-otp', { email: cleanEmail, channel: 'email' });
       setMsgText(res?.message || t('auth:security.otpSentToast'));
-      setNeedsSmtpGrant(false);
+      setNeedsEmailConfig(false);
       setStep('otp');
       setOtp('');
       setCooldown(60);
     } catch (err) {
       if (err.code === 'MAIL_NOT_CONFIGURED' || err.status === 503 || err.details?.needsPermission) {
-        setNeedsSmtpGrant(true);
+        setNeedsEmailConfig(true);
         caps.reload({ silent: true });
       }
       setErrMsg(err.message);
@@ -202,20 +202,20 @@ export function ForgotPasswordOtpFlow({
     );
   }
 
-  const smtpMissing = Boolean((caps.data && !(caps.data?.email?.configured && caps.data?.email?.provider === 'smtp' && !caps.data?.email?.simulated)) || needsSmtpGrant);
+  const emailMissing = Boolean((caps.data && !(caps.data?.email?.configured && caps.data?.email?.provider === 'brevo')) || needsEmailConfig);
 
   return (
     <div className="space-y-4">
-      {smtpMissing && (
-        <GrantSmtpAccessPanel
+      {emailMissing && (
+        <BrevoEmailStatusPanel
           compact
           emailStatus={caps.data?.email}
           onGranted={() => {
-            setNeedsSmtpGrant(false);
+            setNeedsEmailConfig(false);
             setErrMsg('');
             caps.reload({ silent: true });
           }}
-          title={t('auth:account.smtpNeededResetOtp')}
+          title={t('auth:account.emailNeededResetOtp')}
         />
       )}
       <form onSubmit={requestOtp} className="space-y-4">

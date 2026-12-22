@@ -42,6 +42,10 @@ export function getRealtimeSocket() {
   return sharedSocket;
 }
 
+export function isRealtimeUnavailable() {
+  return socketUnavailable;
+}
+
 export function disconnectRealtimeSocket() {
   consecutiveErrors = 0;
   socketUnavailable = false;

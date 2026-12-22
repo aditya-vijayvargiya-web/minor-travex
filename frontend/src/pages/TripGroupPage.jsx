@@ -94,11 +94,27 @@ export default function TripGroupPage({ organiserView = false }) {
     return () => { live = false; };
   }, [departureId, markRead]);
 
-  // Real-time Socket.IO room lifecycle, offline catch-up sync, typing, moderation, and revocation.
+  // Real-time Socket.IO room lifecycle, offline catch-up sync, HTTP polling fallback, typing, moderation, and revocation.
   useEffect(() => {
     if (!info) return undefined;
+    let active = true;
+    const pollCatchUp = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      try {
+        const m = await api.get(`/groups/${departureId}/messages`, {
+          params: latest.current ? { after: latest.current } : undefined,
+        });
+        if (!active || !m?.items?.length) return;
+        mergeIncoming(m.items);
+        if (m.items.some((x) => !x.mine)) markRead();
+      } catch { /* ignore transient poll errors */ }
+    };
+
     const socket = getRealtimeSocket();
-    if (!socket) return undefined;
+    const pollTimer = setInterval(() => {
+      if (!socket?.connected) pollCatchUp();
+    }, 5000);
+    if (!socket) return () => { active = false; clearInterval(pollTimer); };
 
     const joinRoom = () => {
       socket.emit('group:join', { departureId, since: latest.current }, (ack) => {
@@ -162,6 +178,8 @@ export default function TripGroupPage({ organiserView = false }) {
     if (socket.connected) joinRoom();
 
     return () => {
+      active = false;
+      clearInterval(pollTimer);
       clearTimeout(typingTimerRef.current);
       socket.emit('group:leave', { departureId });
       socket.off('connect', onConnect);

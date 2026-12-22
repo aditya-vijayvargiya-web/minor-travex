@@ -12,7 +12,7 @@ import { Badge, Button, Input, Notice } from './ui';
 import { PasswordInput, PasswordStrengthMeter } from './PasswordStrengthMeter';
 import ForgotPasswordOtpModal from './ForgotPasswordOtpModal';
 import PhoneOtpVerificationCard from './PhoneOtpVerificationCard';
-import GrantSmtpAccessPanel from './GrantSmtpAccessPanel';
+import BrevoEmailStatusPanel from './BrevoEmailStatusPanel';
 
 export default function AccountSecurityCard({ className = '' }) {
   const { t } = useTranslation(['auth', 'common']);
@@ -31,7 +31,7 @@ export default function AccountSecurityCard({ className = '' }) {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [verifying, setVerifying] = useState(false);
-  const [needsSmtpGrant, setNeedsSmtpGrant] = useState(false);
+  const [needsEmailConfig, setNeedsEmailConfig] = useState(false);
 
   if (!user) return null;
 
@@ -81,7 +81,7 @@ export default function AccountSecurityCard({ className = '' }) {
       }
     } catch (err) {
       if (err.code === 'MAIL_NOT_CONFIGURED' || err.status === 503 || err.details?.needsPermission) {
-        setNeedsSmtpGrant(true);
+        setNeedsEmailConfig(true);
         caps.reload({ silent: true });
       }
       toast.error(err.message);
@@ -102,7 +102,7 @@ export default function AccountSecurityCard({ className = '' }) {
       toast.success(t('auth:security.emailVerifiedToast'));
     } catch (err) {
       if (err.code === 'MAIL_NOT_CONFIGURED' || err.status === 503 || err.details?.needsPermission) {
-        setNeedsSmtpGrant(true);
+        setNeedsEmailConfig(true);
         caps.reload({ silent: true });
       }
       toast.error(err.message);
@@ -145,15 +145,15 @@ export default function AccountSecurityCard({ className = '' }) {
               <Button size="sm" variant="secondary" className="shrink-0" loading={verifying} onClick={sendVerifyOtp}>{t('auth:security.sendOtp')}</Button>
             )}
           </div>
-          {(needsSmtpGrant || (caps.data && !(caps.data?.email?.configured && caps.data?.email?.provider === 'smtp' && !caps.data?.email?.simulated))) && (
-            <GrantSmtpAccessPanel
+          {(needsEmailConfig || (caps.data && !(caps.data?.email?.configured && caps.data?.email?.provider === 'brevo'))) && (
+            <BrevoEmailStatusPanel
               compact
               emailStatus={caps.data?.email}
               onGranted={() => {
-                setNeedsSmtpGrant(false);
+                setNeedsEmailConfig(false);
                 caps.reload({ silent: true });
               }}
-              title={t('auth:account.smtpNeededEmailOtp')}
+              title={t('auth:account.emailNeededEmailOtp')}
             />
           )}
           {otpSent && (

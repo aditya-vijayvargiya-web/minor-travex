@@ -11,39 +11,63 @@ const { assertValidObjectId } = require('./shared');
 const { emitAnnouncementEvent } = require('../../realtime');
 const { effectiveLang } = require('../../utils/locale');
 const { msg, reqMsg } = require('../../locales/messages');
+const { isPhone } = require('../../utils/text');
+const { parseStrictDateInput, startOfTodayIst, toIstDateKey } = require('../../utils/dateValidation');
+
+const MAX_DEPARTURE_PRICE = 5000000;
 
 function startOfToday() {
-  return new Date(new Date().toDateString());
+  return startOfTodayIst();
 }
 
 function parseDeparture(body, existing, lang = 'en') {
   const out = {};
-  const date = (v, label) => {
-    const d = new Date(v);
-    if (Number.isNaN(d.getTime())) throw badRequest(msg(lang, 'operator.invalidDateField', { label }));
+  const date = (v, label, endOfDay = false) => {
+    const d = parseStrictDateInput(v, { endOfDay });
+    if (!d) throw badRequest(msg(lang, 'operator.invalidDateField', { label }));
     return d;
   };
   if (body.startDate !== undefined) out.startDate = date(body.startDate, 'Departure date');
   if (body.endDate !== undefined) out.endDate = date(body.endDate, 'Return date');
-  if (body.bookingDeadline !== undefined) out.bookingDeadline = body.bookingDeadline ? date(body.bookingDeadline, 'Booking deadline') : null;
-  const startChanged = !existing || (out.startDate && new Date(out.startDate).getTime() !== new Date(existing.startDate).getTime());
-  if (out.startDate && startChanged && out.startDate < startOfToday()) {
+  if (body.bookingDeadline !== undefined) {
+    out.bookingDeadline = body.bookingDeadline ? date(body.bookingDeadline, 'Booking deadline') : null;
+  }
+  const todayStart = startOfToday();
+  const existingStartKey = existing?.startDate ? toIstDateKey(existing.startDate) : '';
+  const nextStartKey = out.startDate ? toIstDateKey(out.startDate) : '';
+  const startChanged = !existing || (out.startDate && nextStartKey !== existingStartKey);
+  if (out.startDate && startChanged && out.startDate < todayStart) {
     throw badRequest(msg(lang, 'operator.departureDateTodayOrLater'));
   }
-  const deadlineChanged = !existing || (out.bookingDeadline && (!existing.bookingDeadline || new Date(out.bookingDeadline).getTime() !== new Date(existing.bookingDeadline).getTime()));
-  if (out.bookingDeadline && deadlineChanged && out.bookingDeadline < startOfToday()) {
+  const existingDeadlineKey = existing?.bookingDeadline ? toIstDateKey(existing.bookingDeadline) : '';
+  const nextDeadlineKey = out.bookingDeadline ? toIstDateKey(out.bookingDeadline) : '';
+  const deadlineChanged = !existing || (out.bookingDeadline && (!existing.bookingDeadline || nextDeadlineKey !== existingDeadlineKey));
+  if (out.bookingDeadline && deadlineChanged && out.bookingDeadline < todayStart) {
     throw badRequest(msg(lang, 'operator.bookingDeadlineTodayOrLater'));
   }
   if (body.price !== undefined) {
-    out.price = Number(body.price);
-    if (!Number.isFinite(out.price) || out.price < 0) throw badRequest(msg(lang, 'operator.pricePositive'));
+    const rawPrice = typeof body.price === 'string' ? body.price.trim() : body.price;
+    if (rawPrice === '' || rawPrice === null) {
+      throw badRequest(msg(lang, 'operator.pricePositive'));
+    }
+    const numPrice = Number(rawPrice);
+    if (!Number.isFinite(numPrice) || numPrice < 0 || numPrice > MAX_DEPARTURE_PRICE) {
+      throw badRequest(numPrice > MAX_DEPARTURE_PRICE ? `Price cannot exceed ₹${MAX_DEPARTURE_PRICE.toLocaleString('en-IN')}` : msg(lang, 'operator.pricePositive'));
+    }
+    out.price = Math.round(numPrice * 100) / 100;
   }
   if (body.totalCapacity !== undefined) {
-    out.totalCapacity = Number(body.totalCapacity);
-    if (!Number.isInteger(out.totalCapacity) || out.totalCapacity < 1 || out.totalCapacity > 500) throw badRequest(msg(lang, 'operator.capacityRange'));
+    const rawCap = typeof body.totalCapacity === 'string' ? body.totalCapacity.trim() : body.totalCapacity;
+    out.totalCapacity = rawCap === '' || rawCap === null ? NaN : Number(rawCap);
+    if (!Number.isInteger(out.totalCapacity) || out.totalCapacity < 1 || out.totalCapacity > 500) {
+      throw badRequest(msg(lang, 'operator.capacityRange'));
+    }
   }
   for (const k of ['pickupPoint', 'reportingTime', 'driverName', 'driverPhone', 'vehicleModel', 'vehicleNumber']) {
     if (body[k] !== undefined) out[k] = String(body[k] || '').trim();
+  }
+  if (out.driverPhone && !isPhone(out.driverPhone)) {
+    throw badRequest('Enter a valid driver phone number');
   }
   if (out.vehicleNumber !== undefined) out.vehicleNumber = out.vehicleNumber.toUpperCase();
   if (body.status !== undefined) {
@@ -59,6 +83,21 @@ function parseDeparture(body, existing, lang = 'en') {
   const deadline = out.bookingDeadline !== undefined ? out.bookingDeadline : existing?.bookingDeadline;
   if (deadline && start && deadline > start) throw badRequest(msg(lang, 'operator.deadlineBeforeDeparture'));
   return out;
+}
+
+async function assertNoDuplicateDeparture({ packageId, startDate, endDate, excludeId = null }) {
+  if (!packageId || !startDate || !endDate) return;
+  const q = {
+    package: packageId,
+    startDate,
+    endDate,
+    status: { $ne: 'cancelled' },
+    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+  };
+  const dup = await TripDeparture.exists(q);
+  if (dup) {
+    throw conflict('An active departure with these exact start and return dates already exists for this package');
+  }
 }
 
 async function ownDeparture(req) {
@@ -82,6 +121,7 @@ router.post('/packages/:id/departures', loadOperator(), asyncHandler(async (req,
     data.price = pkg.basePrice;
   }
   if (!data.totalCapacity) throw badRequest(msg(lang, 'operator.capacityRequired'));
+  await assertNoDuplicateDeparture({ packageId: pkg._id, startDate: data.startDate, endDate: data.endDate });
   const dep = await TripDeparture.create({ ...data, package: pkg._id, operator: pkg.operator, seatsAvailable: data.totalCapacity });
   await invalidatePublicTravelCache();
   res.status(201).json({ success: true, data: dep });
@@ -93,6 +133,12 @@ router.put('/departures/:id', loadOperator(), asyncHandler(async (req, res) => {
   const beforeSnapshot = dep.toObject();
   await expireStaleBookings({ departureId: dep._id });
   const data = parseDeparture(req.body || {}, dep, lang);
+  const nextStart = data.startDate || dep.startDate;
+  const nextEnd = data.endDate || dep.endDate;
+  const nextStatus = data.status || dep.status;
+  if (nextStatus !== 'cancelled' && (data.startDate || data.endDate)) {
+    await assertNoDuplicateDeparture({ packageId: dep.package, startDate: nextStart, endDate: nextEnd, excludeId: dep._id });
+  }
   const { totalCapacity, ...setFields } = data;
   const cancelRequested = data.status === 'cancelled';
 
@@ -163,9 +209,17 @@ router.get('/departures/:id', loadOperator(), asyncHandler(async (req, res) => {
 router.post('/departures/:id/announcements', loadOperator(), asyncHandler(async (req, res) => {
   const dep = await ownDeparture(req);
   const { title, body, kind, pinned } = req.body || {};
+  const cleanTitle = String(title || '').trim();
+  const cleanBody = String(body || '').trim();
+  if (cleanTitle.length < 3 || cleanTitle.length > 160) {
+    throw badRequest('Announcement title must be between 3 and 160 characters');
+  }
+  if (cleanBody.length < 3 || cleanBody.length > 2000) {
+    throw badRequest('Announcement message must be between 3 and 2000 characters');
+  }
   const a = await TripAnnouncement.create({
     departure: dep._id, package: dep.package, operator: dep.operator, author: req.user._id,
-    title, body, kind: ['announcement', 'pickup', 'instruction', 'itinerary'].includes(kind) ? kind : 'announcement', pinned: Boolean(pinned),
+    title: cleanTitle, body: cleanBody, kind: ['announcement', 'pickup', 'instruction', 'itinerary'].includes(kind) ? kind : 'announcement', pinned: Boolean(pinned),
   });
   emitAnnouncementEvent({ departureId: dep._id, announcement: a });
   res.status(201).json({ success: true, data: a });

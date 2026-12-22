@@ -91,13 +91,19 @@ function presentCard(pkg, departures, operator, rating = null) {
 }
 
 async function approvedOperatorMap(filter = {}) {
-  const ops = await Operator.find({ status: 'approved', ...filter }).lean();
+  const ops = await Operator.find(
+    { status: 'approved', ...filter },
+    '_id businessName slug location logoUrl verifiedAt status isDemo',
+  ).lean();
   return new Map(ops.map((o) => [String(o._id), o]));
 }
 
 async function departuresByPackage(packageIds) {
   if (!packageIds.length) return new Map();
-  const deps = await TripDeparture.find({ package: { $in: packageIds }, ...upcomingFilter() }).sort({ startDate: 1 }).lean();
+  const deps = await TripDeparture.find(
+    { package: { $in: packageIds }, ...upcomingFilter() },
+    'package startDate endDate price totalCapacity seatsAvailable bookingDeadline pickupPoint reportingTime status completedAt driverName driverPhone vehicleModel vehicleNumber',
+  ).sort({ startDate: 1 }).lean();
   const map = new Map();
   for (const d of deps) {
     const k = String(d.package);
@@ -162,6 +168,62 @@ async function ratingsByPackage(packageIds) {
     { $group: { _id: '$package', average: { $avg: '$rating' }, count: { $sum: 1 } } },
   ]);
   return new Map(agg.map((r) => [String(r._id), { average: Math.round(r.average * 10) / 10, count: r.count }]));
+}
+
+async function loadCatalogRowsLight(pkgQuery = {}) {
+  const opMap = await approvedOperatorMap();
+  const opIds = [...opMap.keys()];
+  if (!opIds.length) return [];
+  const pkgs = await TripPackage.find(
+    {
+      $and: [
+        pkgQuery && Object.keys(pkgQuery).length ? pkgQuery : {},
+        { status: 'published', approvalStatus: { $ne: 'rejected' }, operator: { $in: opIds } },
+      ],
+    },
+    'slug title destination region country startLocation categories activities durationDays durationNights coverImage summary currency basePrice operator destinationRefs departureCityRefs isDemo',
+  ).sort({ createdAt: -1 }).lean();
+  if (!pkgs.length) return [];
+  const pkgIds = pkgs.map((p) => p._id);
+  const placeIds = [...new Set(pkgs.flatMap((p) => [...(p.destinationRefs || []), ...(p.departureCityRefs || [])]).map(String))];
+  const [deps, places, landscapes] = await Promise.all([
+    TripDeparture.find(
+      { package: { $in: pkgIds }, ...upcomingFilter() },
+      'package startDate endDate price totalCapacity seatsAvailable bookingDeadline status',
+    ).sort({ startDate: 1 }).lean(),
+    placeIds.length
+      ? Place.find({ _id: { $in: placeIds }, contentStatus: 'published' }, 'slug name kind landscapes').lean()
+      : Promise.resolve([]),
+    placeIds.length
+      ? Landscape.find({ contentStatus: 'published' }, 'slug').lean()
+      : Promise.resolve([]),
+  ]);
+  const depMap = new Map();
+  for (const d of deps) {
+    const k = String(d.package);
+    if (!depMap.has(k)) depMap.set(k, []);
+    depMap.get(k).push(d);
+  }
+  const pMap = new Map(places.map((p) => [String(p._id), p]));
+  const lMap = new Map(landscapes.map((l) => [String(l._id), l.slug]));
+  return pkgs.map((p) => {
+    const pkgDeps = depMap.get(String(p._id)) || [];
+    const dest = (p.destinationRefs || []).map((id) => pMap.get(String(id))).filter(Boolean);
+    const depCities = (p.departureCityRefs || []).map((id) => pMap.get(String(id))).filter(Boolean);
+    const card = presentCard(p, pkgDeps, opMap.get(String(p.operator)));
+    return {
+      card: {
+        ...card,
+        places: {
+          destinations: dest.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
+          departureCities: depCities.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
+        },
+        landscapes: [...new Set(dest.flatMap((d) => (d.landscapes || []).map((id) => lMap.get(String(id))).filter(Boolean)))],
+      },
+      deps: pkgDeps,
+      pkg: p,
+    };
+  });
 }
 
 async function listCards(pkgQuery = {}, { limit } = {}) {
@@ -596,6 +658,7 @@ module.exports = {
   presentDeparture,
   isBookable,
   listCards,
+  loadCatalogRowsLight,
   queryTripCards,
   departuresByPackage,
   approvedOperatorMap,

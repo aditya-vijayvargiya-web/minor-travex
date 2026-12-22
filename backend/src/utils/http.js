@@ -10,7 +10,7 @@ const badRequest = (msg, details) => new HttpError(400, msg, details);
 const unauthorized = (msg = 'Unauthorized') => new HttpError(401, msg);
 const notFoundErr = (msg = 'Not found') => new HttpError(404, msg);
 const forbidden = (msg = 'You do not have access to this resource') => new HttpError(403, msg);
-const conflict = (msg) => new HttpError(409, msg);
+const conflict = (msg, details) => new HttpError(409, msg, details);
 
 // Reads an optional query-string filter. Express parses `?status[$ne]=x` into an object, which
 // would reach MongoDB as an operator; only plain strings are accepted as filter values.

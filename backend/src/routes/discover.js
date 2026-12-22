@@ -71,6 +71,7 @@ router.post('/search', searchLimiter, optionalAuth, asyncHandler(async (req, res
       alternatives: out.alternatives,
       explanation: out.explanation,
       counts: { published: out.counts.published, exact: out.counts.exact },
+      ...(out.optimization ? { optimization: out.optimization } : {}),
     },
   });
 }));

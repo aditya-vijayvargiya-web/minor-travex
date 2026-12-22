@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { OtpRecord } = require('../models');
-const { getOtpConfig } = require('../config/email.config');
+const { getOtpConfig } = require('../config/otp.config');
 const { badRequest, HttpError } = require('../utils/http');
 
 function generateNumericOtp(length = 6) {

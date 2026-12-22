@@ -18,6 +18,7 @@ const { execFileSync } = require('child_process');
 
 // True when `pid` is a mongod for this dbPath whose parent server has died (re-parented to init).
 function isOrphanedMongod(pid, dbPath) {
+  if (process.platform === 'win32') return false;
   try {
     const out = execFileSync('ps', ['-o', 'ppid=,command=', '-p', String(pid)], { encoding: 'utf8' }).trim();
     const [ppid, ...cmd] = out.split(/\s+/);
@@ -55,8 +56,10 @@ function embeddedAllowed(env = process.env) {
 }
 
 function isReachabilityError(err) {
+  const name = String(err?.name || '');
   const msg = String(err && (err.message || err));
-  return /ENOTFOUND|querySrv|EAI_AGAIN|ECONNREFUSED|timed out|Server selection/i.test(msg);
+  return /Mongo(ServerSelection|Network|NetworkTimeout|PoolCleared)|MongooseServerSelection/i.test(name)
+    || /ENOTFOUND|querySrv|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ReplicaSetNoPrimary|timed out|Server selection|PoolCleared/i.test(msg);
 }
 
 async function startEmbeddedServer() {
@@ -121,13 +124,14 @@ async function connectDB() {
 
   const isServerless = Boolean(process.env.VERCEL);
   const baseOpts = {
-    serverSelectionTimeoutMS: isServerless ? 8000 : 12000,
-    connectTimeoutMS: isServerless ? 10000 : 15000,
-    socketTimeoutMS: 45000,
-    heartbeatFrequencyMS: 10000,
+    serverSelectionTimeoutMS: isServerless ? 8000 : 30000,
+    connectTimeoutMS: isServerless ? 10000 : 30000,
+    socketTimeoutMS: isServerless ? 45000 : 60000,
+    heartbeatFrequencyMS: isServerless ? 10000 : 30000,
+    serverMonitoringMode: 'poll',
     maxPoolSize: isServerless ? 5 : 15,
-    minPoolSize: 0,
-    maxIdleTimeMS: 30000,
+    minPoolSize: isServerless ? 0 : 2,
+    maxIdleTimeMS: isServerless ? 30000 : 120000,
     family: 4,
     retryReads: true,
     retryWrites: true,
@@ -174,6 +178,7 @@ async function connectDB() {
       models.TripGroup,
       models.GroupMember,
       models.GroupMessage,
+      models.SavedItinerary,
       models.ExternalCache,
     ]
       .filter(Boolean)

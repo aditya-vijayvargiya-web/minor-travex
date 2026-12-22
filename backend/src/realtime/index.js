@@ -3,7 +3,7 @@ const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
 const Redis = require('ioredis');
 const { User } = require('../models');
-const { resolveAllowedOrigins } = require('../config/origins');
+const { isOriginAllowed } = require('../config/origins');
 const { cleanEnv } = require('../config/sentinel');
 const { access, displayName } = require('../services/groups');
 const { fetchGroupMessages, postGroupMessage, presentMessage, redactSensitiveText } = require('../services/groupMessages');
@@ -232,12 +232,14 @@ async function setupRedisAdapterIfConfigured(io, env = process.env) {
 }
 
 async function attachRealtime(httpServer, env = process.env) {
+  const checkOrigin = (req, cb) => cb(null, isOriginAllowed(req, req?.headers?.origin, env));
   const io = new Server(httpServer, {
     path: '/socket.io',
-    cors: {
-      origin: (origin, cb) => cb(null, !origin || resolveAllowedOrigins(env).includes(origin)),
-      credentials: true,
+    allowRequest: (req, cb) => {
+      const ok = isOriginAllowed(req, req?.headers?.origin, env);
+      cb(ok ? null : 'Origin not allowed', ok);
     },
+    cors: (req, cb) => checkOrigin(req, (_err, ok) => cb(null, { origin: ok, credentials: true })),
     pingTimeout: 20000,
     pingInterval: 25000,
   });

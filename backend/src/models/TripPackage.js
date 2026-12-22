@@ -59,10 +59,10 @@ const tripPackageSchema = new mongoose.Schema(
     destinationRefs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Place', index: true }],
     departureCityRefs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Place', index: true }],
     categories: [{ type: String, enum: CATEGORIES }],
-    durationDays: { type: Number, min: 1, max: 60, default: null },
-    durationNights: { type: Number, min: 0, max: 60, default: null },
-    basePrice: { type: Number, min: 0, default: null },
-    currency: { type: String, default: 'INR', uppercase: true },
+    durationDays: { type: Number, min: 1, max: 60, default: null, validate: [(v) => v == null || Number.isInteger(v), 'Duration days must be a whole number'] },
+    durationNights: { type: Number, min: 0, max: 60, default: null, validate: [(v) => v == null || Number.isInteger(v), 'Duration nights must be a whole number'] },
+    basePrice: { type: Number, min: [0, 'Base price cannot be negative'], default: null, validate: [(v) => v == null || Number.isFinite(v), 'Base price must be a valid number'] },
+    currency: { type: String, default: 'INR', uppercase: true, trim: true, match: [/^[A-Z]{3}$/, 'Currency must be a 3-letter ISO code'] },
     coverImage: { type: String, default: '' },
     images: [{ type: String }],
     media: [mediaItemSchema],
@@ -96,7 +96,14 @@ const tripPackageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+tripPackageSchema.pre('validate', function validatePackageDurations() {
+  if (this.durationDays != null && this.durationNights != null && this.durationNights > this.durationDays) {
+    this.invalidate('durationNights', 'Duration nights cannot exceed duration days');
+  }
+});
+
 tripPackageSchema.index({ status: 1, approvalStatus: 1, createdAt: -1, _id: -1 });
+tripPackageSchema.index({ status: 1, approvalStatus: 1, startLocation: 1, destination: 1 });
 tripPackageSchema.index({ operator: 1, status: 1, approvalStatus: 1, createdAt: -1 });
 tripPackageSchema.index({ status: 1, durationDays: 1, basePrice: 1 });
 tripPackageSchema.index({ categories: 1, status: 1 });

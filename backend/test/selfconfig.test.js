@@ -5,14 +5,21 @@ const os = require('os');
 const path = require('path');
 
 const { validateEnv } = require('../src/config/env');
-const { getMailConfig, isDevMailFallbackActive, isEtherealConfig, normalizeSmtpHost, normalizeSmtpPass } = require('../src/config/email.config');
-const { sendEmail, mailStatus, setEmailSender } = require('../src/services/email.service');
-const { smsStatus, getSmsConfig } = require('../src/services/notifications/sms');
+const {
+  emailStatus,
+  sendEmail,
+  setEmailSender,
+  getBrevoEmailConfig,
+  inspectBrevoEmailConfig,
+  smsStatus,
+  getBrevoSmsConfig,
+  inspectBrevoSmsConfig,
+} = require('../src/services/brevo');
 const { getConfig: getAiConfig, status: aiStatus } = require('../src/services/ai/provider');
 const { interpret } = require('../src/services/discovery/interpret');
 const { connectDB, ensureDbConnected, disconnectDB, embeddedAllowed } = require('../src/config/db');
 
-test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP config (no Ethereal), demo creds, and public-only frontend/.env', async () => {
+test('bootstrap-env: idempotently creates secrets, local defaults, clean Brevo config (no Nodemailer/Twilio), demo creds, and public-only frontend/.env', async () => {
   const { bootstrapEnvironment, parseEnvText } = await import('../../scripts/bootstrap-env.mjs');
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'travex-bootstrap-'));
   try {
@@ -21,18 +28,8 @@ test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP co
     fs.writeFileSync(path.join(tmpRoot, 'backend', 'package.json'), '{"name":"travex-backend"}');
     fs.writeFileSync(path.join(tmpRoot, 'frontend', 'package.json'), '{"name":"travex-frontend"}');
 
-    let ethCalls = 0;
-    const first = await bootstrapEnvironment({
-      rootDir: tmpRoot,
-      quiet: true,
-      createTestAccountFn: async () => {
-        ethCalls += 1;
-        return { user: 'eth-user-1@ethereal.email', pass: 'eth-pass-1', smtp: { host: 'smtp.ethereal.email', port: 587, secure: false } };
-      },
-      verifyMailFn: async () => true,
-    });
+    const first = await bootstrapEnvironment({ rootDir: tmpRoot, quiet: true });
 
-    assert.equal(ethCalls, 0);
     const be1 = parseEnvText(fs.readFileSync(first.backendEnvPath, 'utf8'));
     const fe1 = parseEnvText(fs.readFileSync(first.frontendEnvPath, 'utf8'));
 
@@ -44,10 +41,14 @@ test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP co
     assert.equal(be1.AI_MODEL, 'travex-local-nlp');
     assert.equal(be1.MAP_PROVIDER, 'leaflet');
     assert.equal(be1.GOOGLE_MAPS_API_KEY, 'NOT_REQUIRED');
-    assert.equal(be1.SMS_PROVIDER, 'disabled');
-    assert.equal(be1.MAIL_PROVIDER, 'smtp');
-    assert.equal(be1.MAIL_HOST, '');
-    assert.equal(be1.MAIL_USER, '');
+    assert.equal(be1.BREVO_API_KEY, '');
+    assert.equal(be1.BREVO_SENDER_NAME, 'TraveX');
+    assert.equal(be1.BREVO_SENDER_EMAIL, '');
+    assert.equal(be1.BREVO_SMS_ENABLED, 'false');
+    assert.equal(be1.BREVO_SMS_SENDER, 'TraveX');
+    assert.equal(be1.MAIL_HOST, undefined);
+    assert.equal(be1.TWILIO_ACCOUNT_SID, undefined);
+    assert.equal(be1.SMS_PROVIDER, undefined);
     assert.equal(be1.OTP_TTL_MINUTES, '3');
     assert.equal(be1.DEMO_ORGANIZER_EMAIL, 'organizer@travex.demo');
     assert.equal(be1.DEMO_USER_EMAIL, 'user@travex.demo');
@@ -57,7 +58,7 @@ test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP co
     assert.equal(fe1.VITE_API_BASE_URL, '/api');
     assert.equal(fe1.VITE_MAP_PROVIDER, 'leaflet');
     assert.equal(fe1.JWT_SECRET, undefined);
-    assert.equal(fe1.MAIL_PASS, undefined);
+    assert.equal(fe1.BREVO_API_KEY, undefined);
     assert.equal(fe1.MONGODB_URI, undefined);
 
     const credsFile = fs.readFileSync(first.demoCredsPath, 'utf8');
@@ -66,21 +67,11 @@ test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP co
     assert.ok(credsFile.includes(be1.DEMO_USER_EMAIL));
     assert.ok(credsFile.includes(be1.DEMO_USER_PASSWORD));
 
-    // Repeat execution is strictly idempotent and preserves existing values without calling Ethereal
-    const second = await bootstrapEnvironment({
-      rootDir: tmpRoot,
-      quiet: true,
-      createTestAccountFn: async () => {
-        ethCalls += 1;
-        return { user: 'should-not-happen', pass: 'nope' };
-      },
-    });
+    const second = await bootstrapEnvironment({ rootDir: tmpRoot, quiet: true });
     const be2 = parseEnvText(fs.readFileSync(second.backendEnvPath, 'utf8'));
-    assert.equal(ethCalls, 0);
     assert.equal(be2.JWT_SECRET, be1.JWT_SECRET);
     assert.equal(be2.EMAIL_WEBHOOK_SECRET, be1.EMAIL_WEBHOOK_SECRET);
     assert.equal(be2.APP_ENCRYPTION_KEY, be1.APP_ENCRYPTION_KEY);
-    assert.equal(be2.MAIL_PROVIDER, 'smtp');
     assert.equal(be2.DEMO_ORGANIZER_PASSWORD, be1.DEMO_ORGANIZER_PASSWORD);
     assert.equal(be2.DEMO_USER_PASSWORD, be1.DEMO_USER_PASSWORD);
     assert.equal(second.changes.length, 0);
@@ -89,22 +80,39 @@ test('bootstrap-env: idempotently creates secrets, local defaults, clean SMTP co
   }
 });
 
-test('bootstrap-env: strips legacy Ethereal test accounts and preserves real SMTP credentials', async () => {
+test('bootstrap-env: strips legacy Nodemailer and Twilio variables and migrates sender email to Brevo', async () => {
   const { bootstrapEnvironment, parseEnvText } = await import('../../scripts/bootstrap-env.mjs');
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'travex-real-smtp-'));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'travex-legacy-strip-'));
   try {
     fs.mkdirSync(path.join(tmpRoot, 'backend'), { recursive: true });
     fs.mkdirSync(path.join(tmpRoot, 'frontend'), { recursive: true });
     fs.writeFileSync(path.join(tmpRoot, 'backend', 'package.json'), '{"name":"travex-backend"}');
     fs.writeFileSync(path.join(tmpRoot, 'frontend', 'package.json'), '{"name":"travex-frontend"}');
-    fs.writeFileSync(path.join(tmpRoot, 'backend', '.env'), 'MAIL_PROVIDER=ethereal\nMAIL_HOST=smtp.ethereal.email\nMAIL_USER=old@ethereal.email\nMAIL_PASS=oldpass\n');
+    fs.writeFileSync(
+      path.join(tmpRoot, 'backend', '.env'),
+      [
+        'MAIL_PROVIDER=smtp',
+        'MAIL_HOST=smtp.gmail.com',
+        'MAIL_USER=old@gmail.com',
+        'MAIL_PASS=oldpass',
+        'MAIL_FROM_ADDRESS=sender@realmail.org',
+        'SMS_PROVIDER=twilio',
+        'TWILIO_ACCOUNT_SID=AC00000000000000000000000000000000',
+        'TWILIO_AUTH_TOKEN=tok',
+        'TWILIO_PHONE_NUMBER=+15550001111',
+        'BREVO_API_KEY=xkeysib-existing-key',
+      ].join('\n'),
+    );
 
     const res = await bootstrapEnvironment({ rootDir: tmpRoot, quiet: true });
     const be = parseEnvText(fs.readFileSync(res.backendEnvPath, 'utf8'));
-    assert.equal(be.MAIL_PROVIDER, 'smtp');
-    assert.equal(be.MAIL_HOST, '');
-    assert.equal(be.MAIL_USER, '');
-    assert.equal(be.MAIL_PASS, '');
+    assert.equal(be.BREVO_API_KEY, 'xkeysib-existing-key');
+    assert.equal(be.BREVO_SENDER_EMAIL, 'sender@realmail.org');
+    assert.equal(be.MAIL_HOST, undefined);
+    assert.equal(be.MAIL_USER, undefined);
+    assert.equal(be.MAIL_PASS, undefined);
+    assert.equal(be.TWILIO_ACCOUNT_SID, undefined);
+    assert.equal(be.SMS_PROVIDER, undefined);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -117,10 +125,10 @@ test('Sentinel NOT_REQUIRED and local NLP AI search work without external API ke
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     AI_MODEL: process.env.AI_MODEL,
-    SMS_PROVIDER: process.env.SMS_PROVIDER,
-    TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
-    TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
-    TWILIO_PHONE_NUMBER: process.env.TWILIO_PHONE_NUMBER,
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL,
+    BREVO_SMS_ENABLED: process.env.BREVO_SMS_ENABLED,
+    BREVO_SMS_SENDER: process.env.BREVO_SMS_SENDER,
   };
   try {
     process.env.AI_PROVIDER = 'local';
@@ -128,22 +136,20 @@ test('Sentinel NOT_REQUIRED and local NLP AI search work without external API ke
     delete process.env.OPENAI_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     process.env.AI_MODEL = 'travex-local-nlp';
-    process.env.SMS_PROVIDER = 'twilio';
-    process.env.TWILIO_ACCOUNT_SID = 'NOT_REQUIRED';
-    process.env.TWILIO_AUTH_TOKEN = 'NOT_REQUIRED';
-    process.env.TWILIO_PHONE_NUMBER = 'NOT_REQUIRED';
+    process.env.BREVO_API_KEY = 'NOT_REQUIRED';
+    process.env.BREVO_SENDER_EMAIL = '';
+    process.env.BREVO_SMS_ENABLED = 'false';
 
     assert.equal(getAiConfig(), null);
     assert.deepEqual(aiStatus(), { configured: false, provider: 'local', model: 'travex-local-nlp', localFallback: true });
-    assert.equal(getSmsConfig(), null);
+    assert.equal(getBrevoSmsConfig(), null);
     assert.equal(smsStatus().configured, false);
 
     const envReport = validateEnv({
       NODE_ENV: 'development',
       AI_PROVIDER: 'local',
       AI_API_KEY: 'NOT_REQUIRED',
-      SMS_PROVIDER: 'disabled',
-      TWILIO_ACCOUNT_SID: 'NOT_REQUIRED',
+      BREVO_SMS_ENABLED: 'false',
       MAP_PROVIDER: 'leaflet',
       GOOGLE_MAPS_API_KEY: 'NOT_REQUIRED',
     });
@@ -171,91 +177,48 @@ test('Sentinel NOT_REQUIRED and local NLP AI search work without external API ke
   }
 });
 
-test('Mail dev-fallback works in development only and is strictly blocked in production', async () => {
+test('Brevo configuration strictly requires REST v3 API key and verified sender metadata without dev fallbacks', async () => {
   const saved = {
-    NODE_ENV: process.env.NODE_ENV,
-    MAIL_PROVIDER: process.env.MAIL_PROVIDER,
-    MAIL_HOST: process.env.MAIL_HOST,
-    MAIL_USER: process.env.MAIL_USER,
-    MAIL_PASS: process.env.MAIL_PASS,
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL,
+    BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME,
+    BREVO_SMS_ENABLED: process.env.BREVO_SMS_ENABLED,
+    BREVO_SMS_SENDER: process.env.BREVO_SMS_SENDER,
   };
   setEmailSender(null);
   try {
-    process.env.NODE_ENV = 'development';
-    process.env.MAIL_PROVIDER = 'dev-fallback';
-    delete process.env.MAIL_HOST;
-    delete process.env.MAIL_USER;
-    delete process.env.MAIL_PASS;
+    delete process.env.BREVO_API_KEY;
+    delete process.env.BREVO_SENDER_EMAIL;
+    assert.equal(getBrevoEmailConfig(), null);
+    assert.equal(emailStatus().configured, false);
 
-    assert.equal(isDevMailFallbackActive(), true);
-    assert.equal(getMailConfig(), null);
-    assert.deepEqual(mailStatus(), { configured: true, provider: 'dev-fallback', simulated: true });
-    const devRes = await sendEmail({ to: 'test@example.com', subject: 'OTP', text: 'Code' });
-    assert.equal(devRes.ok, true);
-    assert.equal(devRes.status, 'DEV_FALLBACK');
-    assert.equal(devRes.simulated, true);
+    const failRes = await sendEmail({ to: 'test@example.com', subject: 'OTP', text: 'Code' });
+    assert.equal(failRes.ok, false);
+    assert.equal(failRes.status, 'FAILED');
 
-    // Production refuses dev-fallback strictly
-    process.env.NODE_ENV = 'production';
-    assert.equal(isDevMailFallbackActive(), false);
-    assert.equal(mailStatus().configured, false);
-    const prodRes = await sendEmail({ to: 'test@example.com', subject: 'OTP', text: 'Code' });
-    assert.equal(prodRes.ok, false);
-    assert.equal(prodRes.status, 'FAILED');
-
-    // Remote SMTP config overrides .local placeholder from address with authenticated user address
-    const gmailCfg = getMailConfig({
-      MAIL_PROVIDER: 'ethereal',
-      MAIL_HOST: 'smtp.gmail.com',
-      MAIL_PORT: '587',
-      MAIL_USER: 'sender@gmail.com',
-      MAIL_PASS: 'app-password',
-      MAIL_FROM_NAME: 'TraveX',
-      MAIL_FROM_ADDRESS: 'noreply@travex.local',
+    const smtpKeyCheck = inspectBrevoEmailConfig({
+      BREVO_API_KEY: 'xsmtpsib-relay-only-not-rest',
+      BREVO_SENDER_EMAIL: 'noreply@realmail.org',
     });
-    assert.equal(gmailCfg.provider, 'smtp');
-    assert.equal(gmailCfg.fromAddress, 'sender@gmail.com');
-    assert.equal(gmailCfg.from, 'TraveX <sender@gmail.com>');
+    assert.equal(smtpKeyCheck.configured, false);
+    assert.deepEqual(smtpKeyCheck.invalidKeys, ['BREVO_API_KEY']);
 
-    const ethCfg = getMailConfig({
-      MAIL_PROVIDER: 'ethereal',
-      MAIL_HOST: 'smtp.ethereal.email',
-      MAIL_PORT: '587',
-      MAIL_USER: 'sandbox@ethereal.email',
-      MAIL_PASS: 'pass',
+    const validEmail = inspectBrevoEmailConfig({
+      BREVO_API_KEY: 'xkeysib-valid-key',
+      BREVO_SENDER_NAME: 'TraveX',
+      BREVO_SENDER_EMAIL: 'noreply@realmail.org',
     });
-    assert.equal(ethCfg, null, 'Ethereal test transport is disabled');
+    assert.equal(validEmail.configured, true);
+    assert.equal(validEmail.config.provider, 'brevo');
+    assert.equal(validEmail.config.from, 'TraveX <noreply@realmail.org>');
 
-    // Production validateEnv rejects Ethereal & dev-fallback explicitly
-    const ethProdReport = validateEnv({
-      NODE_ENV: 'production',
-      MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.mongodb.net/travex',
-      JWT_SECRET: 'x'.repeat(40),
-      MAIL_PROVIDER: 'ethereal',
-      MAIL_HOST: 'smtp.ethereal.email',
+    const badSmsSender = inspectBrevoSmsConfig({
+      BREVO_API_KEY: 'xkeysib-valid-key',
+      BREVO_SMS_ENABLED: 'true',
+      BREVO_SMS_SENDER: 'Invalid Sender Name With Spaces',
     });
-    assert.equal(isEtherealConfig({ MAIL_PROVIDER: 'ethereal' }), true);
-    assert.ok(ethProdReport.missingRequired.some((m) => /ethereal/i.test(m)));
-
-    // Gmail App Password normalization strips spaces and host sanitizer handles scheme/port
-    assert.equal(normalizeSmtpPass('smtp.gmail.com', 'abcd efgh ijkl mnop'), 'abcdefghijklmnop');
-    assert.equal(normalizeSmtpPass('smtp.custom.org', 'my secret pass'), 'my secret pass');
-    assert.deepEqual(normalizeSmtpHost('smtps://smtp.gmail.com:465/'), { host: 'smtp.gmail.com', embeddedPort: 465 });
-
-    const spacedGmail = getMailConfig({
-      NODE_ENV: 'production',
-      MAIL_PROVIDER: 'smtp',
-      MAIL_HOST: 'smtp.gmail.com:587',
-      MAIL_PORT: '587',
-      MAIL_SECURE: 'false',
-      MAIL_USER: 'sender@gmail.com',
-      MAIL_PASS: 'abcd efgh ijkl mnop',
-    });
-    assert.equal(spacedGmail.host, 'smtp.gmail.com');
-    assert.equal(spacedGmail.port, 587);
-    assert.equal(spacedGmail.secure, false);
-    assert.equal(spacedGmail.requireTLS, true);
-    assert.equal(spacedGmail.pass, 'abcdefghijklmnop');
+    assert.equal(badSmsSender.configured, false);
+    assert.deepEqual(badSmsSender.invalidKeys, ['BREVO_SMS_SENDER']);
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];

@@ -27,7 +27,7 @@ const {
   DEFAULT_DEMO_ORGANIZER_PASSWORD,
 } = require('../src/seedData');
 const { bootstrapAdmin } = require('../src/bootstrapAdmin');
-const { setEmailSender } = require('../src/services/email.service');
+const { setEmailSender } = require('../src/services/brevo');
 const {
   resolveHoldTtlMs,
   computeBookingExpiresAt,
@@ -305,7 +305,7 @@ test('Auth hardening: logout-all, missing tv claim rejection, and post-signup em
   let capturedOtp = '';
   setEmailSender(async (mail) => {
     capturedOtp = mail.text.match(/\b(\d{6})\b/)?.[1] || '';
-    return { ok: true, status: 'SENT', provider: 'smtp', messageId: 'verify-1' };
+    return { ok: true, status: 'SENT', provider: 'brevo', messageId: 'verify-1' };
   });
   assert.equal((await c1.post('/api/auth/verify-email/request-otp')).status, 200);
   assert.ok(capturedOtp, 'OTP emailed');
@@ -384,7 +384,7 @@ test('Security fixes: URL XSS guards, rejected package publish block, and webhoo
     sharedTrip: shareDoc._id,
     user: contactDoc.user,
     channel: 'email',
-    provider: 'smtp',
+    provider: 'brevo',
     recipient: 'wh@example.com',
     status: 'SENT',
     providerMessageId: 'mono-msg-1',

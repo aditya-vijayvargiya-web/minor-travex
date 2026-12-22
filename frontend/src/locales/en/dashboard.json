@@ -74,7 +74,7 @@
       "confirmSend": "Confirm & send briefing",
       "sentSuccess": "Trip safety briefing queued for delivery",
       "emailUnavailableTitle": "Email delivery unavailable",
-      "emailUnavailableBody": "SMTP is not configured on this server yet. Contact an administrator to enable email safety briefings.",
+      "emailUnavailableBody": "Brevo email delivery is not configured on this server yet. Contact an administrator to enable email safety briefings.",
       "contactAdded": "Trusted contact added",
       "selectContactToast": "Select a trusted contact"
     }
@@ -850,7 +850,7 @@
     "moderateReviewsBtn": "Moderate reviews",
     "platformAnalyticsBtn": "Platform analytics",
     "handleReportsBtn": "Handle reports",
-    "smtpPanelTitle": "SMTP Email Delivery & Verification",
+    "emailPanelTitle": "Brevo Email Delivery & Verification",
     "suspendReasonLabel": "Suspension reason",
     "suspendBody": "Suspended users are immediately blocked from logging in or calling protected APIs.",
     "suspendedToast": "Account suspended",

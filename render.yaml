@@ -74,26 +74,19 @@ services:
         value: NOT_REQUIRED
       - key: MAPBOX_ACCESS_TOKEN
         value: NOT_REQUIRED
-      # SMS disabled in production unless Twilio is configured
-      - key: SMS_PROVIDER
-        value: disabled
-      # Production Nodemailer SMTP (never Ethereal or dev-fallback in production)
-      - key: MAIL_PROVIDER
-        value: smtp
-      - key: MAIL_HOST
-        value: smtp.gmail.com
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_SECURE
-        value: "false"
-      - key: MAIL_USER
+      # Brevo Transactional Email & SMS (only communication provider)
+      - key: BREVO_API_KEY
         sync: false
-      - key: MAIL_PASS
-        sync: false
-      - key: MAIL_FROM_NAME
+      - key: BREVO_SENDER_NAME
         value: TraveX
-      - key: MAIL_FROM_ADDRESS
+      - key: BREVO_SENDER_EMAIL
         sync: false
+      - key: BREVO_SMS_ENABLED
+        value: "false"
+      - key: BREVO_SMS_SENDER
+        value: TraveX
+      - key: SMS_MAX_PER_HOUR
+        value: "5"
       - key: OTP_LENGTH
         value: "6"
       - key: OTP_TTL_MINUTES

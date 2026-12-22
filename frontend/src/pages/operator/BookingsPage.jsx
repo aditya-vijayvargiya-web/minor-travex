@@ -59,8 +59,8 @@ function RefundAcknowledgeForm({ bookingId, refund, onDone }) {
         <Select label={t('operatorExtra.bookings.methodLabel')} value={form.method} onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}>
           {paymentMethods.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
-        <Input label={t('operator.refundRef')} value={form.externalReference} onChange={(e) => setForm((f) => ({ ...f, externalReference: e.target.value }))} placeholder={t('operatorExtra.bookings.upiPlaceholder')} />
-        <Input label={t('operatorExtra.bookings.noteLabel')} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder={t('operatorExtra.bookings.optionalNote')} />
+        <Input label={t('operator.refundRef')} maxLength={120} value={form.externalReference} onChange={(e) => setForm((f) => ({ ...f, externalReference: e.target.value }))} placeholder={t('operatorExtra.bookings.upiPlaceholder')} />
+        <Input label={t('operatorExtra.bookings.noteLabel')} maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder={t('operatorExtra.bookings.optionalNote')} />
       </div>
       <div className="flex justify-end"><Button type="submit" size="sm" loading={saving}>{t('operator.recordOfflineRefund')}</Button></div>
     </form>
@@ -71,20 +71,33 @@ function PaymentForm({ booking, onDone }) {
   const { t } = useTranslation('dashboard');
   const paymentMethods = getPaymentMethods(t);
   const paid = (booking.payments || []).reduce((s, p) => s + p.amount, 0);
-  const remaining = booking.totalAmount - paid;
+  const remaining = Math.round((booking.totalAmount - paid) * 100) / 100;
   const [form, setForm] = useState({ amount: remaining > 0 ? String(remaining) : '', method: 'upi', externalReference: '', note: '' });
   const [idempotencyKey] = useState(() => `pay-${booking._id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   if (remaining <= 0) return <Notice tone="success">{t('operatorExtra.bookings.fullPaidNotice')}</Notice>;
+  const rawAmt = String(form.amount ?? '').trim();
+  const parsedAmt = rawAmt === '' ? NaN : Math.round(Number(rawAmt) * 100) / 100;
+  const amountErr = !rawAmt
+    ? t('operatorExtra.bookings.enterAmountToast')
+    : !Number.isFinite(parsedAmt) || parsedAmt < 1
+      ? 'Payment amount must be at least ₹1'
+      : parsedAmt > remaining
+        ? t('operatorExtra.bookings.exceedsRemainingToast', { amount: money(remaining, booking.currency) })
+        : '';
   const submit = async (e) => {
     e.preventDefault();
-    const amount = Number(form.amount);
-    if (!Number.isFinite(amount) || amount <= 0) { toast.error(t('operatorExtra.bookings.enterAmountToast')); return; }
-    if (amount > remaining) { toast.error(t('operatorExtra.bookings.exceedsRemainingToast', { amount: money(remaining, booking.currency) })); return; }
+    if (amountErr) { toast.error(amountErr); return; }
     setSaving(true);
     try {
-      await api.post(`/operator/bookings/${booking._id}/payments`, { ...form, amount, idempotencyKey });
+      await api.post(`/operator/bookings/${booking._id}/payments`, {
+        ...form,
+        amount: parsedAmt,
+        externalReference: form.externalReference.trim().slice(0, 120),
+        note: form.note.trim().slice(0, 500),
+        idempotencyKey,
+      });
       toast.success(t('operatorExtra.bookings.paymentRecordedToast'));
       await onDone();
     } catch (err) {
@@ -100,12 +113,12 @@ function PaymentForm({ booking, onDone }) {
         <p className="text-[13px] text-subtle">{t('operatorExtra.bookings.offlinePayDesc')} ({money(remaining, booking.currency)})</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input label={t('operatorExtra.bookings.amountReceivedLabel')} type="number" inputMode="numeric" min="1" value={form.amount} onChange={set('amount')} required />
+        <Input label={t('operatorExtra.bookings.amountReceivedLabel')} type="number" inputMode="decimal" min="1" max={remaining} step="0.01" value={form.amount} error={rawAmt ? amountErr : undefined} onChange={set('amount')} required />
         <Select label={t('operatorExtra.bookings.methodLabel')} value={form.method} onChange={set('method')}>{paymentMethods.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
-        <Input label={t('operator.transactionRef')} value={form.externalReference} onChange={set('externalReference')} placeholder={t('operatorExtra.bookings.upiPlaceholder')} />
-        <Input label={t('operatorExtra.bookings.noteLabel')} value={form.note} onChange={set('note')} />
+        <Input label={t('operator.transactionRef')} maxLength={120} value={form.externalReference} onChange={set('externalReference')} placeholder={t('operatorExtra.bookings.upiPlaceholder')} />
+        <Input label={t('operatorExtra.bookings.noteLabel')} maxLength={500} value={form.note} onChange={set('note')} />
       </div>
-      <div className="flex justify-end"><Button type="submit" size="sm" loading={saving}><Wallet className="size-4" />{t('operator.savePayment')}</Button></div>
+      <div className="flex justify-end"><Button type="submit" size="sm" loading={saving} disabled={Boolean(amountErr)}><Wallet className="size-4" />{t('operator.savePayment')}</Button></div>
     </form>
   );
 }

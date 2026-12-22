@@ -125,7 +125,7 @@ function normalisePrefs(raw = {}) {
   if (raw.travellers != null && raw.travellers !== '' && Number.isInteger(travellers) && travellers >= 1 && travellers <= 20) p.travellers = travellers;
   if (Array.isArray(raw.travellerAges) && p.travellers && raw.travellerAges.length === p.travellers) {
     const cleanAges = raw.travellerAges.map((a) => Number(a));
-    if (cleanAges.every((a) => Number.isInteger(a) && a >= 0 && a <= 110)) {
+    if (cleanAges.every((a) => Number.isInteger(a) && a >= 0 && a <= 100)) {
       p.travellerAges = cleanAges;
     }
   }

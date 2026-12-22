@@ -102,7 +102,9 @@ async function send(url, init, timeoutMs) {
 }
 
 async function callAnthropic(cfg, { system, user, schema, name, maxTokens, timeoutMs }) {
+  const deadline = Date.now() + timeoutMs;
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const remaining = Math.max(1000, deadline - Date.now());
     // eslint-disable-next-line no-await-in-loop -- sequential request in retry loop
     const res = await send('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -115,7 +117,7 @@ async function callAnthropic(cfg, { system, user, schema, name, maxTokens, timeo
         tool_choice: { type: 'tool', name },
         messages: [{ role: 'user', content: user }],
       }),
-    }, timeoutMs);
+    }, remaining);
     // eslint-disable-next-line no-await-in-loop -- response body parse in retry loop
     const body = await res.json().catch(() => ({}));
     if (res.ok) {
@@ -125,6 +127,7 @@ async function callAnthropic(cfg, { system, user, schema, name, maxTokens, timeo
     }
     const busy = res.status === 429 || res.status === 503 || res.status === 529;
     if (!busy) throw new AiError('AI_PROVIDER_ERROR', body.error?.message || `AI provider returned ${res.status}`, 502);
+    if (deadline - Date.now() < 1800) break;
     // eslint-disable-next-line no-await-in-loop -- backoff delay before second attempt
     if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
   }
@@ -134,6 +137,7 @@ async function callAnthropic(cfg, { system, user, schema, name, maxTokens, timeo
 // AI_MODEL may be a comma-separated list; overloaded models (503/429) fall through to the next.
 async function callOpenAI(cfg, { system, user, schema, timeoutMs }) {
   const models = cfg.model.split(',').map((m) => m.trim()).filter(Boolean);
+  const deadline = Date.now() + timeoutMs;
   for (const model of models) {
     const payload = JSON.stringify({
       model,
@@ -145,6 +149,7 @@ async function callOpenAI(cfg, { system, user, schema, timeoutMs }) {
       ],
     });
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const remaining = Math.max(1000, deadline - Date.now());
       const endpoint = cfg.apiVersion
         ? `${cfg.baseUrl}/chat/completions?api-version=${encodeURIComponent(cfg.apiVersion)}`
         : `${cfg.baseUrl}/chat/completions`;
@@ -153,15 +158,17 @@ async function callOpenAI(cfg, { system, user, schema, timeoutMs }) {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
         body: payload,
-      }, timeoutMs);
+      }, remaining);
       // eslint-disable-next-line no-await-in-loop -- response body parse across models/retries
       const body = await res.json().catch(() => ({}));
       if (res.ok) return { data: parseJsonContent(body.choices?.[0]?.message?.content), model };
       const busy = res.status === 503 || res.status === 429;
       if (!busy) throw new AiError('AI_PROVIDER_ERROR', providerError(body).message || `AI provider returned ${res.status}`, 502);
+      if (deadline - Date.now() < 1800) break;
       // eslint-disable-next-line no-await-in-loop -- backoff delay before second attempt
       if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
     }
+    if (deadline - Date.now() < 1500) break;
   }
   throw new AiError('AI_RATE_LIMITED', 'The AI provider is busy right now. Please try again in a minute.', 429);
 }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, SearchX, SlidersHorizontal, Sparkles } from 'lucide-react';
@@ -8,8 +8,9 @@ import TravellerAgesField from '../components/TravellerAgesField';
 import { interestFromCategory, readTravelDraft, writeTravelDraft } from '../lib/travelDraft';
 import useAsync from '../lib/useAsync';
 import usePageTitle from '../lib/usePageTitle';
-import { CATEGORY_LABELS, getFormatLocale, money } from '../lib/format';
-import { listTrips, getTripMeta, getLandscapes, SORTS } from '../lib/catalog';
+import { CATEGORY_LABELS, clampFutureDate, getFormatLocale, money, todayInputDate } from '../lib/format';
+import { listTrips, getTripMeta, getLandscapes, upcomingMonths, SORTS } from '../lib/catalog';
+import FilterOptimizationPanel from '../components/FilterOptimizationPanel';
 import { TripCard } from '../design/Cards';
 import { GridSkeleton, ErrorState, EmptyState } from '../design/Feedback';
 import { Drawer } from '../design/Dialog';
@@ -41,20 +42,25 @@ function TripLengthControl({ minDays, maxDays, onChange }) {
     ['8', t('trips:catalog.eightPlusDays')],
   ];
 
-  const applyDays = (raw, exact = isExact) => {
-    const trimmed = String(raw ?? '').trim();
-    if (!trimmed) {
+  useEffect(() => {
+    if (draft === null) return undefined;
+    const trimmed = String(draft).trim();
+    if (trimmed && tripDaysError(trimmed)) return undefined;
+    const timer = setTimeout(() => {
+      if (!trimmed) {
+        onChange({ minDays: '', maxDays: '', page: '' });
+      } else {
+        const clean = String(Number(trimmed));
+        onChange(isExact ? { minDays: clean, maxDays: clean, page: '' } : { minDays: '', maxDays: clean, page: '' });
+      }
       setDraft(null);
-      onChange({ minDays: '', maxDays: '', page: '' });
-      return;
-    }
-    if (tripDaysError(trimmed)) {
-      setDraft(raw);
-      return;
-    }
-    const clean = String(Number(trimmed));
-    setDraft(null);
-    onChange(exact ? { minDays: clean, maxDays: clean, page: '' } : { minDays: '', maxDays: clean, page: '' });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [draft, isExact, onChange]);
+
+  const applyDays = (raw, exact = isExact) => {
+    setMatchExact(exact);
+    setDraft(raw);
   };
 
   return (
@@ -156,9 +162,159 @@ function TravellersFilterControl({ travellers, ages, agesDraft, onChangeTravelle
   );
 }
 
+function BudgetRangeControl({ minPrice, maxPrice, dynamicCaps, onChange }) {
+  const { t } = useTranslation(['trips', 'common']);
+  const minId = useId();
+  const maxId = useId();
+  const [minDraft, setMinDraft] = useState(null);
+  const [maxDraft, setMaxDraft] = useState(null);
+  const displayMin = minDraft ?? minPrice;
+  const displayMax = maxDraft ?? maxPrice;
+
+  const rangeErr = useMemo(() => {
+    const sMin = String(displayMin ?? '').trim();
+    const sMax = String(displayMax ?? '').trim();
+    if (sMin && (!/^\d+(?:\.\d+)?$/.test(sMin) || Number(sMin) < 0)) return 'Min budget must be 0 or greater.';
+    if (sMax && (!/^\d+(?:\.\d+)?$/.test(sMax) || Number(sMax) < 0)) return 'Max budget must be 0 or greater.';
+    if (sMin && sMax && Number(sMin) > Number(sMax)) return 'Min budget cannot exceed max budget.';
+    return '';
+  }, [displayMin, displayMax]);
+
+  useEffect(() => {
+    if (minDraft === null && maxDraft === null) return undefined;
+    if (rangeErr) return undefined;
+    const timer = setTimeout(() => {
+      const nextMin = String(minDraft ?? minPrice ?? '').trim();
+      const nextMax = String(maxDraft ?? maxPrice ?? '').trim();
+      onChange({
+        minPrice: nextMin,
+        maxPrice: nextMax,
+        page: '',
+      });
+      setMinDraft(null);
+      setMaxDraft(null);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [minDraft, maxDraft, minPrice, maxPrice, rangeErr, onChange]);
+
+  return (
+    <div className="space-y-2.5">
+      <PreferenceSelector
+        size="sm"
+        legend={t('trips:catalog.perPerson')}
+        options={dynamicCaps.map((v) => ({ value: v, label: `≤ ${money(Number(v), 'INR')}` }))}
+        value={minPrice ? '' : maxPrice}
+        onChange={(v) => {
+          setMinDraft(null);
+          setMaxDraft(null);
+          onChange({ minPrice: '', maxPrice: v, page: '' });
+        }}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={minId} className="block text-[11px] font-bold text-subtle">Min (₹)</label>
+          <input
+            id={minId}
+            type="number"
+            min="0"
+            inputMode="numeric"
+            placeholder="0"
+            value={displayMin}
+            aria-invalid={rangeErr ? true : undefined}
+            onChange={(e) => setMinDraft(e.target.value)}
+            className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2.5 text-sm font-semibold text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor={maxId} className="block text-[11px] font-bold text-subtle">Max (₹)</label>
+          <input
+            id={maxId}
+            type="number"
+            min="0"
+            inputMode="numeric"
+            placeholder="Any"
+            value={displayMax}
+            aria-invalid={rangeErr ? true : undefined}
+            onChange={(e) => setMaxDraft(e.target.value)}
+            className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2.5 text-sm font-semibold text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+      </div>
+      {rangeErr && <p role="alert" className="text-xs font-semibold text-danger">{rangeErr}</p>}
+    </div>
+  );
+}
+
+function DatesFilterControl({ startDate, returnDate, month, onChange }) {
+  const { t } = useTranslation(['trips', 'common']);
+  const today = todayInputDate();
+  const months = useMemo(() => upcomingMonths(6), []);
+  const minReturn = startDate && startDate >= today ? startDate : today;
+  const startId = useId();
+  const retId = useId();
+
+  return (
+    <div className="space-y-2.5">
+      <FilterSelect
+        label={t('trips:catalog.startDate')}
+        value={month}
+        onChange={(v) => onChange({ month: v, startDate: '', returnDate: '', page: '' })}
+      >
+        <option value="">{t('common:all')} months</option>
+        {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+      </FilterSelect>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={startId} className="block text-[11px] font-bold text-subtle">From</label>
+          <input
+            id={startId}
+            type="date"
+            min={today}
+            value={startDate}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (!raw) {
+                onChange({ startDate: '', page: '' });
+                return;
+              }
+              const next = Number(raw.slice(0, 4)) >= 1900 ? clampFutureDate(raw, today) : raw;
+              onChange({
+                startDate: next,
+                returnDate: returnDate && returnDate < next ? next : returnDate,
+                month: '',
+                page: '',
+              });
+            }}
+            className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2 text-xs font-semibold text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor={retId} className="block text-[11px] font-bold text-subtle">Return by</label>
+          <input
+            id={retId}
+            type="date"
+            min={minReturn}
+            value={returnDate}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (!raw) {
+                onChange({ returnDate: '', page: '' });
+                return;
+              }
+              const next = Number(raw.slice(0, 4)) >= 1900 ? clampFutureDate(raw, minReturn) : raw;
+              onChange({ returnDate: next, month: '', page: '' });
+            }}
+            className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2 text-xs font-semibold text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Filters({ f, set, facets, agesDraft, onChangeTravellers, onChangeAges, priceStats }) {
   const { t } = useTranslation(['trips', 'common']);
-  const { meta } = facets;
+  const { meta, landscapes } = facets;
   const dynamicCaps = useMemo(() => {
     const minP = priceStats?.minAvailablePrice;
     const maxP = priceStats?.maxAvailablePrice;
@@ -169,7 +325,7 @@ function Filters({ f, set, facets, agesDraft, onChangeTravellers, onChangeAges, 
       .map(String);
   }, [priceStats]);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <FilterSelect label={t('trips:home.fields.destination')} value={f.place} onChange={(v) => set({ place: v, page: '' })}>
         <option value="">{t('common:all')}</option>
         {meta.places.destinations.map((p) => <option key={p.slug} value={p.slug}>{p.name} ({p.tripCount})</option>)}
@@ -178,6 +334,12 @@ function Filters({ f, set, facets, agesDraft, onChangeTravellers, onChangeAges, 
         <option value="">{t('trips:catalog.anyCity')}</option>
         {meta.places.departureCities.map((p) => <option key={p.slug} value={p.slug}>{p.name} ({p.tripCount})</option>)}
       </FilterSelect>
+      <DatesFilterControl
+        startDate={f.startDate}
+        returnDate={f.returnDate}
+        month={f.month}
+        onChange={set}
+      />
       <TravellersFilterControl
         travellers={f.travellers}
         ages={f.ages}
@@ -186,8 +348,28 @@ function Filters({ f, set, facets, agesDraft, onChangeTravellers, onChangeAges, 
         onChangeAges={onChangeAges}
       />
       <PreferenceSelector size="sm" legend={t('trips:home.fields.preference')} options={meta.categories.map((c) => ({ value: c.name, label: t(`common:categories.${c.name}`, { defaultValue: CATEGORY_LABELS[c.name] || c.name }) }))} value={f.category} onChange={(v) => set({ category: v, page: '' })} />
-      <PreferenceSelector size="sm" legend={t('trips:catalog.perPerson')} options={dynamicCaps.map((v) => ({ value: v, label: `≤ ${money(Number(v), 'INR')}` }))} value={f.maxPrice} onChange={(v) => set({ maxPrice: v, page: '' })} />
+      {Array.isArray(landscapes) && landscapes.length > 0 && (
+        <FilterSelect label="Landscape" value={f.landscape || ''} onChange={(v) => set({ landscape: v, page: '' })}>
+          <option value="">{t('common:all')}</option>
+          {landscapes.map((l) => <option key={l.slug} value={l.slug}>{t(`common:landscapes.${l.slug}`, { defaultValue: l.name })}</option>)}
+        </FilterSelect>
+      )}
+      <BudgetRangeControl
+        minPrice={f.minPrice}
+        maxPrice={f.maxPrice}
+        dynamicCaps={dynamicCaps}
+        onChange={set}
+      />
       <TripLengthControl minDays={f.minDays} maxDays={f.maxDays} onChange={set} />
+      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-ivory px-3 py-2.5 text-xs font-bold text-ink">
+        <input
+          type="checkbox"
+          checked={f.available === '1'}
+          onChange={(e) => set({ available: e.target.checked ? '1' : '', page: '' })}
+          className="size-4 rounded accent-[#F26A2E]"
+        />
+        <span>{t('trips:catalog.openSeatsOnly')}</span>
+      </label>
     </div>
   );
 }
@@ -231,13 +413,13 @@ export default function TripsPage({ embedded = false, onDraftChange } = {}) {
     };
   }, []);
   const f = useMemo(() => Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ''])), [params]);
-  const set = (patch) => {
+  const set = useCallback((patch) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
       return next;
     }, { replace: true });
-  };
+  }, [setParams]);
   useEffect(() => {
     const onPopState = () => {
       setAgesDraft(null);
@@ -338,6 +520,15 @@ export default function TripsPage({ embedded = false, onDraftChange } = {}) {
     }
   }, [f, groupDraftSnapshot, onDraftChange]);
 
+  const handleApplyOptimization = (patch) => {
+    if (!patch || typeof patch !== 'object') return;
+    if ('ages' in patch && !patch.ages) {
+      setAgesDraft(null);
+      setBannerAgesActive(false);
+    }
+    set(patch);
+  };
+
   const filterPanel = facets.loading ? <GridSkeleton count={1} kind="place" label={t('common:loading')} />
     : facets.error ? <ErrorState error={facets.error} onRetry={facets.reload} />
       : <Filters f={f} set={set} facets={facets.data} agesDraft={agesDraft} onChangeTravellers={handleChangeTravellers} onChangeAges={handleChangeAges} priceStats={data?.priceStats} />;
@@ -410,20 +601,12 @@ export default function TripsPage({ embedded = false, onDraftChange } = {}) {
           )}
           {hasDemo && <p className="mt-3 hidden text-xs font-semibold text-subtle sm:block">{t('trips:home.featured.demoSuffix')}</p>}
 
-          {data?.priceStats?.minAvailablePrice != null && (
-            <div data-testid="trips-pricing-summary" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-success/30 bg-success-bg/40 px-4 py-2.5 text-xs">
-              <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-bold text-ink">
-                <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-[10px] font-extrabold text-white">{t('common:ui.lowestPriceAvailable')}</span>
-                <span>
-                  {data.priceStats.cheapestPackageTitle ? `${data.priceStats.cheapestPackageTitle} · ` : ''}
-                  {money(data.priceStats.minAvailablePrice, 'INR')}{t('itinerary:pricing.perPersonSuffix')}
-                </span>
-              </span>
-              <span className="num font-semibold text-subtle">
-                {t('trips:catalog.availableRange', { min: money(data.priceStats.minAvailablePrice, 'INR'), max: money(data.priceStats.maxAvailablePrice, 'INR') })}
-              </span>
-            </div>
-          )}
+          <FilterOptimizationPanel
+            optimization={data?.optimization}
+            loading={loading}
+            onApplyPatch={handleApplyOptimization}
+            className="mt-4"
+          />
 
           <div className="mt-5">
             {loading ? <GridSkeleton count={6} label={t('common:states.loadingTrips')} />
@@ -441,7 +624,10 @@ export default function TripsPage({ embedded = false, onDraftChange } = {}) {
                         <TripCard
                           key={tr._id}
                           trip={tr}
-                          lowestPriceLabel={Boolean(data?.priceStats?.cheapestPackageSlug && tr.slug === data.priceStats.cheapestPackageSlug)}
+                          lowestPriceLabel={Boolean(
+                            (data?.priceStats?.cheapestPackageSlug && tr.slug === data.priceStats.cheapestPackageSlug)
+                            || (data?.optimization?.bestOption?.slug && tr.slug === data.optimization.bestOption.slug),
+                          )}
                         />
                       ))}
                     </div>

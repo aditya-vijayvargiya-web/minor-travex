@@ -17,8 +17,7 @@ const { connectDB, disconnectDB } = require('../src/config/db');
 const { runFoundation } = require('../src/migrations/v0_1');
 const app = require('../src/app');
 const { attachRealtime, closeRealtime } = require('../src/realtime');
-const { setEmailSender, flushPendingEmails, resetEmailDedupeState } = require('../src/services/email.service');
-const { setSmsSender, resetSmsState } = require('../src/services/notifications/sms');
+const { setEmailSender, flushPendingEmails, resetEmailDedupeState, setSmsSender, resetSmsState } = require('../src/services/brevo');
 const { expireStaleBookings } = require('../src/services/bookings');
 const { completeFinishedTrips } = require('../src/services/notifications/dispatcher');
 const {
@@ -123,11 +122,11 @@ test('Automated notifications cover login, booking, confirmation, trip updates, 
   const sentSms = [];
   setEmailSender(async (msg) => {
     sentEmails.push(msg);
-    return { ok: true, status: 'SENT', provider: 'smtp', messageId: `em-${sentEmails.length}` };
+    return { ok: true, status: 'SENT', provider: 'brevo', messageId: `em-${sentEmails.length}` };
   });
   setSmsSender(async (msg) => {
     sentSms.push(msg);
-    return { ok: true, status: 'SENT', provider: 'twilio', messageId: `sm-${sentSms.length}`, normalizedTo: msg.normalizedTo || msg.to };
+    return { ok: true, status: 'SENT', provider: 'brevo', messageId: `sm-${sentSms.length}`, normalizedTo: msg.normalizedTo || msg.to };
   });
 
   // Create verified traveller + operator

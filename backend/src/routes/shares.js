@@ -5,9 +5,9 @@ const { verifyToken } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { badRequest, notFoundErr } = require('../utils/http');
 const { rateLimit } = require('../middleware/rateLimit');
-const { sendEmail, mailStatus } = require('../services/email.service');
+const { sendEmail, emailStatus } = require('../services/brevo');
 const { tripSharingNotificationTemplate } = require('../services/email.templates');
-const { sendSms, smsStatus } = require('../services/notifications/sms');
+const { sendSms, smsStatus } = require('../services/brevo');
 const { recordAudit } = require('../services/audit');
 const { effectiveLang } = require('../utils/locale');
 const { msg, reqMsg } = require('../locales/messages');
@@ -130,7 +130,7 @@ async function dispatchNotifications({ shareDoc, contact, tripSnapshot, message,
     results.push(log);
   }
 
-  const anyDeliveredOrAccepted = results.some((r) => r.status === 'SENT' || r.status === 'DEV_FALLBACK');
+  const anyDeliveredOrAccepted = results.some((r) => r.status === 'SENT');
   const emailLog = results.find((r) => r.channel === 'email');
   const primary = emailLog || results[0];
   const now = new Date();
@@ -149,7 +149,7 @@ async function dispatchNotifications({ shareDoc, contact, tripSnapshot, message,
 }
 
 router.get('/capabilities', (req, res) => {
-  res.json({ success: true, data: { email: mailStatus(), sms: smsStatus() } });
+  res.json({ success: true, data: { email: emailStatus(), sms: smsStatus() } });
 });
 
 router.get('/', asyncHandler(async (req, res) => {
@@ -188,7 +188,7 @@ router.post('/preview', asyncHandler(async (req, res) => {
       briefing: tripSnapshot,
       emailSubject: emailPreview.subject,
       emailText: emailPreview.text,
-      capabilities: { email: mailStatus(), sms: smsStatus() },
+      capabilities: { email: emailStatus(), sms: smsStatus() },
     },
   });
 }));

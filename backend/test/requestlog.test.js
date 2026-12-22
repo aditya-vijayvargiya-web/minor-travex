@@ -263,3 +263,32 @@ test('Transient MongoDB ENOTFOUND/selection errors return 503 DB_UNAVAILABLE wit
     await close();
   }
 }));
+
+test('PoolClearedOnNetworkError returns 503 DB_UNAVAILABLE without leaking shard hostnames', withLogRequests('true', async () => {
+  const { lines, base, close } = serve((a) => {
+    a.get('/api/trips', (req, res, next) => {
+      const err = new Error('Connection to ac-u1emewu-shard-00-01.ogl1l7o.mongodb.net:27017 interrupted due to server monitor timeout');
+      err.name = 'PoolClearedOnNetworkError';
+      err.errorLabelSet = new Set(['PoolRequestedRetry']);
+      next(err);
+    });
+    a.use(errorHandler);
+  });
+  const capturedConsole = [];
+  const originalError = console.error;
+  console.error = (...parts) => capturedConsole.push(parts.map(String).join(' '));
+  try {
+    const res = await fetch(`${base}/api/trips`);
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.success, false);
+    assert.equal(body.code, 'DB_UNAVAILABLE');
+    assert.ok(!body.message.includes('mongodb.net'), 'internal shard hostnames stay out of client error responses');
+    assert.equal(typeof body.requestId, 'string');
+    await waitLines(lines, 1);
+    assert.equal(capturedConsole.length, 1);
+  } finally {
+    console.error = originalError;
+    await close();
+  }
+}));

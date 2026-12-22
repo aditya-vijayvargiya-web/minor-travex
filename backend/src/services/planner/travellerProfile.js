@@ -6,7 +6,7 @@ const { normalizeLanguage } = require('../../utils/locale');
 const { PROFILE_TEXT } = require('./extraI18n');
 
 const AGE_MIN = 0;
-const AGE_MAX = 110;
+const AGE_MAX = 100;
 const DEFAULT_ADULT_AGE = 30;
 
 /**

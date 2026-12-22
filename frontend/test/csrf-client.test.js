@@ -78,3 +78,46 @@ test('resolveApiBase and resolveAssetUrl normalize same-origin and split-origin 
   assert.equal(resolveAssetUrl('/uploads/photo.webp'), '/uploads/photo.webp');
   assert.equal(resolveAssetUrl('https://cdn.example.com/img.jpg'), 'https://cdn.example.com/img.jpg');
 });
+
+test('Axios api client retries idempotent GET once on 503 DB_UNAVAILABLE and does not retry POST', async () => {
+  const originalAdapter = api.defaults.adapter;
+  let getAttempts = 0;
+  let postAttempts = 0;
+  clearCsrfToken();
+
+  api.defaults.adapter = async (config) => {
+    if (config.url === '/auth/csrf') {
+      return { status: 200, statusText: 'OK', headers: { 'x-csrf-token': 't1' }, config, data: { success: true, data: { csrfToken: 't1' } } };
+    }
+    if (config.method === 'get' && config.url === '/trips') {
+      getAttempts += 1;
+      if (getAttempts === 1) {
+        const err = new Error('DB unavailable');
+        err.response = { status: 503, data: { success: false, code: 'DB_UNAVAILABLE', message: 'Temporarily unable to reach the database.' } };
+        err.config = config;
+        throw err;
+      }
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { items: [1] } } };
+    }
+    if (config.method === 'post' && config.url === '/bookings') {
+      postAttempts += 1;
+      const err = new Error('DB unavailable');
+      err.response = { status: 503, data: { success: false, code: 'DB_UNAVAILABLE', message: 'Temporarily unable to reach the database.' } };
+      err.config = config;
+      throw err;
+    }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: {} } };
+  };
+
+  try {
+    const res = await api.get('/trips');
+    assert.deepEqual(res, { items: [1] });
+    assert.equal(getAttempts, 2);
+
+    await assert.rejects(() => api.post('/bookings', { seats: 1 }), (err) => err.code === 'DB_UNAVAILABLE' && err.status === 503);
+    assert.equal(postAttempts, 1);
+  } finally {
+    api.defaults.adapter = originalAdapter;
+    clearCsrfToken();
+  }
+});

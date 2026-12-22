@@ -1,8 +1,7 @@
 const crypto = require('crypto');
 const { cleanEnv } = require('../config/sentinel');
 const { User, UserNotification, NotificationLog } = require('../models');
-const { mailStatus, sendEmail, trackEmailJob } = require('./email.service');
-const { smsStatus, sendSms, isTestSmsSenderActive } = require('./notifications/sms');
+const { emailStatus, sendEmail, trackEmailJob, smsStatus, sendSms, isTestSmsSenderActive } = require('./brevo');
 const { welcomeEmailTemplate, loginAlertTemplate } = require('./email.templates');
 const { recordAudit } = require('./audit');
 const { emitUserNotification } = require('../realtime');
@@ -110,7 +109,6 @@ function formatLoginMethodLabel(method, lang = 'en') {
 function resolveEmailSkipReason(user, mailState) {
   if (!user?.email) return 'SKIPPED_NO_EMAIL';
   if (!mailState?.configured) return 'SKIPPED_UNCONFIGURED';
-  if (mailState.provider === 'dev-fallback' || mailState.provider === 'ethereal' || mailState.simulated) return 'SKIPPED_SIMULATED';
   if (user?.isDemo) return 'SKIPPED_DEMO';
   return 'SKIPPED_NON_ROUTABLE';
 }
@@ -145,13 +143,13 @@ function notifyOnLogin(user, { method, identifier, req = null, eventId = '' }) {
     user.lastLoginMethod = normalizedMethod;
   } catch { /* frozen/lean object */ }
 
-  const mailState = mailStatus();
+  const mailState = emailStatus();
   const smsState = smsStatus();
   const shouldEmail = canSendEmailNotification(user);
   const shouldSms = Boolean(
     user.phone
     && smsState.configured
-    && (isTestSmsSenderActive() || (!user?.isDemo && (smsState.provider === 'dev-sandbox' || canSendLiveSms(user.email))))
+    && (isTestSmsSenderActive() || (!user?.isDemo && canSendLiveSms(user.email)))
   );
   const emailSkipReason = resolveEmailSkipReason(user, mailState);
   const smsSkipReason = resolveSmsSkipReason(user, smsState);
@@ -220,8 +218,8 @@ function notifyOnLogin(user, { method, identifier, req = null, eventId = '' }) {
         });
       } catch (err) {
         const errMsg = err?.message || 'Unexpected error during login email dispatch';
-        recordNotificationFailure({ channel: 'email', provider: mailState.provider || 'smtp', error: errMsg });
-        res = { ok: false, status: 'FAILED', provider: mailState.provider || 'smtp', messageId: '', error: errMsg };
+        recordNotificationFailure({ channel: 'email', provider: mailState.provider || 'brevo', error: errMsg });
+        res = { ok: false, status: 'FAILED', provider: mailState.provider || 'brevo', messageId: '', error: errMsg };
       }
 
       const now = new Date();
@@ -232,7 +230,7 @@ function notifyOnLogin(user, { method, identifier, req = null, eventId = '' }) {
         eventType: 'login_alert',
         eventKey,
         channel: 'email',
-        provider: res?.provider || 'smtp',
+        provider: res?.provider || 'brevo',
         recipient: user.email,
         subject: mail.subject,
         status: finalStatus,
@@ -305,8 +303,8 @@ function notifyOnLogin(user, { method, identifier, req = null, eventId = '' }) {
         });
       } catch (err) {
         const errMsg = err?.message || 'Unexpected error during login SMS dispatch';
-        recordNotificationFailure({ channel: 'sms', provider: smsState.provider || 'twilio', error: errMsg });
-        res = { ok: false, status: 'FAILED', provider: smsState.provider || 'twilio', messageId: '', normalizedTo: user.phone, error: errMsg };
+        recordNotificationFailure({ channel: 'sms', provider: smsState.provider || 'brevo', error: errMsg });
+        res = { ok: false, status: 'FAILED', provider: smsState.provider || 'brevo', messageId: '', normalizedTo: user.phone, error: errMsg };
       }
 
       const now = new Date();
@@ -318,7 +316,7 @@ function notifyOnLogin(user, { method, identifier, req = null, eventId = '' }) {
         eventType: 'login_alert',
         eventKey,
         channel: 'sms',
-        provider: res?.provider || 'twilio',
+        provider: res?.provider || 'brevo',
         recipient,
         subject: la.inAppTitle(methodLabel),
         status: finalStatus,

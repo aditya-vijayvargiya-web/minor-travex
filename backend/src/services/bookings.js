@@ -68,7 +68,7 @@ async function syncBookingAmountPaid(bookingId, { session = null } = {}) {
   const agg = session
     ? await PaymentRecord.aggregate([{ $match: match }, { $group: { _id: null, total: { $sum: '$amount' } } }]).session(session)
     : await PaymentRecord.aggregate([{ $match: match }, { $group: { _id: null, total: { $sum: '$amount' } } }]);
-  const total = agg[0]?.total || 0;
+  const total = Math.round((agg[0]?.total || 0) * 100) / 100;
   await Booking.updateOne({ _id: bookingId }, { $set: { amountPaid: total } }, sessOpt(session));
   return total;
 }
@@ -76,7 +76,9 @@ async function syncBookingAmountPaid(bookingId, { session = null } = {}) {
 // Atomically records an offline payment against a confirmed booking, preventing read-then-write
 // races and duplicate submissions when an idempotencyKey is provided.
 async function recordOfflinePayment({ bookingId, operatorId, userId, amount, method, externalReference = '', note = '', idempotencyKey = '', gateway = 'offline', session: outerSession = null, lang = 'en' }) {
-  const numAmount = Math.round(Number(amount) * 100) / 100;
+  const rawStr = typeof amount === 'string' ? amount.trim() : amount;
+  const parsedAmount = rawStr === '' || rawStr == null ? NaN : Number(rawStr);
+  const numAmount = Math.round(parsedAmount * 100) / 100;
   if (!Number.isFinite(numAmount) || numAmount < 1) throw badRequest(msg(lang, 'bookings.validOfflineAmount'));
   if (!PAYMENT_METHODS.includes(method)) throw badRequest(msg(lang, 'bookings.validPaymentMethod'));
 
@@ -109,7 +111,7 @@ async function recordOfflinePayment({ bookingId, operatorId, userId, amount, met
           _id: bookingId,
           operator: operatorId,
           status: 'confirmed',
-          $expr: { $lte: [{ $add: [{ $ifNull: ['$amountPaid', 0] }, numAmount] }, '$totalAmount'] },
+          $expr: { $lte: [{ $add: [{ $ifNull: ['$amountPaid', 0] }, numAmount] }, { $add: ['$totalAmount', 0.005] }] },
         },
         { $inc: { amountPaid: numAmount } },
         { returnDocument: 'after', ...sessOpt(session) }

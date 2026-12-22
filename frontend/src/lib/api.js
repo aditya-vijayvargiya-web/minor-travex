@@ -123,6 +123,14 @@ api.interceptors.response.use(
         return api.request(cfg);
       }
     }
+    const method = String(cfg?.method || 'get').toLowerCase();
+    if (method === 'get' && err.response?.status === 503 && code === 'DB_UNAVAILABLE' && cfg && !cfg._dbRetried && !cfg.signal?.aborted) {
+      cfg._dbRetried = true;
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      if (!cfg.signal?.aborted) {
+        return api.request(cfg);
+      }
+    }
     const fallbackMsg = err.code === 'ECONNABORTED'
       ? i18n.t('common:states.requestTimeout', { defaultValue: 'The request timed out' })
       : i18n.t('common:states.serverUnreachable', { defaultValue: 'Could not reach the server' });

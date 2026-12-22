@@ -30,7 +30,7 @@ const {
 } = require('../src/seedData');
 const { runFoundation } = require('../src/migrations/v0_1');
 const { bootstrapAdmin } = require('../src/bootstrapAdmin');
-const { setEmailSender } = require('../src/services/email.service');
+const { setEmailSender } = require('../src/services/brevo');
 const {
   User, Operator, TripPackage, Place, TrustedContact, SharedTrip, NotificationLog, OtpRecord, SearchLog, AuditLog,
 } = require('../src/models');
@@ -225,9 +225,12 @@ test('User dashboard: preferences, recently viewed, comparison history and passw
   assert.ok(dash.data.recentlyViewed.some((x) => x.trip.slug === 'manali-adventure-trail-from-indore'));
   assert.equal(dash.data.comparisonHistory.length, 1);
 
-  // Forgot-password cleanly returns 503 MAIL_NOT_CONFIGURED when SMTP is unconfigured
+  // Forgot-password cleanly returns 503 MAIL_NOT_CONFIGURED when Brevo email is unconfigured
+  const prevKey = process.env.BREVO_API_KEY;
+  delete process.env.BREVO_API_KEY;
   setEmailSender(null);
   const unconfiguredReset = await pubPost('/api/auth/forgot-password', { email: 'someone@example.com' });
+  if (prevKey !== undefined) process.env.BREVO_API_KEY = prevKey;
   assert.equal(unconfiguredReset.status, 503);
   assert.equal(unconfiguredReset.body.code, 'MAIL_NOT_CONFIGURED');
 
@@ -235,7 +238,7 @@ test('User dashboard: preferences, recently viewed, comparison history and passw
   let lastMail = null;
   setEmailSender(async (mail) => {
     lastMail = mail;
-    return { ok: true, status: 'SENT', provider: 'smtp', messageId: `otp-${Date.now()}` };
+    return { ok: true, status: 'SENT', provider: 'brevo', messageId: `otp-${Date.now()}` };
   });
   const prevCooldown = process.env.OTP_RESEND_COOLDOWN_SECONDS;
   process.env.OTP_RESEND_COOLDOWN_SECONDS = '60';
@@ -364,25 +367,25 @@ test('Trusted contacts CRUD & owner isolation, trip sharing statuses (FAILED -> 
     return s?.status === 'FAILED' ? s : null;
   });
   assert.equal(failedDoc?.status, 'FAILED');
-  assert.match(failedDoc?.failureReason || '', /not configured/i);
+  assert.match(failedDoc?.failureReason || '', /Missing in backend\/\.env|not configured/i);
 
-  // Share with mocked SMTP failure -> records FAILED with provider error
-  setEmailSender(async () => ({ ok: false, status: 'FAILED', provider: 'smtp', messageId: '', error: 'SMTP connection refused' }));
-  const smtpFailShare = await owner.post('/api/shares', {
+  // Share with mocked Brevo failure -> records FAILED with provider error
+  setEmailSender(async () => ({ ok: false, status: 'FAILED', provider: 'brevo', messageId: '', error: 'Brevo API rejected request' }));
+  const failShare = await owner.post('/api/shares', {
     tripSlug: 'manali-adventure-trail-from-indore',
     contactId,
-    message: 'SMTP fail test',
+    message: 'Brevo fail test',
   });
-  const smtpFailDoc = await waitFor(async () => {
-    const s = await SharedTrip.findById(smtpFailShare.data._id).lean();
+  const failDoc = await waitFor(async () => {
+    const s = await SharedTrip.findById(failShare.data._id).lean();
     return s?.status === 'FAILED' ? s : null;
   });
-  assert.equal(smtpFailDoc?.status, 'FAILED');
-  assert.match(smtpFailDoc?.failureReason || '', /SMTP connection refused/);
+  assert.equal(failDoc?.status, 'FAILED');
+  assert.match(failDoc?.failureReason || '', /Brevo API rejected request/);
 
-  // Share with working mocked SMTP -> stays SENT until webhook confirms DELIVERED
+  // Share with working mocked Brevo -> stays SENT until webhook confirms DELIVERED
   let nextMessageId = 'travex-msg-delivered-1';
-  setEmailSender(async () => ({ ok: true, status: 'SENT', provider: 'smtp', messageId: nextMessageId }));
+  setEmailSender(async () => ({ ok: true, status: 'SENT', provider: 'brevo', messageId: nextMessageId }));
   const sentShare = await owner.post('/api/shares', {
     tripSlug: 'manali-adventure-trail-from-indore',
     contactId,
@@ -391,7 +394,7 @@ test('Trusted contacts CRUD & owner isolation, trip sharing statuses (FAILED -> 
   assert.equal(sentShare.status, 201);
   const sentLog = await waitFor(async () => NotificationLog.findOne({ sharedTrip: sentShare.data._id, status: 'SENT' }).lean());
   assert.equal(sentLog?.status, 'SENT');
-  assert.equal((await SharedTrip.findById(sentShare.data._id).lean()).status, 'SENT', 'SMTP accept reports SENT, never falsely DELIVERED');
+  assert.equal((await SharedTrip.findById(sentShare.data._id).lean()).status, 'SENT', 'Brevo accept reports SENT, never falsely DELIVERED');
 
   // Delivery webhook transitions SENT -> DELIVERED
   const whDelivered = await pubPost('/api/webhooks/email', { messageId: nextMessageId, event: 'delivered' });

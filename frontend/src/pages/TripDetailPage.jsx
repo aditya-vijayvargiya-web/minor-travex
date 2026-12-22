@@ -175,8 +175,10 @@ function BookingPanel({
   const maxSeats = dep ? Math.min(10, dep.seatsAvailable) : 1;
   useEffect(() => { if (seats > maxSeats) onChangeSeats(Math.max(1, maxSeats), false); }, [maxSeats, seats, onChangeSeats]);
   const bookable = trip.departures.filter((d) => d.isBookable);
-  const { minPrice, maxPrice } = getLowestDepartureMeta(trip.departures, seats);
+  const { minPrice, maxPrice, cheapest } = getLowestDepartureMeta(trip.departures, seats);
   const fit = assessPackageFitForAges(trip, seatAges);
+  const opt = trip.optimization || null;
+  const cheaperOptDep = cheapest && dep && cheapest._id !== dep._id && cheapest.price < dep.price ? cheapest : null;
 
   return (
     <div className={embedded ? '' : 'rounded-3xl border border-line bg-white p-5 shadow-soft sm:p-6'}>
@@ -193,6 +195,39 @@ function BookingPanel({
         <p className="mt-0.5 text-xs font-semibold text-subtle">
           Available departure range: {money(minPrice, trip.currency)} – {money(maxPrice, trip.currency)} / {t('trips:catalog.perPerson')}
         </p>
+      )}
+      {opt && (cheaperOptDep || opt.closingSoonCount > 0 || opt.lowSeatCount > 0 || (opt.needsAlternativeTrip && trip.similar?.length > 0)) && (
+        <div data-testid="trip-availability-optimization" className="mt-3 space-y-1.5 rounded-2xl border border-brand/25 bg-peach/35 p-3 text-xs">
+          {cheaperOptDep && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-ink">
+                Save {money(dep.price - cheaperOptDep.price, trip.currency)}/person on {dateRange(cheaperOptDep.startDate, cheaperOptDep.endDate)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDepartureId(cheaperOptDep._id)}
+                className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-action"
+              >
+                Switch
+              </button>
+            </div>
+          )}
+          {opt.closingSoonCount > 0 && (
+            <p className="font-semibold text-warning">
+              {opt.closingSoonCount} departure(s) close booking within 72 hours.
+            </p>
+          )}
+          {opt.lowSeatCount > 0 && (
+            <p className="font-semibold text-brand-ink">
+              High demand: {opt.lowSeatCount} departure(s) have 4 or fewer seats left.
+            </p>
+          )}
+          {opt.needsAlternativeTrip && trip.similar?.length > 0 && (
+            <a href="#similar" className="inline-block font-extrabold text-brand-ink underline">
+              All dates full or unavailable — view similar trips
+            </a>
+          )}
+        </div>
       )}
 
       {trip.departures.length === 0 ? (
@@ -750,7 +785,7 @@ function TripDetailView({ trip }) {
         </div>
 
         {trip.similar?.length > 0 && (
-          <section className="mt-20">
+          <section id="similar" className="mt-20 scroll-mt-28">
             <h2 className="mb-5 text-2xl font-extrabold">{t('trips:home.featured.allTrips')}</h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{trip.similar.map((tr) => <TripCard key={tr._id} trip={tr} />)}</div>
           </section>

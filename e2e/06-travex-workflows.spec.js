@@ -17,12 +17,12 @@ function readWebhookSecret() {
 
 const AI_STUB_URL = `http://127.0.0.1:${process.env.E2E_AI_PORT || 5199}`;
 
-async function lastSmtpOtp() {
+async function lastCapturedOtp() {
   const res = await fetch(`${AI_STUB_URL}/__last-otp`);
   return res.json();
 }
 
-async function capturedSmtpMails() {
+async function capturedMails() {
   const res = await fetch(`${AI_STUB_URL}/__mails`);
   return res.json();
 }
@@ -40,7 +40,7 @@ test('E2E 1: OTP registration, login, sign-out-all, and forgot-password OTP rese
 
   await expect(page.getByRole('heading', { level: 1, name: 'Verify your email' })).toBeVisible();
   await expect(page.getByText(/Ethereal/i)).toHaveCount(0);
-  const mail1 = await lastSmtpOtp();
+  const mail1 = await lastCapturedOtp();
   expect(mail1.otp).toMatch(/^\d{6}$/);
 
   await page.getByLabel('Verification OTP').fill(mail1.otp);
@@ -73,7 +73,7 @@ test('E2E 1: OTP registration, login, sign-out-all, and forgot-password OTP rese
   await expect(dialog.getByLabel('Verification OTP')).toBeVisible();
   await expect(dialog.getByText(/Ethereal/i)).toHaveCount(0);
 
-  const mail2 = await lastSmtpOtp();
+  const mail2 = await lastCapturedOtp();
   expect(mail2.otp).toMatch(/^\d{6}$/);
   await dialog.getByLabel('Verification OTP').fill(mail2.otp);
   await dialog.getByRole('button', { name: 'Verify OTP' }).click();
@@ -90,10 +90,10 @@ test('E2E 1: OTP registration, login, sign-out-all, and forgot-password OTP rese
 
   // Verify repeated login security alert emails arrive with date & time
   await expect.poll(async () => {
-    const allMails = await capturedSmtpMails();
+    const allMails = await capturedMails();
     return allMails.filter((m) => m.to.includes(email) && /new sign-in/i.test(m.subject)).length;
   }).toBeGreaterThanOrEqual(3);
-  const allMails = await capturedSmtpMails();
+  const allMails = await capturedMails();
   const loginAlerts = allMails.filter((m) => m.to.includes(email) && /new sign-in/i.test(m.subject));
   expect(loginAlerts.at(-1).raw).toMatch(/Time:/i);
 

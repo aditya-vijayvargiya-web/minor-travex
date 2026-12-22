@@ -28,13 +28,25 @@ const errorHandler = (err, req, res, next) => { // eslint-disable-line no-unused
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ success: false, message: msg(lang, 'http.requestTooLarge') });
   }
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err)) {
+    return res.status(400).json({ success: false, message: 'Invalid JSON request body' });
+  }
 
   const rawMsg = String(err && err.message ? err.message : '');
+  const hasTransientLabel = Boolean(
+    err?.errorLabelSet instanceof Set
+    && (err.errorLabelSet.has('ResetPool') || err.errorLabelSet.has('PoolRequestedRetry') || err.errorLabelSet.has('RetryableWriteError')),
+  );
   const isDbTransient = err.name === 'MongoServerSelectionError'
     || err.name === 'MongooseServerSelectionError'
     || err.name === 'MongoNetworkError'
     || err.name === 'MongoNetworkTimeoutError'
-    || /\b(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ReplicaSetNoPrimary)\b/i.test(rawMsg);
+    || err.name === 'PoolClearedOnNetworkError'
+    || err.name === 'MongoPoolClearedError'
+    || err.name === 'MongoWaitQueueTimeoutError'
+    || hasTransientLabel
+    || /\b(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ReplicaSetNoPrimary|PoolClearedOnNetworkError)\b/i.test(rawMsg)
+    || /interrupted due to server monitor timeout|connection .* timed out|wait queue/i.test(rawMsg);
 
   if (isDbTransient) {
     recordApiError({ method: req.method, path: req.path, status: 503, message: rawMsg, requestId: req.id });

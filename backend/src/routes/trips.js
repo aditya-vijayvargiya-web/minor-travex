@@ -15,10 +15,29 @@ function parseTripDaysParam(raw, label, lang = 'en') {
   return n;
 }
 const { escapeRegex } = require('../utils/text');
-const { queryTripCards, listCards, presentCard, presentDeparture, publicOperator, ratingSummary, placeLookup, withPlaces } = require('../services/trips');
+const { isValidIsoDate, parseIsoDateToIstStart, parseIsoDateToIstEnd } = require('../utils/dateValidation');
+const { queryTripCards, listCards, loadCatalogRowsLight, presentCard, presentDeparture, publicOperator, ratingSummary, placeLookup, withPlaces } = require('../services/trips');
 const { expireStaleBookings } = require('../services/bookings');
 const { wrapCached } = require('../services/cache');
 const { normalizeLimit } = require('../utils/pagination');
+const { analyzePackageDepartures } = require('../services/optimizer/availabilityOptimizer');
+const { optimizeFilterResults } = require('../services/optimizer/filterOptimizer');
+
+let lastPublicSweepAt = 0;
+let publicSweepPromise = null;
+async function expireStaleBookingsThrottled() {
+  const now = Date.now();
+  if (now - lastPublicSweepAt < 30000) return;
+  if (publicSweepPromise) {
+    await publicSweepPromise;
+    return;
+  }
+  lastPublicSweepAt = now;
+  publicSweepPromise = expireStaleBookings().catch(() => {}).finally(() => {
+    publicSweepPromise = null;
+  });
+  await publicSweepPromise;
+}
 
 // GET /api/trips?q=&destination=&category=&minPrice=&maxPrice=&from=&to=&minDays=&maxDays=&city=&travellers=&sort=&page=&limit=
 router.get('/', optionalAuth, asyncHandler(async (req, res) => {
@@ -61,30 +80,85 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   if (req.query.slugs) and.push({ slug: { $in: slugs(req.query.slugs).slice(0, 10) } });
   if (and.length) pkgQuery.$and = and;
 
-  const from = req.query.from ? new Date(req.query.from) : null;
-  const to = req.query.to ? new Date(`${req.query.to}T23:59:59`) : null;
-  const returnDate = req.query.returnDate ? new Date(`${req.query.returnDate}T23:59:59`) : null;
-  const minPrice = req.query.minPrice ? Number(req.query.minPrice) : null;
-  const maxPrice = req.query.maxPrice ? Number(req.query.maxPrice) : null;
-  const travellers = req.query.travellers ? Math.max(1, Number(req.query.travellers) || 1) : 1;
+  const fromRaw = req.query.from ? String(req.query.from).trim() : '';
+  const toRaw = req.query.to ? String(req.query.to).trim() : '';
+  const returnRaw = req.query.returnDate ? String(req.query.returnDate).trim() : '';
+  if (fromRaw && !isValidIsoDate(fromRaw)) throw badRequest('Departure start filter date must be a valid YYYY-MM-DD date');
+  if (toRaw && !isValidIsoDate(toRaw)) throw badRequest('Departure end filter date must be a valid YYYY-MM-DD date');
+  if (returnRaw && !isValidIsoDate(returnRaw)) throw badRequest('Return filter date must be a valid YYYY-MM-DD date');
+  if (fromRaw && toRaw && toRaw < fromRaw) throw badRequest('End date cannot be earlier than start date');
+  if (fromRaw && returnRaw && returnRaw < fromRaw) throw badRequest('Return date cannot be earlier than start date');
+  const from = fromRaw ? parseIsoDateToIstStart(fromRaw) : null;
+  const to = toRaw ? parseIsoDateToIstEnd(toRaw) : null;
+  const returnDate = returnRaw ? parseIsoDateToIstEnd(returnRaw) : null;
+
+  let minPrice = null;
+  if (req.query.minPrice !== undefined && String(req.query.minPrice).trim() !== '') {
+    minPrice = Number(req.query.minPrice);
+    if (!Number.isFinite(minPrice) || minPrice < 0) throw badRequest('Minimum price must be a non-negative number');
+  }
+  let maxPrice = null;
+  if (req.query.maxPrice !== undefined && String(req.query.maxPrice).trim() !== '') {
+    maxPrice = Number(req.query.maxPrice);
+    if (!Number.isFinite(maxPrice) || maxPrice < 0) throw badRequest('Maximum price must be a non-negative number');
+  }
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    throw badRequest('Minimum price cannot exceed maximum price');
+  }
+
+  let travellers = 1;
+  if (req.query.travellers !== undefined && String(req.query.travellers).trim() !== '') {
+    const rawTrav = Number(req.query.travellers);
+    if (!Number.isInteger(rawTrav) || rawTrav < 1 || rawTrav > 20) {
+      throw badRequest('Travellers must be a whole number between 1 and 20');
+    }
+    travellers = rawTrav;
+  }
   const limit = normalizeLimit(req.query.limit, 60, 100);
   const page = Math.max(1, Number(req.query.page) || 1);
   const cursor = req.query.cursor ? String(req.query.cursor) : null;
 
-  const result = await queryTripCards(pkgQuery, {
-    from,
-    to,
-    returnDate,
-    travellers,
-    minPrice,
-    maxPrice,
-    availableOnly: req.query.available === 'true',
-    sort: String(sort || 'departure'),
-    page,
-    limit,
-    cursor,
-    lang,
-  });
+  const wantsOptimization = req.query.optimize !== 'false';
+  const [result, optimization] = await Promise.all([
+    queryTripCards(pkgQuery, {
+      from,
+      to,
+      returnDate,
+      travellers,
+      minPrice,
+      maxPrice,
+      availableOnly: req.query.available === 'true',
+      sort: String(sort || 'departure'),
+      page,
+      limit,
+      cursor,
+      lang,
+    }),
+    wantsOptimization
+      ? optimizeFilterResults({
+        mode: 'catalog',
+        filters: {
+          q: q ? String(q).trim() : '',
+          destination: destination ? String(destination).trim() : '',
+          place: req.query.place ? String(req.query.place).trim() : '',
+          departureCity: req.query.departureCity ? String(req.query.departureCity).trim() : '',
+          city: city ? String(city).trim() : '',
+          landscape: req.query.landscape ? String(req.query.landscape).trim() : '',
+          category: category ? String(category).trim() : '',
+          minPrice,
+          maxPrice,
+          minDays,
+          maxDays,
+          travellers,
+          from: fromRaw,
+          to: toRaw,
+          returnDate: returnRaw,
+          availableOnly: req.query.available === 'true',
+          sort: String(sort || 'departure'),
+        },
+      }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   if (q || destination || req.query.place || city || req.query.departureCity) {
     SearchLog.create({
@@ -100,7 +174,10 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: result,
+    data: {
+      ...result,
+      ...(optimization ? { optimization } : {}),
+    },
   });
 }));
 
@@ -110,7 +187,7 @@ router.get('/meta', asyncHandler(async (req, res) => {
   const data = await wrapCached('trips:meta', {
     ttlSec,
     fetcher: async () => {
-      const rows = await listCards({});
+      const rows = await loadCatalogRowsLight({});
       const destinations = new Map();
       const cities = new Set();
       const categories = new Map();
@@ -173,9 +250,12 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
       .catch(() => { });
   }
 
-  await expireStaleBookings();
-  const deps = await TripDeparture.find({ package: pkg._id, status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } }).sort({ startDate: 1 }).lean();
-  const reviews = await ratingSummary(pkg._id);
+  await expireStaleBookingsThrottled();
+  const [deps, reviews, placesMap] = await Promise.all([
+    TripDeparture.find({ package: pkg._id, status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } }).sort({ startDate: 1 }).lean(),
+    ratingSummary(pkg._id),
+    placeLookup([pkg]),
+  ]);
 
   let similar = [];
   if (isPublic) {
@@ -184,14 +264,23 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
   }
 
   // Linked places from the India content directory (empty when not linked yet).
-  const card = withPlaces(presentCard(pkg, deps, operator, { average: reviews.average, count: reviews.count }), pkg, await placeLookup([pkg]));
+  const card = withPlaces(presentCard(pkg, deps, operator, { average: reviews.average, count: reviews.count }), pkg, placesMap);
+  const presentedDeps = deps.map(presentDeparture);
+  const reqSeats = Number.isInteger(Number(req.query.travellers)) && Number(req.query.travellers) >= 1 && Number(req.query.travellers) <= 20
+    ? Number(req.query.travellers)
+    : 1;
+  const optimization = analyzePackageDepartures(presentedDeps, { requestedSeats: reqSeats });
+  if (isPublic && !req.user) {
+    res.set('Cache-Control', 'public, max-age=30');
+  }
   res.json({
     success: true,
     data: {
       ...pkg,
       ...card,
       preview: !isPublic,
-      departures: deps.map(presentDeparture),
+      departures: presentedDeps,
+      optimization,
       operator: {
         ...publicOperator(operator),
         description: operator.description,

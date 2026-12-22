@@ -4,8 +4,7 @@ const { UserNotification } = require('../models');
 const { verifyToken } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { notFoundErr } = require('../utils/http');
-const { mailStatus } = require('../services/email.service');
-const { smsStatus } = require('../services/notifications/sms');
+const { emailStatus, smsStatus } = require('../services/brevo');
 const { emitNotificationReadSync, registerUserNotificationStream } = require('../realtime');
 const { reqMsg } = require('../locales/messages');
 
@@ -45,7 +44,7 @@ router.get('/', asyncHandler(async (req, res) => {
         phoneVerified: Boolean(req.user.phoneVerified),
       },
       capabilities: {
-        email: mailStatus(),
+        email: emailStatus(),
         sms: smsStatus(),
       },
     },

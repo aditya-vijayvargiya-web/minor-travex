@@ -5,11 +5,13 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, CalendarPlus, Eye, Lock, Rocket, Save, Sparkles, EyeOff, Users, ChevronRight, Trash2 } from 'lucide-react';
 import api from '../../lib/api';
 import useAsync from '../../lib/useAsync';
-import { money, date, dateRange, toInputDate, todayInputDate } from '../../lib/format';
+import { money, date, dateRange, todayInputDate, addDaysIso } from '../../lib/format';
 import {
   Button, Input, Textarea, Select, StatusBadge, Card, Spinner, EmptyState, ErrorState, Notice, Modal, Tabs, PageHeader, ListEditor, Badge, cx,
 } from '../../components/ui';
-import { coordinatePairErrors } from '../../lib/validation';
+import {
+  BUDGET_MAX_INR, bookingDeadlineError, coordinatePairErrors, endDateError, httpUrlError, integerRangeError, positivePriceError, startDateError,
+} from '../../lib/validation';
 import { CategoryPicker, ItineraryEditor, PhotoManager } from './packageForm';
 
 const CURRENCIES = ['INR', 'USD', 'EUR', 'IDR', 'THB', 'AED'];
@@ -64,11 +66,17 @@ function validate(f, t) {
   const e = {};
   if (f.title.trim().length < 4) e.title = t('dashboard:operatorExtra.editor.titleMinErr');
   if (f.summary.length > 300) e.summary = t('dashboard:operatorExtra.editor.summaryMaxErr');
-  for (const k of ['durationDays', 'durationNights', 'basePrice']) {
-    if (f[k] !== '' && (!Number.isFinite(Number(f[k])) || Number(f[k]) < 0)) e[k] = t('dashboard:operatorExtra.editor.minZeroErr');
+  const dErr = integerRangeError(f.durationDays, { label: 'Duration days', min: 1, max: 60 });
+  if (dErr) e.durationDays = f.durationDays !== '' && Number(f.durationDays) < 1 ? t('dashboard:operatorExtra.editor.minOneDayErr') : dErr;
+  const nErr = integerRangeError(f.durationNights, { label: 'Duration nights', min: 0, max: 60 });
+  if (nErr) e.durationNights = nErr;
+  const pErr = positivePriceError(f.basePrice, { label: 'Base price', allowZero: true, max: BUDGET_MAX_INR });
+  if (pErr) e.basePrice = pErr;
+  if (!e.durationDays && !e.durationNights && f.durationDays !== '' && f.durationNights !== '' && Number(f.durationNights) > Number(f.durationDays)) {
+    e.durationNights = t('dashboard:operatorExtra.editor.nightsExceedErr');
   }
-  if (f.durationDays !== '' && Number(f.durationDays) < 1) e.durationDays = t('dashboard:operatorExtra.editor.minOneDayErr');
-  if (f.durationDays !== '' && f.durationNights !== '' && Number(f.durationNights) > Number(f.durationDays)) e.durationNights = t('dashboard:operatorExtra.editor.nightsExceedErr');
+  const urlErr = httpUrlError(f.externalBookingUrl, { label: 'External booking URL' });
+  if (urlErr) e.externalBookingUrl = urlErr;
   if (f.itinerary.some((d) => !d.title.trim() && (d.description.trim() || d.meals.trim() || d.stay.trim()))) e.itinerary = t('dashboard:operatorExtra.editor.dayTitleErr');
   for (const [latK, lngK, label] of [['destLat', 'destLng', t('dashboard:operatorExtra.editor.destLatLabel')], ['pickupLat', 'pickupLng', t('dashboard:operatorExtra.editor.pickupLatLabel')]]) {
     const pairErr = coordinatePairErrors(f[latK], f[lngK], label);
@@ -78,12 +86,7 @@ function validate(f, t) {
   return e;
 }
 
-const addDays = (iso, n) => {
-  if (!iso) return '';
-  const d = new Date(`${iso}T00:00:00`);
-  d.setDate(d.getDate() + n);
-  return toInputDate(d);
-};
+const addDays = (iso, n) => addDaysIso(iso, n);
 
 export default function PackageEditorPage() {
   const { id } = useParams();
@@ -99,7 +102,15 @@ function CreatePackage() {
   const [form, setForm] = useState(toForm());
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => {
+    const val = e.target.value;
+    setForm((f) => {
+      const next = { ...f, [k]: val };
+      if (Object.keys(errors).length) setErrors(validate(next, t));
+      return next;
+    });
+  };
+  const liveValid = Object.keys(validate(form, t)).length === 0;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -141,7 +152,7 @@ function CreatePackage() {
         <Textarea label={t('dashboard:operatorExtra.editor.shortSummaryLabel')} rows={2} value={form.summary} onChange={set('summary')} error={errors.summary} hint={t('dashboard:operatorExtra.editor.summaryHint', { len: form.summary.length })} />
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-5">
           <Button variant="ghost" to="/operator/packages">{t('common:cancel')}</Button>
-          <Button type="submit" loading={saving}>{t('dashboard:operatorExtra.editor.createDraftBtn')}</Button>
+          <Button type="submit" loading={saving} disabled={!liveValid}>{t('dashboard:operatorExtra.editor.createDraftBtn')}</Button>
         </div>
       </Card>
     </div>
@@ -168,6 +179,7 @@ function Editor({ data, reload }) {
   const setTab = (v) => setParams((p) => { p.set('tab', v); return p; }, { replace: true });
 
   const pkg = data.package;
+  const optQuery = useAsync(() => api.get(`/operator/packages/${pkg._id}/optimization`), [pkg._id]);
   const [form, setForm] = useState(() => toForm(pkg));
   const [saved, setSaved] = useState(() => JSON.stringify(toForm(pkg)));
   const [status, setStatus] = useState(pkg.status);
@@ -207,6 +219,7 @@ function Editor({ data, reload }) {
       setStatus(updated.status);
       if (!quiet) toast.success(t('dashboard:operatorExtra.editor.savedToast'));
       await reload({ silent: true });
+      optQuery.reload({ silent: true });
       return true;
     } catch (err) {
       toast.error(err.message);
@@ -304,6 +317,38 @@ function Editor({ data, reload }) {
           <ul className="mt-1 list-disc space-y-0.5 pl-5">{aiWarnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </Notice>
       )}
+      {optQuery.data && (tab === 'basics' || tab === 'departures') && (optQuery.data.insights?.length > 0 || optQuery.data.dataQualityIssues?.length > 0 || optQuery.data.metrics?.upcomingDepartures > 0) && (
+        <div data-testid="operator-optimization-card" className="rounded-2xl border border-line bg-ivory/80 p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-ink">
+              <Sparkles className="size-3.5 text-brand" aria-hidden />
+              <span>Package Optimization</span>
+            </p>
+            <div className="flex flex-wrap gap-2 text-xs font-bold text-ink">
+              <span>Occupancy: {optQuery.data.metrics?.occupancyPct ?? 0}%</span>
+              {optQuery.data.metrics?.minLivePrice != null && (
+                <span>· Live min: {money(optQuery.data.metrics.minLivePrice, pkg.currency)}</span>
+              )}
+              {optQuery.data.metrics?.overlapCount > 0 && (
+                <span className="text-warning">· {optQuery.data.metrics.overlapCount} overlap(s)</span>
+              )}
+              {optQuery.data.metrics?.staleOpenCount > 0 && (
+                <span className="text-warning">· {optQuery.data.metrics.staleOpenCount} past open</span>
+              )}
+            </div>
+          </div>
+          {(optQuery.data.insights?.length > 0 || optQuery.data.dataQualityIssues?.length > 0) && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-subtle">
+              {(optQuery.data.insights || []).map((ins, idx) => (
+                <li key={`ins-${idx}`} className={ins.severity === 'warning' ? 'font-semibold text-warning' : 'text-ink/85'}>{ins.message}</li>
+              ))}
+              {(optQuery.data.dataQualityIssues || []).map((dq, idx) => (
+                <li key={`dq-${idx}`}>{dq}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="max-w-full" />
 
@@ -366,7 +411,7 @@ function Editor({ data, reload }) {
           )}
           <Textarea label={t('dashboard:operatorExtra.editor.cancellationLabel')} required rows={4} value={form.cancellationPolicy} onChange={set('cancellationPolicy')} disabled={readOnly} />
           <Textarea label={t('dashboard:operatorExtra.editor.termsLabel')} rows={3} value={form.termsAndConditions} onChange={set('termsAndConditions')} disabled={readOnly} hint={t('dashboard:operatorExtra.editor.termsHint')} />
-          <Input label={t('dashboard:operatorExtra.editor.externalUrlLabel')} type="url" value={form.externalBookingUrl} onChange={set('externalBookingUrl')} disabled={readOnly} placeholder="https://..." />
+          <Input label={t('dashboard:operatorExtra.editor.externalUrlLabel')} type="url" value={form.externalBookingUrl} onChange={set('externalBookingUrl')} error={errors.externalBookingUrl} disabled={readOnly} placeholder="https://..." />
         </Card>
       )}
 
@@ -375,7 +420,16 @@ function Editor({ data, reload }) {
       )}
 
       {tab === 'departures' && (
-        <DeparturesPanel pkg={pkg} form={form} departures={data.departures} reload={reload} readOnly={readOnly} />
+        <DeparturesPanel
+          pkg={pkg}
+          form={form}
+          departures={data.departures}
+          reload={async (opts) => {
+            await reload(opts);
+            optQuery.reload({ silent: true });
+          }}
+          readOnly={readOnly}
+        />
       )}
 
       {dirty && !readOnly && (
@@ -479,22 +533,49 @@ function AddDepartureModal({ pkg, form, onClose, onCreated }) {
   const [saving, setSaving] = useState(false);
   const today = todayInputDate();
 
+  const getDepErrors = (cur) => {
+    const errs = {};
+    if (!cur.startDate) errs.startDate = t('dashboard:operatorExtra.editor.requiredErr');
+    else {
+      const sErr = startDateError(cur.startDate, today);
+      if (sErr) errs.startDate = cur.startDate < today ? t('dashboard:operatorExtra.editor.dateTodayErr') : sErr;
+    }
+    if (!cur.endDate) errs.endDate = t('dashboard:operatorExtra.editor.requiredErr');
+    else {
+      const eErr = endDateError(cur.endDate, cur.startDate, today);
+      if (eErr) errs.endDate = (cur.startDate && cur.endDate < cur.startDate) ? t('dashboard:operatorExtra.editor.returnAfterDepErr') : eErr;
+    }
+    const pErr = positivePriceError(cur.price, { label: 'Price', required: true, allowZero: true, max: BUDGET_MAX_INR });
+    if (pErr) errs.price = cur.price === '' ? t('dashboard:operatorExtra.editor.enterPriceErr') : pErr;
+    const capErr = integerRangeError(cur.totalCapacity, { label: 'Total seats', required: true, min: 1, max: 500 });
+    if (capErr) errs.totalCapacity = t('dashboard:operatorExtra.editor.seatsRangeErr');
+    const dlErr = bookingDeadlineError(cur.bookingDeadline, cur.startDate, today);
+    if (dlErr) errs.bookingDeadline = dlErr;
+    return errs;
+  };
+  const liveDepErrors = getDepErrors(d);
+  const depValid = Object.keys(liveDepErrors).length === 0;
+
   const onStart = (e) => {
     const startDate = e.target.value;
-    setD((x) => ({ ...x, startDate, endDate: days && startDate ? addDays(startDate, days - 1) : x.endDate }));
+    setD((x) => {
+      const next = { ...x, startDate, endDate: days && startDate ? (addDays(startDate, days - 1) || x.endDate) : x.endDate };
+      if (Object.keys(errors).length) setErrors(getDepErrors(next));
+      return next;
+    });
   };
-  const set = (k) => (e) => setD((x) => ({ ...x, [k]: e.target.value }));
+  const set = (k) => (e) => {
+    const val = e.target.value;
+    setD((x) => {
+      const next = { ...x, [k]: val };
+      if (Object.keys(errors).length) setErrors(getDepErrors(next));
+      return next;
+    });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    const errs = {};
-    if (!d.startDate) errs.startDate = t('dashboard:operatorExtra.editor.requiredErr');
-    else if (d.startDate < today) errs.startDate = t('dashboard:operatorExtra.editor.dateTodayErr');
-    if (!d.endDate) errs.endDate = t('dashboard:operatorExtra.editor.requiredErr');
-    else if (d.startDate && d.endDate < d.startDate) errs.endDate = t('dashboard:operatorExtra.editor.returnAfterDepErr');
-    if (d.price === '' || Number(d.price) < 0) errs.price = t('dashboard:operatorExtra.editor.enterPriceErr');
-    if (!Number.isInteger(Number(d.totalCapacity)) || Number(d.totalCapacity) < 1 || Number(d.totalCapacity) > 500) errs.totalCapacity = t('dashboard:operatorExtra.editor.seatsRangeErr');
-    if (d.bookingDeadline && d.startDate && d.bookingDeadline > d.startDate) errs.bookingDeadline = t('dashboard:operatorExtra.editor.deadlineErr');
+    const errs = getDepErrors(d);
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -511,7 +592,7 @@ function AddDepartureModal({ pkg, form, onClose, onCreated }) {
   };
 
   return (
-    <Modal open onClose={onClose} title={t('dashboard:operatorExtra.editor.addDepModalTitle')} footer={<><Button variant="ghost" onClick={onClose}>{t('common:cancel')}</Button><Button type="submit" form="add-departure" loading={saving}>{t('dashboard:operatorExtra.editor.addDepartureBtn')}</Button></>}>
+    <Modal open onClose={onClose} title={t('dashboard:operatorExtra.editor.addDepModalTitle')} footer={<><Button variant="ghost" onClick={onClose}>{t('common:cancel')}</Button><Button type="submit" form="add-departure" loading={saving} disabled={!depValid}>{t('dashboard:operatorExtra.editor.addDepartureBtn')}</Button></>}>
       <form id="add-departure" onSubmit={submit} className="grid gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label={t('dashboard:operatorExtra.departure.departureDate')} type="date" required min={today} value={d.startDate} onChange={onStart} error={errors.startDate} />

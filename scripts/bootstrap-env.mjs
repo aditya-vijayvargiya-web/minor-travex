@@ -3,8 +3,9 @@
    - Detects project root, backend/ and frontend/ directories.
    - Generates missing internal cryptographic secrets (JWT_SECRET, EMAIL_WEBHOOK_SECRET, APP_ENCRYPTION_KEY).
    - Generates strong random passwords for the two demo accounts when missing or legacy static.
-   - Preserves user-supplied real SMTP credentials and removes any legacy Ethereal defaults.
-   - Configures local-first AI (AI_PROVIDER=local, AI_API_KEY=NOT_REQUIRED), Leaflet maps, and disabled SMS by default
+   - Preserves user-supplied Brevo credentials (BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SMS_ENABLED, BREVO_SMS_SENDER)
+     and removes any legacy Nodemailer/SMTP/Twilio/Ethereal variables.
+   - Configures local-first AI (AI_PROVIDER=local, AI_API_KEY=NOT_REQUIRED), Leaflet maps, and disabled Brevo SMS by default
      while preserving existing user-provided external credentials.
    - Writes private backend/.env, public-only frontend/.env, and gitignored backend/.local/demo-credentials.txt. */
 
@@ -125,16 +126,15 @@ function renderBackendEnv(values) {
       keys: ['AMADEUS_API_KEY', 'AMADEUS_API_SECRET', 'AMADEUS_ENV', 'AVIATIONSTACK_API_KEY'],
     },
     {
-      header: '# NODEMAILER & OTP (configure real SMTP credentials in backend/.env or UI)',
+      header: '# BREVO TRANSACTIONAL EMAIL & OTP (centralized email delivery via Brevo v3 API)',
       keys: [
-        'MAIL_PROVIDER', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_SECURE',
-        'MAIL_USER', 'MAIL_PASS', 'MAIL_FROM_NAME', 'MAIL_FROM_ADDRESS',
+        'BREVO_API_KEY', 'BREVO_SENDER_NAME', 'BREVO_SENDER_EMAIL', 'BREVO_WEBHOOK_SECRET',
         'OTP_LENGTH', 'OTP_TTL_MINUTES', 'OTP_MAX_ATTEMPTS', 'OTP_RESEND_COOLDOWN_SECONDS',
       ],
     },
     {
-      header: '# SMS - Optional (disabled by default)',
-      keys: ['SMS_PROVIDER', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER'],
+      header: '# BREVO TRANSACTIONAL SMS (enable only after activating Transactional SMS & SMS credits in Brevo)',
+      keys: ['BREVO_SMS_ENABLED', 'BREVO_SMS_SENDER', 'SMS_MAX_PER_HOUR'],
     },
     {
       header: '# DEMO ACCOUNTS (exactly two local demo accounts; passwords auto-generated once)',
@@ -288,16 +288,32 @@ export async function bootstrapEnvironment({
   setIfUnset('AMADEUS_ENV', 'test');
   if (!isRealConfigValue(merged.AVIATIONSTACK_API_KEY)) merged.AVIATIONSTACK_API_KEY = 'NOT_REQUIRED';
 
-  // SMS: preserve any user-supplied Twilio credentials or explicit SMS_PROVIDER in backend/.env; initialize defaults only when empty
-  const smsProviderRaw = String(merged.SMS_PROVIDER ?? '').trim().toLowerCase();
-  const hasAnyTwilioValue = isRealConfigValue(merged.TWILIO_ACCOUNT_SID)
-    || isRealConfigValue(merged.TWILIO_AUTH_TOKEN)
-    || isRealConfigValue(merged.TWILIO_PHONE_NUMBER);
-  if (!hasAnyTwilioValue && (!smsProviderRaw || smsProviderRaw === 'disabled')) {
-    if (merged.SMS_PROVIDER === undefined || !smsProviderRaw) merged.SMS_PROVIDER = 'disabled';
-    if (!String(merged.TWILIO_ACCOUNT_SID ?? '').trim()) merged.TWILIO_ACCOUNT_SID = 'NOT_REQUIRED';
-    if (!String(merged.TWILIO_AUTH_TOKEN ?? '').trim()) merged.TWILIO_AUTH_TOKEN = 'NOT_REQUIRED';
-    if (!String(merged.TWILIO_PHONE_NUMBER ?? '').trim()) merged.TWILIO_PHONE_NUMBER = 'NOT_REQUIRED';
+  // Migrate any legacy MAIL_FROM_* sender metadata to Brevo before stripping all legacy Nodemailer/Twilio vars
+  if (!isRealConfigValue(merged.BREVO_SENDER_EMAIL)
+    && isRealConfigValue(existingBackend.MAIL_FROM_ADDRESS)
+    && !/@[^@]+\.local$/i.test(String(existingBackend.MAIL_FROM_ADDRESS))) {
+    merged.BREVO_SENDER_EMAIL = String(existingBackend.MAIL_FROM_ADDRESS).trim();
+    changes.push('BREVO_SENDER_EMAIL');
+  }
+  if (!isRealConfigValue(merged.BREVO_SENDER_NAME) && isRealConfigValue(existingBackend.MAIL_FROM_NAME)) {
+    merged.BREVO_SENDER_NAME = String(existingBackend.MAIL_FROM_NAME).trim();
+    changes.push('BREVO_SENDER_NAME');
+  }
+
+  const LEGACY_COMMS_KEYS = [
+    'MAIL_PROVIDER', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_SECURE',
+    'MAIL_USER', 'MAIL_PASS', 'MAIL_FROM_NAME', 'MAIL_FROM_ADDRESS',
+    'SMS_PROVIDER', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER',
+  ];
+  let removedLegacyCount = 0;
+  for (const legacyKey of LEGACY_COMMS_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(existingBackend, legacyKey)) {
+      removedLegacyCount += 1;
+    }
+    delete merged[legacyKey];
+  }
+  if (removedLegacyCount > 0) {
+    changes.push('removed legacy Nodemailer/Twilio variables');
   }
 
   // OTP configuration (strictly 3-minute TTL, 6 digits, 5 attempts, 60s cooldown defaults)
@@ -306,47 +322,29 @@ export async function bootstrapEnvironment({
   setIfUnset('OTP_MAX_ATTEMPTS', '5');
   setIfUnset('OTP_RESEND_COOLDOWN_SECONDS', '60');
 
-  // Nodemailer & real SMTP configuration (Ethereal test transport disabled)
+  // Centralized Brevo Email & SMS configuration
   const isProd = merged.NODE_ENV === 'production';
-  setIfUnset('MAIL_PORT', '587');
-  setIfUnset('MAIL_SECURE', 'false');
-  setIfUnset('MAIL_FROM_NAME', 'TraveX');
-
-  const isEtherealConfigured = String(merged.MAIL_PROVIDER || '').toLowerCase() === 'ethereal'
-    || /ethereal\.email/i.test(String(merged.MAIL_HOST || ''));
-  if (isEtherealConfigured) {
-    merged.MAIL_PROVIDER = 'smtp';
-    merged.MAIL_HOST = '';
-    merged.MAIL_USER = '';
-    merged.MAIL_PASS = '';
-    merged.MAIL_FROM_ADDRESS = '';
-    changes.push('removed legacy Ethereal transport defaults (configure real SMTP in backend/.env or UI)');
+  if (merged.BREVO_API_KEY === undefined) merged.BREVO_API_KEY = '';
+  setIfUnset('BREVO_SENDER_NAME', 'TraveX');
+  if (merged.BREVO_SENDER_EMAIL === undefined || /@[^@]+\.local$/i.test(String(merged.BREVO_SENDER_EMAIL))) {
+    merged.BREVO_SENDER_EMAIL = '';
   }
+  if (merged.BREVO_WEBHOOK_SECRET === undefined) merged.BREVO_WEBHOOK_SECRET = '';
 
-  const hasMailCreds = isRealConfigValue(merged.MAIL_HOST)
-    && isRealConfigValue(merged.MAIL_USER)
-    && isRealConfigValue(merged.MAIL_PASS)
-    && !/ethereal\.email/i.test(String(merged.MAIL_HOST || ''));
-
-  let mailMode = hasMailCreds ? 'smtp' : 'unconfigured';
-  if (hasMailCreds) {
-    merged.MAIL_PROVIDER = 'smtp';
-    if (!isRealConfigValue(merged.MAIL_FROM_ADDRESS) || /@[^@]+\.local$/i.test(String(merged.MAIL_FROM_ADDRESS || ''))) {
-      merged.MAIL_FROM_ADDRESS = String(merged.MAIL_USER || '').includes('@') ? merged.MAIL_USER : '';
-    }
-  } else {
-    if (!skipMail && merged.MAIL_PROVIDER === 'dev-fallback' && !isProd) {
-      mailMode = 'dev-fallback';
-    } else {
-      merged.MAIL_PROVIDER = 'smtp';
-    }
-    if (merged.MAIL_HOST === undefined) merged.MAIL_HOST = '';
-    if (merged.MAIL_USER === undefined) merged.MAIL_USER = '';
-    if (merged.MAIL_PASS === undefined) merged.MAIL_PASS = '';
-    if (merged.MAIL_FROM_ADDRESS === undefined || /@[^@]+\.local$/i.test(String(merged.MAIL_FROM_ADDRESS || ''))) {
-      merged.MAIL_FROM_ADDRESS = '';
-    }
+  if (merged.BREVO_SMS_ENABLED === undefined || !String(merged.BREVO_SMS_ENABLED).trim()) {
+    merged.BREVO_SMS_ENABLED = 'false';
   }
+  setIfUnset('BREVO_SMS_SENDER', 'TraveX');
+  setIfUnset('SMS_MAX_PER_HOUR', '5');
+
+  const mailMode = (!skipMail && isRealConfigValue(merged.BREVO_API_KEY) && isRealConfigValue(merged.BREVO_SENDER_EMAIL))
+    ? 'brevo'
+    : 'unconfigured';
+  const smsMode = (String(merged.BREVO_SMS_ENABLED).toLowerCase() === 'true'
+    && isRealConfigValue(merged.BREVO_API_KEY)
+    && isRealConfigValue(merged.BREVO_SMS_SENDER))
+    ? 'brevo'
+    : 'disabled';
 
   // Demo accounts: exactly two (@travex.demo), cryptographically generated once & preserved
   if (merged.DEMO_ACCOUNTS_ENABLED === undefined || !String(merged.DEMO_ACCOUNTS_ENABLED).trim()) {
@@ -465,7 +463,7 @@ export async function bootstrapEnvironment({
       aiProvider: hasRealAiKey ? merged.AI_PROVIDER : 'local',
       mapProvider: merged.MAP_PROVIDER,
       mailMode,
-      smsMode: merged.SMS_PROVIDER,
+      smsMode,
       otpTtlMinutes: Number(merged.OTP_TTL_MINUTES) || 3,
       demoAccountsEnabled: merged.DEMO_ACCOUNTS_ENABLED === 'true',
       demoOrganizerEmail: merged.DEMO_ORGANIZER_EMAIL,

@@ -1,13 +1,20 @@
 const mongoose = require('mongoose');
-const { PHONE_MAX_LENGTH, EMERGENCY_CONTACT_MAX_LENGTH } = require('../utils/text');
+const { isEmail, PHONE_MAX_LENGTH, EMERGENCY_CONTACT_MAX_LENGTH } = require('../utils/text');
 
 // Traveler is stored as a subdocument: a traveller only exists in the context of one booking.
 const travelerSchema = new mongoose.Schema({
-  fullName: { type: String, required: [true, 'Traveller name is required'], trim: true, maxlength: 100 },
-  age: { type: Number, min: 0, max: 110, required: [true, 'Traveller age is required'] },
+  fullName: { type: String, required: [true, 'Traveller name is required'], trim: true, minlength: 2, maxlength: 100 },
+  age: { type: Number, min: 0, max: 100, required: [true, 'Traveller age is required'], validate: [Number.isInteger, 'Traveller age must be a whole number'] },
   gender: { type: String, enum: ['female', 'male', 'other', 'prefer_not'], default: 'prefer_not' },
   phone: { type: String, trim: true, default: '', maxlength: [PHONE_MAX_LENGTH, 'Traveller phone is too long'] },
-  email: { type: String, trim: true, lowercase: true, default: '' },
+  email: {
+    type: String,
+    trim: true,
+    lowercase: true,
+    default: '',
+    maxlength: [254, 'Traveller email is too long'],
+    validate: [(v) => !v || isEmail(v), 'Traveller email looks invalid'],
+  },
   idType: { type: String, trim: true, default: '' },
   emergencyContact: { type: String, trim: true, default: '', maxlength: [EMERGENCY_CONTACT_MAX_LENGTH, 'Emergency contact is too long'] },
 });
@@ -24,15 +31,15 @@ const bookingSchema = new mongoose.Schema(
     operator: { type: mongoose.Schema.Types.ObjectId, ref: 'Operator', required: true, index: true },
     package: { type: mongoose.Schema.Types.ObjectId, ref: 'TripPackage', required: true },
     departure: { type: mongoose.Schema.Types.ObjectId, ref: 'TripDeparture', required: true, index: true },
-    seats: { type: Number, required: true, min: 1, max: 20 },
-    pricePerSeat: { type: Number, required: true },
-    totalAmount: { type: Number, required: true },
-    currency: { type: String, default: 'INR' },
+    seats: { type: Number, required: true, min: 1, max: 20, validate: [Number.isInteger, 'Seats must be a whole number'] },
+    pricePerSeat: { type: Number, required: true, min: [0, 'Price per seat cannot be negative'], validate: [Number.isFinite, 'Price per seat must be finite'] },
+    totalAmount: { type: Number, required: true, min: [0, 'Total amount cannot be negative'], validate: [Number.isFinite, 'Total amount must be finite'] },
+    currency: { type: String, default: 'INR', uppercase: true, trim: true, maxlength: 8 },
     travelers: { type: [travelerSchema], validate: [(v) => v.length > 0, 'At least one traveller is required'] },
     contact: {
-      name: { type: String, trim: true, required: true },
-      email: { type: String, trim: true, lowercase: true, required: true },
-      phone: { type: String, trim: true, required: true },
+      name: { type: String, trim: true, required: true, minlength: 2, maxlength: 100 },
+      email: { type: String, trim: true, lowercase: true, required: true, maxlength: 254, validate: [isEmail, 'Contact email looks invalid'] },
+      phone: { type: String, trim: true, required: true, maxlength: 30 },
     },
     specialRequests: { type: String, trim: true, maxlength: 1000, default: '' },
     // requested → confirmed | rejected | expired ; requested|confirmed → cancelled
@@ -45,6 +52,15 @@ const bookingSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+bookingSchema.pre('validate', function validateBookingInvariants() {
+  if (this.isNew && Array.isArray(this.travelers) && this.seats && this.travelers.length !== this.seats) {
+    this.invalidate('travelers', `Provide details for all ${this.seats} traveller${this.seats > 1 ? 's' : ''}`);
+  }
+  if (Number.isFinite(this.amountPaid) && Number.isFinite(this.totalAmount) && this.amountPaid > this.totalAmount + 0.01) {
+    this.invalidate('amountPaid', 'Paid amount cannot exceed total booking amount');
+  }
+});
 
 bookingSchema.index({ status: 1, expiresAt: 1 });
 bookingSchema.index({ operator: 1, status: 1, createdAt: -1, _id: -1 });
