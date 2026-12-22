@@ -99,15 +99,15 @@ function renderBackendEnv(values) {
   const sections = [
     {
       header: '# CORE APPLICATION & SERVER',
-      keys: ['DB_NAME', 'PORT', 'NODE_ENV', 'BACKEND_URL', 'FRONTEND_URL'],
+      keys: ['DB_NAME', 'PORT', 'NODE_ENV', 'BACKEND_URL', 'FRONTEND_URL', 'CORS_ORIGINS'],
     },
     {
-      header: '# DATABASE (leave MONGODB_URI empty for persistent local embedded MongoDB in backend/.data)',
-      keys: ['MONGODB_URI', 'ALLOW_EMBEDDED_DB', 'UPLOAD_STORAGE'],
+      header: '# DATABASE & MIGRATIONS (leave MONGODB_URI empty for persistent local embedded MongoDB in backend/.data)',
+      keys: ['MONGODB_URI', 'ALLOW_EMBEDDED_DB', 'UPLOAD_STORAGE', 'SEED_ON_EMPTY', 'AUTO_MIGRATE', 'FORCE_MIGRATE'],
     },
     {
       header: '# SECURITY & ENCRYPTION SECRETS (auto-generated once; never commit)',
-      keys: ['JWT_SECRET', 'JWT_EXPIRES_IN', 'EMAIL_WEBHOOK_SECRET', 'APP_ENCRYPTION_KEY'],
+      keys: ['JWT_SECRET', 'JWT_EXPIRES_IN', 'EMAIL_WEBHOOK_SECRET', 'APP_ENCRYPTION_KEY', 'CSRF_SECRET'],
     },
     {
       header: '# GOOGLE SIGN-IN (optional; set your OAuth Web Client ID from Google Cloud Console)',

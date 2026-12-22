@@ -6,10 +6,13 @@ node_modules
 .git
 .env
 .env.*
+!.env.example
 backend/.env
 backend/.env.*
+!backend/.env.example
 frontend/.env
 frontend/.env.*
+!frontend/.env.example
 
 # Local caches, embedded Mongo binaries/data, raw datasets, and logs
 backend/.data
