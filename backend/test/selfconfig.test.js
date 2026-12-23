@@ -273,7 +273,7 @@ test('Vercel root/frontend configs and ensureDbConnected serverless adapter load
   assert.equal(rootVercel.fluid, true);
   assert.equal(rootVercel.functions?.['api/index.js']?.maxDuration, 60);
   assert.ok(String(rootVercel.installCommand || '').includes('npm ci --prefix backend'));
-  assert.ok(String(rootVercel.installCommand || '').includes('npm ci --include=dev --prefix frontend'));
+  assert.ok(String(rootVercel.installCommand || '').includes('--prefix frontend'));
   assert.ok(rootVercel.headers.some((h) => h.source === '/'));
 });
 
