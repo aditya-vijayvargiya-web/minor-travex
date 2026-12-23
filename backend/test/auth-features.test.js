@@ -255,12 +255,37 @@ test('all signup paths send unique welcome emails, every login sends one alert a
     return { ok: true, status: 'SENT', provider: 'brevo', messageId: `msg-${delivered.length}` };
   });
 
-  // 1. Direct registration (/api/auth/register) as operator sends welcome email once & stamps welcomeEmailSentAt
+  // 1. Approved organizer registration (/api/auth/register) sends welcome email once & stamps welcomeEmailSentAt
+  await User.create({
+    name: 'AuthTest Verify Admin',
+    email: 'authfeatures-admin@travex.demo',
+    passwordHash: 'AdminPass#1234',
+    role: 'admin',
+    emailVerified: true,
+  });
+  const orgAdminLogin = await call('POST', '/api/auth/login', {
+    email: 'authfeatures-admin@travex.demo',
+    password: 'AdminPass#1234',
+  });
+  assert.equal(orgAdminLogin.status, 200);
+  const orgReq = await call('POST', '/api/auth/organizer-verification/request', {
+    fullName: 'Meera Kapoor',
+    email: 'meera.org@realmail.org',
+    phone: '+91 98200 22334',
+    organizationName: 'Meera Expeditions',
+    organizerRole: 'independent',
+  });
+  assert.equal(orgReq.status, 201);
+  const orgApp = await call('POST', `/api/admin/organizer-requests/${orgReq.data.requestId}/approve`, {}, orgAdminLogin.cookie);
+  assert.equal(orgApp.status, 200);
+  const meeraApprovalToken = new URL(orgApp.data.activationUrl).searchParams.get('approvalToken');
+  delivered.length = 0;
   const regOp = await call('POST', '/api/auth/register', {
     name: 'Meera Kapoor',
     email: 'meera.org@realmail.org',
     password: 'StrongPass#123',
     role: 'operator',
+    approvalToken: meeraApprovalToken,
   });
   assert.equal(regOp.status, 201);
   await flushPendingEmails();

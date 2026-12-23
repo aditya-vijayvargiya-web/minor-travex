@@ -7,7 +7,8 @@ const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 router.get('/:name', async (req, res, next) => {
   const { name } = req.params;
-  if (!SAFE_NAME.test(name)) return res.status(404).end();
+  // Organizer ID proofs and verification documents are restricted to authenticated admins.
+  if (!SAFE_NAME.test(name) || name.startsWith('orgdoc-')) return res.status(404).end();
   try {
     const primary = getStorage();
     const fallbacks = getFallbackStorages();

@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const router = require('express').Router();
 const {
-  Operator, OperatorVerification, TripPackage, TripDeparture, Booking, PaymentRecord, RefundRecord, Review, GroupMessage, Report, User, Place, SearchLog, SharedTrip, TrustedContact, SavedItinerary, NotificationLog, AuditLog, ListingView,
+  Operator, OperatorVerification, OrganizerVerificationRequest, TripPackage, TripDeparture, Booking, PaymentRecord, RefundRecord, Review, GroupMessage, Report, User, Place, SearchLog, SharedTrip, TrustedContact, SavedItinerary, NotificationLog, AuditLog, ListingView,
 } = require('../models');
 const { verifyToken } = require('../middleware/auth');
 const { requireRole } = require('../middleware/roleGuard');
@@ -13,6 +13,11 @@ const { validateName } = require('../utils/authValidation');
 const { cleanHttpUrl, cleanMediaUrl } = require('./operator/shared');
 const { recordAudit, getRecentApiErrors } = require('../services/audit');
 const { invalidatePublicTravelCache } = require('../services/cache');
+const { sendEmail } = require('../services/brevo');
+const { organizerRequestApprovedTemplate, organizerRequestRejectedTemplate } = require('../services/email.templates');
+const { issueApprovalToken } = require('../services/organizerVerification');
+const { resolvePublicBaseUrl } = require('../config/origins');
+const { getStorage, getFallbackStorages } = require('../services/storage');
 const { decodeCursor, buildDescCursorMatch, normalizeLimit, sliceWithCursor } = require('../utils/pagination');
 const { releaseSeats, adjustConfirmedSeats } = require('../services/seats');
 const { runInTransaction } = require('../config/db');
@@ -38,8 +43,9 @@ function assertId(id, label = 'Resource', lang = 'en') {
 router.use(verifyToken, requireRole('admin'), adminLimiter);
 
 router.get('/stats', asyncHandler(async (req, res) => {
-  const [opsPending, opsApproved, pkgsPublished, pkgsTotal, bookingsTotal, bookingsRequested, reportsOpen, users, usersSuspended, sharesTotal, notificationFailures] = await Promise.all([
+  const [opsPending, orgRequestsPending, opsApproved, pkgsPublished, pkgsTotal, bookingsTotal, bookingsRequested, reportsOpen, users, usersSuspended, sharesTotal, notificationFailures] = await Promise.all([
     Operator.countDocuments({ status: 'pending' }),
+    OrganizerVerificationRequest.countDocuments({ status: 'pending' }),
     Operator.countDocuments({ status: 'approved' }),
     TripPackage.countDocuments({ status: 'published' }),
     TripPackage.countDocuments({}),
@@ -54,7 +60,7 @@ router.get('/stats', asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      opsPending, opsApproved, pkgsPublished, pkgsTotal, bookingsTotal, bookingsRequested,
+      opsPending, orgRequestsPending, opsApproved, pkgsPublished, pkgsTotal, bookingsTotal, bookingsRequested,
       reportsOpen, users, usersSuspended, sharesTotal, notificationFailures,
     },
   });
@@ -966,6 +972,256 @@ router.get('/errors', asyncHandler(async (req, res) => {
     data: {
       apiErrors: getRecentApiErrors(),
       notificationErrors,
+    },
+  });
+}));
+
+/* ---------------------- Organizer Verification Requests ---------------------- */
+
+router.get('/organizer-requests', asyncHandler(async (req, res) => {
+  const q = {};
+  const status = queryFilter(req.query, 'status');
+  if (status && ['pending', 'approved', 'rejected'].includes(status)) {
+    q.status = status;
+  }
+  const text = queryFilter(req.query, 'q');
+  if (text) {
+    const rx = new RegExp(escapeRegex(text), 'i');
+    q.$or = [{ fullName: rx }, { email: rx }, { organizationName: rx }, { phone: rx }];
+  }
+  const limit = normalizeLimit(req.query.limit, 60, 200);
+  const cursorMatch = buildDescCursorMatch(decodeCursor(req.query.cursor), 'submittedAt');
+  const filter = cursorMatch ? { $and: [q, cursorMatch] } : q;
+
+  const [raw, totalFiltered, pendingCount, approvedCount, rejectedCount] = await Promise.all([
+    OrganizerVerificationRequest.find(filter)
+      .sort({ submittedAt: -1, _id: -1 })
+      .limit(limit + 1)
+      .populate('reviewedBy', 'name email')
+      .populate('accountCreatedUser', 'name email status organizerApprovalStatus createdAt')
+      .lean(),
+    OrganizerVerificationRequest.countDocuments(q),
+    OrganizerVerificationRequest.countDocuments({ status: 'pending' }),
+    OrganizerVerificationRequest.countDocuments({ status: 'approved' }),
+    OrganizerVerificationRequest.countDocuments({ status: 'rejected' }),
+  ]);
+
+  const { items, hasMore, nextCursor } = sliceWithCursor(raw, limit, (r) => ({
+    v: new Date(r.submittedAt || r.createdAt).toISOString(),
+    id: String(r._id),
+  }));
+
+  res.json({
+    success: true,
+    data: {
+      items,
+      counts: {
+        pending: pendingCount,
+        approved: approvedCount,
+        rejected: rejectedCount,
+        total: pendingCount + approvedCount + rejectedCount,
+      },
+      pagination: { limit, total: totalFiltered, hasMore, nextCursor },
+    },
+  });
+}));
+
+router.get('/organizer-requests/:id', asyncHandler(async (req, res) => {
+  assertId(req.params.id, 'Verification Request');
+  const item = await OrganizerVerificationRequest.findById(req.params.id)
+    .populate('reviewedBy', 'name email')
+    .populate('accountCreatedUser', 'name email status organizerApprovalStatus createdAt')
+    .populate('auditHistory.actor', 'name email role')
+    .lean();
+  if (!item) throw notFoundErr('Organizer verification request not found.');
+  res.json({ success: true, data: item });
+}));
+
+router.get('/organizer-requests/:id/documents/:docIndex', asyncHandler(async (req, res) => {
+  assertId(req.params.id, 'Verification Request');
+  const docIndex = Number(req.params.docIndex);
+  if (!Number.isInteger(docIndex) || docIndex < 0) throw badRequest('Invalid document index.');
+  const item = await OrganizerVerificationRequest.findById(req.params.id).lean();
+  if (!item) throw notFoundErr('Organizer verification request not found.');
+  const docMeta = Array.isArray(item.supportingDocuments) ? item.supportingDocuments[docIndex] : null;
+  if (!docMeta || !docMeta.storageKey) throw notFoundErr('Supporting document not found.');
+
+  const chain = [getStorage(), ...getFallbackStorages()];
+  let file = null;
+  for (const adapter of chain) {
+    // eslint-disable-next-line no-await-in-loop -- ordered storage fallback resolution
+    file = await adapter.open(docMeta.storageKey).catch(() => null);
+    if (file) break;
+  }
+  if (!file) throw notFoundErr('Stored document file is unavailable.');
+
+  const safeName = String(docMeta.fileName || docMeta.storageKey).replace(/[^A-Za-z0-9._-]/g, '_');
+  res.set({
+    'Content-Type': file.contentType || docMeta.mimeType || 'application/octet-stream',
+    'Content-Length': String(file.size),
+    'Content-Disposition': `inline; filename="${safeName}"`,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'private, no-store',
+  });
+  file.stream.once('error', () => {
+    if (res.headersSent) return res.destroy();
+    return res.status(500).end();
+  });
+  return file.stream.pipe(res);
+}));
+
+router.post('/organizer-requests/:id/approve', asyncHandler(async (req, res) => {
+  assertId(req.params.id, 'Verification Request');
+  const doc = await OrganizerVerificationRequest.findById(req.params.id).select('+approvalTokenHash');
+  if (!doc) throw notFoundErr('Organizer verification request not found.');
+  if (doc.accountCreatedUser) {
+    throw conflict('An organizer account has already been created for this verification request.');
+  }
+
+  const now = new Date();
+  const adminNotes = String(req.body?.note || req.body?.adminNotes || '').trim().slice(0, 1000);
+  const { rawToken, tokenHash, expiresAt, expiresHours } = issueApprovalToken(now);
+
+  doc.status = 'approved';
+  doc.rejectionReason = '';
+  if (adminNotes) doc.adminNotes = adminNotes;
+  doc.approvalTokenHash = tokenHash;
+  doc.approvalTokenExpiresAt = expiresAt;
+  doc.approvalTokenUsedAt = null;
+  doc.reviewedBy = req.user._id;
+  doc.reviewedAt = now;
+  doc.approvedAt = now;
+  doc.rejectedAt = null;
+  doc.auditHistory.push({
+    action: 'request.approved',
+    status: 'approved',
+    actor: req.user._id,
+    actorEmail: req.user.email,
+    note: adminNotes || 'Admin approved organizer verification request',
+    at: now,
+  });
+  await doc.save();
+
+  const publicBase = resolvePublicBaseUrl(req, process.env);
+  const activationUrl = `${publicBase}/register?role=operator&approvalToken=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(doc.email)}`;
+  const mail = organizerRequestApprovedTemplate({
+    fullName: doc.fullName,
+    organizationName: doc.organizationName,
+    email: doc.email,
+    activationUrl,
+    expiresHours,
+    lang: doc.preferredLanguage || 'en',
+  });
+  const mailRes = await sendEmail({
+    to: doc.email,
+    ...mail,
+    tags: ['organizer-verification-approved'],
+  }).catch((e) => ({ ok: false, error: e?.message || 'Email delivery failed' }));
+
+  recordAudit({
+    actor: req.user,
+    action: 'organizer_verification.approve',
+    targetType: 'system',
+    targetId: doc._id,
+    summary: `Approved organizer request for ${doc.email} (${doc.organizationName})`,
+    req,
+  });
+
+  const populated = await OrganizerVerificationRequest.findById(doc._id)
+    .populate('reviewedBy', 'name email')
+    .populate('accountCreatedUser', 'name email status organizerApprovalStatus createdAt')
+    .lean();
+
+  res.json({
+    success: true,
+    data: {
+      request: populated,
+      activationUrl,
+      tokenExpiresAt: expiresAt,
+      emailDelivery: {
+        ok: Boolean(mailRes?.ok),
+        provider: mailRes?.provider || 'brevo',
+        error: mailRes?.ok ? '' : (mailRes?.error || 'Failed to send approval email.'),
+      },
+    },
+  });
+}));
+
+router.post('/organizer-requests/:id/reject', asyncHandler(async (req, res) => {
+  assertId(req.params.id, 'Verification Request');
+  const reason = String(req.body?.reason || req.body?.note || '').trim().slice(0, 1000);
+  if (reason.length < 3) {
+    throw badRequest('Provide a rejection reason (minimum 3 characters).');
+  }
+  const doc = await OrganizerVerificationRequest.findById(req.params.id).select('+approvalTokenHash');
+  if (!doc) throw notFoundErr('Organizer verification request not found.');
+
+  const now = new Date();
+  doc.status = 'rejected';
+  doc.rejectionReason = reason;
+  doc.approvalTokenHash = null;
+  doc.approvalTokenExpiresAt = null;
+  doc.reviewedBy = req.user._id;
+  doc.reviewedAt = now;
+  doc.rejectedAt = now;
+  doc.auditHistory.push({
+    action: 'request.rejected',
+    status: 'rejected',
+    actor: req.user._id,
+    actorEmail: req.user.email,
+    note: reason,
+    at: now,
+  });
+  await doc.save();
+
+  if (doc.accountCreatedUser) {
+    await User.updateOne(
+      { _id: doc.accountCreatedUser },
+      {
+        $set: { organizerApprovalStatus: 'rejected', organizerRejectionReason: reason },
+        $inc: { tokenVersion: 1 },
+      },
+    );
+  }
+
+  const publicBase = resolvePublicBaseUrl(req, process.env);
+  const resubmitUrl = `${publicBase}/register?role=operator`;
+  const mail = organizerRequestRejectedTemplate({
+    fullName: doc.fullName,
+    organizationName: doc.organizationName,
+    reason,
+    resubmitUrl,
+    lang: doc.preferredLanguage || 'en',
+  });
+  const mailRes = await sendEmail({
+    to: doc.email,
+    ...mail,
+    tags: ['organizer-verification-rejected'],
+  }).catch((e) => ({ ok: false, error: e?.message || 'Email delivery failed' }));
+
+  recordAudit({
+    actor: req.user,
+    action: 'organizer_verification.reject',
+    targetType: 'system',
+    targetId: doc._id,
+    summary: `Rejected organizer request for ${doc.email} (${doc.organizationName}): ${reason}`,
+    req,
+  });
+
+  const populated = await OrganizerVerificationRequest.findById(doc._id)
+    .populate('reviewedBy', 'name email')
+    .populate('accountCreatedUser', 'name email status organizerApprovalStatus createdAt')
+    .lean();
+
+  res.json({
+    success: true,
+    data: {
+      request: populated,
+      emailDelivery: {
+        ok: Boolean(mailRes?.ok),
+        provider: mailRes?.provider || 'brevo',
+        error: mailRes?.ok ? '' : (mailRes?.error || 'Failed to send rejection notification email.'),
+      },
     },
   });
 }));

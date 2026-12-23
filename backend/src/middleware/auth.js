@@ -24,6 +24,26 @@ async function resolveUser(req) {
   }
 }
 
+function isOrganizerBlocked(user) {
+  return Boolean(user && user.role === 'operator' && ['pending', 'rejected'].includes(user.organizerApprovalStatus));
+}
+
+function organizerBlockedPayload(user) {
+  if (user?.organizerApprovalStatus === 'rejected') {
+    const reason = user.organizerRejectionReason ? ` Reason: ${user.organizerRejectionReason}` : '';
+    return {
+      code: 'ORGANIZER_NOT_APPROVED',
+      status: 'rejected',
+      message: `Your organizer verification request was rejected.${reason} Submit a new verification request on the registration page.`,
+    };
+  }
+  return {
+    code: 'ORGANIZER_NOT_APPROVED',
+    status: 'pending',
+    message: 'Your organizer account is pending admin verification approval.',
+  };
+}
+
 const verifyToken = async (req, res, next) => {
   const user = await resolveUser(req);
   const lang = effectiveLang(req);
@@ -41,17 +61,26 @@ const verifyToken = async (req, res, next) => {
         : msg(resolvedLang, 'http.accountSuspended'),
     });
   }
+  if (isOrganizerBlocked(user)) {
+    const blocked = organizerBlockedPayload(user);
+    return res.status(403).json({
+      success: false,
+      code: blocked.code,
+      message: blocked.message,
+      details: { organizerApprovalStatus: blocked.status },
+    });
+  }
   return next();
 };
 
 // Attaches req.user when a valid token is present, but never blocks.
 const optionalAuth = async (req, res, next) => {
   const user = await resolveUser(req);
-  req.user = user && user.status !== 'suspended' ? user : null;
+  req.user = user && user.status !== 'suspended' && !isOrganizerBlocked(user) ? user : null;
   const resolvedLang = effectiveLang(req);
   req.lang = resolvedLang;
   res.setHeader('Content-Language', getBcp47(resolvedLang));
   next();
 };
 
-module.exports = { verifyToken, optionalAuth };
+module.exports = { verifyToken, optionalAuth, isOrganizerBlocked, organizerBlockedPayload };

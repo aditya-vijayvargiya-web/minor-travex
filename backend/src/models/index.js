@@ -2,6 +2,7 @@ module.exports = {
   User: require('./User'),
   Operator: require('./Operator'),
   OperatorVerification: require('./OperatorVerification'),
+  OrganizerVerificationRequest: require('./OrganizerVerificationRequest'),
   TripPackage: require('./TripPackage'),
   TripDeparture: require('./TripDeparture'),
   Booking: require('./Booking'),

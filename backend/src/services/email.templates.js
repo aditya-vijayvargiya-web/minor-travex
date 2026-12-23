@@ -481,6 +481,105 @@ function tripUpdatedNotificationTemplate({
   return { subject, text: `${text}\n`, html };
 }
 
+function organizerRequestSubmittedTemplate({ fullName, organizationName, organizerRole, email, lang = 'en' }) {
+  const code = normalizeLanguage(lang);
+  const safeName = fullName || 'Organizer';
+  const subject = `TraveX: Verification request received for ${organizationName}`;
+  const text = [
+    `Hello ${safeName},`,
+    '',
+    `We received your organizer verification request for "${organizationName}" (${organizerRole}) under ${email}.`,
+    'Current Status: Pending Approval',
+    '',
+    'Our admin team will review your submitted details and supporting documents.',
+    'You will receive an email once your request is approved (with your account activation link) or if additional details are needed.',
+  ].join('\n');
+
+  const html = wrapLayout({
+    lang: code,
+    title: subject,
+    preheader: `Organizer verification request received (${organizationName})`,
+    bodyHtml: `
+      <h2 style="margin:0 0 10px;font-size:20px;color:#241F1B">Organizer Verification Request Received</h2>
+      <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Hello <strong>${esc(safeName)}</strong>, we have received your organizer verification request.</p>
+      <div style="margin:14px 0;padding:14px 16px;background:#FFFFFF;border:1px solid #EDE1D6;border-radius:12px;font-size:13px;line-height:1.7">
+        <p style="margin:0"><strong>Organization / Club:</strong> ${esc(organizationName)}</p>
+        <p style="margin:4px 0 0"><strong>Organizer Role:</strong> ${esc(organizerRole)}</p>
+        <p style="margin:4px 0 0"><strong>Email:</strong> ${esc(email)}</p>
+        <p style="margin:6px 0 0"><strong>Status:</strong> <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#FEF3C7;color:#92400E;font-weight:700">Pending Approval</span></p>
+      </div>
+      <p style="margin:0;font-size:13px;color:#6B6058">An admin will review your details and documents. No organizer account can be created or activated until approved.</p>
+    `,
+  });
+  return { subject, text: `${text}\n`, html };
+}
+
+function organizerRequestApprovedTemplate({ fullName, organizationName, email, activationUrl, expiresHours = 72, lang = 'en' }) {
+  const code = normalizeLanguage(lang);
+  const safeName = fullName || 'Organizer';
+  const subject = `TraveX: Your organizer verification for ${organizationName} is approved`;
+  const text = [
+    `Hello ${safeName},`,
+    '',
+    `Good news — your organizer verification request for "${organizationName}" (${email}) has been approved by a TraveX admin.`,
+    '',
+    `Complete your organizer account setup within ${expiresHours} hours using this link:`,
+    activationUrl,
+    '',
+    `Note: You must register with your verified email address (${email}). This activation link expires after single use.`,
+  ].join('\n');
+
+  const html = wrapLayout({
+    lang: code,
+    title: subject,
+    preheader: `Approved — finish setting up your organizer account for ${organizationName}`,
+    bodyHtml: `
+      <h2 style="margin:0 0 10px;font-size:20px;color:#241F1B">Organizer Verification Approved</h2>
+      <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Hello <strong>${esc(safeName)}</strong>, your organizer request for <strong>${esc(organizationName)}</strong> has been approved.</p>
+      <div style="margin:14px 0;padding:14px 16px;background:#FFFFFF;border:1px solid #C9E0CF;border-radius:12px;font-size:13px;line-height:1.7">
+        <p style="margin:0"><strong>Verified Email:</strong> ${esc(email)}</p>
+        <p style="margin:6px 0 0"><strong>Status:</strong> <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#166534;font-weight:700">Approved</span></p>
+      </div>
+      <div style="margin:18px 0">
+        <a href="${esc(activationUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#F26A2E;color:#FFFFFF;font-weight:800;font-size:14px;text-decoration:none">Complete Account Setup</a>
+      </div>
+      <p style="margin:0 0 8px;font-size:12px;color:#6B6058">Or copy this link into your browser (expires in ${esc(String(expiresHours))} hours, single use):</p>
+      <p style="margin:0;font-size:12px;word-break:break-all;color:#241F1B">${esc(activationUrl)}</p>
+    `,
+  });
+  return { subject, text: `${text}\n`, html };
+}
+
+function organizerRequestRejectedTemplate({ fullName, organizationName, reason, resubmitUrl, lang = 'en' }) {
+  const code = normalizeLanguage(lang);
+  const safeName = fullName || 'Organizer';
+  const subject = `TraveX: Update on organizer verification request for ${organizationName}`;
+  const text = [
+    `Hello ${safeName},`,
+    '',
+    `Your organizer verification request for "${organizationName}" was not approved.`,
+    reason ? `Reason provided by admin: ${reason}` : '',
+    '',
+    resubmitUrl ? `You may address the feedback and submit a new verification request at:\n${resubmitUrl}` : 'You may address the feedback and submit a new verification request on the TraveX registration page.',
+  ].filter(Boolean).join('\n');
+
+  const html = wrapLayout({
+    lang: code,
+    title: subject,
+    preheader: `Organizer verification update for ${organizationName}`,
+    bodyHtml: `
+      <h2 style="margin:0 0 10px;font-size:20px;color:#241F1B">Organizer Verification Not Approved</h2>
+      <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Hello <strong>${esc(safeName)}</strong>, your verification request for <strong>${esc(organizationName)}</strong> was rejected.</p>
+      <div style="margin:14px 0;padding:14px 16px;background:#FEF2F2;border:1px solid #EFC9C2;border-radius:12px;font-size:13px;line-height:1.7;color:#7D2F27">
+        <p style="margin:0"><strong>Status:</strong> Rejected</p>
+        ${reason ? `<p style="margin:6px 0 0"><strong>Reason:</strong> ${esc(reason)}</p>` : ''}
+      </div>
+      ${resubmitUrl ? `<div style="margin:16px 0"><a href="${esc(resubmitUrl)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#241F1B;color:#FFFFFF;font-weight:700;font-size:13px;text-decoration:none">Submit New Verification Request</a></div>` : ''}
+    `,
+  });
+  return { subject, text: `${text}\n`, html };
+}
+
 module.exports = {
   accountVerificationOtpTemplate,
   forgotPasswordOtpTemplate,
@@ -492,4 +591,7 @@ module.exports = {
   loginAlertTemplate,
   bookingNotificationTemplate,
   tripUpdatedNotificationTemplate,
+  organizerRequestSubmittedTemplate,
+  organizerRequestApprovedTemplate,
+  organizerRequestRejectedTemplate,
 };

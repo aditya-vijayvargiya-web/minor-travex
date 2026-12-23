@@ -47,6 +47,18 @@ const userSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'suspended'], default: 'active', index: true },
     suspendedReason: { type: String, trim: true, default: '' },
     suspendedAt: { type: Date, default: null },
+    organizerApprovalStatus: {
+      type: String,
+      enum: ['not_applicable', 'pending', 'approved', 'rejected'],
+      default: 'not_applicable',
+      index: true,
+    },
+    organizerVerificationRequest: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'OrganizerVerificationRequest',
+      default: null,
+    },
+    organizerRejectionReason: { type: String, trim: true, default: '' },
     mustChangePassword: { type: Boolean, default: false },
     lastLoginAt: { type: Date, default: null },
     lastLoginMethod: { type: String, trim: true, default: '' },

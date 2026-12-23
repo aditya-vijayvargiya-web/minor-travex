@@ -1,4 +1,5 @@
 const Operator = require('../models/Operator');
+const { isOrganizerBlocked, organizerBlockedPayload } = require('./auth');
 const { msg } = require('../locales/messages');
 const { resolveRequestLang } = require('../utils/locale');
 
@@ -9,6 +10,10 @@ const requireRole = (...roles) => (req, res, next) => {
   if (!req.user) return res.status(401).json({ success: false, message: msg(lang, 'http.loginRequired') });
   if (!roles.includes(req.user.role)) {
     return res.status(403).json({ success: false, message: msg(lang, 'http.forbiddenArea') });
+  }
+  if (isOrganizerBlocked(req.user)) {
+    const blocked = organizerBlockedPayload(req.user);
+    return res.status(403).json({ success: false, code: blocked.code, message: blocked.message });
   }
   return next();
 };

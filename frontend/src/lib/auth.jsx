@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
       setUser(resolved);
       return resolved;
     },
-    loginWithGoogle: async (tokenOrPayload, role, preferredLanguage) => {
+    loginWithGoogle: async (tokenOrPayload, role, preferredLanguage, approvalToken) => {
       const tokenBody = typeof tokenOrPayload === 'string'
         ? { credential: tokenOrPayload }
         : {
@@ -121,6 +121,7 @@ export function AuthProvider({ children }) {
         ...tokenBody,
         role,
         preferredLanguage: preferredLanguage || lang,
+        ...(approvalToken ? { approvalToken } : {}),
       });
       const resolved = applyLoginLanguage(u);
       setUser(resolved);

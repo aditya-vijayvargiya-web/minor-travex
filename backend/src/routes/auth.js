@@ -1,9 +1,10 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
 const router = require('express').Router();
 const jwt = require('jsonwebtoken');
-const { User, Operator, Booking, TrustedContact, SharedTrip, OtpRecord, PendingRegistration, UserNotification } = require('../models');
-const { verifyToken, optionalAuth } = require('../middleware/auth');
+const { User, Operator, Booking, TrustedContact, SharedTrip, OtpRecord, PendingRegistration, UserNotification, OrganizerVerificationRequest } = require('../models');
+const { verifyToken, optionalAuth, isOrganizerBlocked, organizerBlockedPayload } = require('../middleware/auth');
 const { isVerified, listCards } = require('../services/trips');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { badRequest, forbidden, conflict } = require('../utils/http');
@@ -33,6 +34,8 @@ const {
   accountNotificationTemplate,
 } = require('../services/email.templates');
 const { dispatchWelcomeEmail, notifyOnLogin } = require('../services/accountNotifications');
+const { assertOrganizerRegistrationAllowed, consumeApprovedRequestAtomic } = require('../services/organizerVerification');
+const createOrganizerVerificationRouter = require('./organizerVerification');
 const { issueOtp, verifyOtpCode } = require('../services/otp.service');
 const { getOtpConfig } = require('../config/otp.config');
 const { baseCookieOpts, ensureCsrfToken } = require('../middleware/csrf');
@@ -81,6 +84,28 @@ function cleanPhone(value, lang = 'en') {
   return phone;
 }
 
+function assertAccountNotBlocked(user, req, res) {
+  if (user.status === 'suspended') {
+    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
+    throw forbidden(
+      user.suspendedReason
+        ? msg(lang, 'http.accountSuspendedReason', { reason: user.suspendedReason })
+        : msg(lang, 'http.accountSuspended'),
+    );
+  }
+  if (isOrganizerBlocked(user)) {
+    const blocked = organizerBlockedPayload(user);
+    res.status(403).json({
+      success: false,
+      code: blocked.code,
+      message: blocked.message,
+      details: { organizerApprovalStatus: blocked.status },
+    });
+    return false;
+  }
+  return true;
+}
+
 const sign = (user) => jwt.sign(
   { id: user._id || user, tv: user.tokenVersion || 0 },
   process.env.JWT_SECRET,
@@ -116,6 +141,8 @@ async function profile(user) {
   };
   if (user.role === 'operator') {
     const op = await Operator.findOne({ owner: user._id }).lean();
+    out.organizerApprovalStatus = user.organizerApprovalStatus || 'approved';
+    out.organizerRejectionReason = user.organizerRejectionReason || '';
     out.operator = op ? { _id: op._id, businessName: op.businessName, slug: op.slug, status: op.status, verified: isVerified(op) } : null;
   }
   return out;
@@ -303,7 +330,42 @@ async function finalizePendingRegistration(pending, req) {
 
   const now = new Date();
   const phoneVerified = Boolean(claimed.phone && claimed.phoneVerified);
+  let approvedRequest = null;
+  let newUserId = null;
+
+  if (claimed.role === 'operator') {
+    const reqDoc = claimed.organizerVerificationRequest
+      ? await OrganizerVerificationRequest.findById(claimed.organizerVerificationRequest).select('+approvalTokenHash')
+      : null;
+    if (
+      !reqDoc
+      || reqDoc.email !== claimed.email
+      || reqDoc.status !== 'approved'
+      || reqDoc.approvalTokenUsedAt
+      || reqDoc.accountCreatedUser
+      || !reqDoc.approvalTokenExpiresAt
+      || new Date(reqDoc.approvalTokenExpiresAt) <= now
+    ) {
+      const deniedErr = Object.assign(new Error('Organizer registration requires active admin verification approval.'), {
+        statusCode: 403,
+        code: 'ORGANIZER_VERIFICATION_REQUIRED',
+      });
+      throw deniedErr;
+    }
+    newUserId = new mongoose.Types.ObjectId();
+    approvedRequest = await consumeApprovedRequestAtomic({
+      requestId: reqDoc._id,
+      tokenHash: claimed.approvalTokenHash || reqDoc.approvalTokenHash || null,
+      userId: newUserId,
+      actorEmail: claimed.email,
+    });
+    if (!approvedRequest) {
+      throw conflict('Approval token has already been used or expired.');
+    }
+  }
+
   const user = new User({
+    ...(newUserId ? { _id: newUserId } : {}),
     name: claimed.name,
     username: claimed.username || null,
     email: claimed.email,
@@ -314,12 +376,28 @@ async function finalizePendingRegistration(pending, req) {
     emailVerifiedAt: claimed.emailVerifiedAt || now,
     phoneVerified,
     phoneVerifiedAt: phoneVerified ? (claimed.phoneVerifiedAt || now) : null,
+    ...(claimed.role === 'operator'
+      ? {
+        organizerApprovalStatus: 'approved',
+        organizerVerificationRequest: approvedRequest._id,
+      }
+      : {}),
     preferences: {
       preferredLanguage: normalizeLanguage(claimed.preferredLanguage, effectiveLang(req)),
     },
   });
   user.$locals.passwordAlreadyHashed = true;
-  await user.save();
+  try {
+    await user.save();
+  } catch (err) {
+    if (approvedRequest && newUserId) {
+      await OrganizerVerificationRequest.updateOne(
+        { _id: approvedRequest._id, accountCreatedUser: newUserId },
+        { $set: { approvalTokenUsedAt: null, accountCreatedUser: null, accountCreatedAt: null } },
+      ).catch(() => {});
+    }
+    throw err;
+  }
 
   dispatchWelcomeEmail(user, { req, method: 'otp' }).catch(() => { });
   recordAudit({
@@ -335,7 +413,7 @@ async function finalizePendingRegistration(pending, req) {
 }
 
 router.post('/register/request-otp', registerLimiter, otpLimiter, asyncHandler(async (req, res) => {
-  const { name, username, email, password, phone, phoneVerificationToken, requirePhoneVerification } = req.body || {};
+  const { name, username, email, password, phone, phoneVerificationToken, requirePhoneVerification, approvalToken } = req.body || {};
   const rawRole = String(req.body?.role || '').toLowerCase();
   const role = (rawRole === 'operator' || rawRole === 'organizer') ? 'operator' : 'traveler';
   const preferredLanguage = resolveRequestedLanguage(req);
@@ -356,6 +434,11 @@ router.post('/register/request-otp', registerLimiter, otpLimiter, asyncHandler(a
   }
   if (usernameCheck.value && await User.exists({ username: usernameCheck.value })) {
     throw badRequest(reqMsg(req, 'auth.usernameTaken'));
+  }
+
+  let verifiedOrgMeta = null;
+  if (role === 'operator') {
+    verifiedOrgMeta = await assertOrganizerRegistrationAllowed({ email: cleanEmail, approvalToken });
   }
 
   const mailErr = otpMailConfigError(req, 'auth.mailNotConfiguredOtp');
@@ -384,6 +467,8 @@ router.post('/register/request-otp', registerLimiter, otpLimiter, asyncHandler(a
     username: usernameCheck.value,
     passwordHash,
     role,
+    approvalTokenHash: verifiedOrgMeta ? verifiedOrgMeta.tokenHash : null,
+    organizerVerificationRequest: verifiedOrgMeta ? verifiedOrgMeta.doc._id : null,
     phone: cleanedPhone,
     preferredLanguage,
   };
@@ -529,6 +614,8 @@ router.post('/register/verify-otp', otpLimiter, asyncHandler(async (req, res) =>
           email: cleanEmail,
           passwordHash: snap.passwordHash,
           role: snap.role,
+          approvalTokenHash: snap.approvalTokenHash || null,
+          organizerVerificationRequest: snap.organizerVerificationRequest || null,
           phone: snap.phone || null,
           phoneDigits: snap.phone ? normalizePhoneDigits(snap.phone) : null,
           preferredLanguage: snap.preferredLanguage || 'en',
@@ -788,7 +875,7 @@ router.post('/register/phone/clear', otpLimiter, asyncHandler(async (req, res) =
 }));
 
 router.post('/register', registerLimiter, asyncHandler(async (req, res) => {
-  const { name, username, email, password, phone } = req.body || {};
+  const { name, username, email, password, phone, approvalToken } = req.body || {};
   const rawRole = String(req.body?.role || '').toLowerCase();
   const role = (rawRole === 'operator' || rawRole === 'organizer') ? 'operator' : 'traveler';
   const preferredLanguage = resolveRequestedLanguage(req);
@@ -807,18 +894,55 @@ router.post('/register', registerLimiter, asyncHandler(async (req, res) => {
   if (usernameCheck.value && await User.exists({ username: usernameCheck.value })) {
     throw badRequest(reqMsg(req, 'auth.usernameTaken'));
   }
-  const user = await User.create({
-    name: nameCheck.value,
-    username: usernameCheck.value,
-    email: emailCheck.value,
-    passwordHash: passCheck.value,
-    role,
-    phone: cleanedPhone,
-    emailVerified: false,
-    preferences: {
-      preferredLanguage,
-    },
-  });
+
+  let verifiedOrgMeta = null;
+  let claimedOrgRequest = null;
+  let newUserId = null;
+  if (role === 'operator') {
+    verifiedOrgMeta = await assertOrganizerRegistrationAllowed({ email: emailCheck.value, approvalToken });
+    newUserId = new mongoose.Types.ObjectId();
+    claimedOrgRequest = await consumeApprovedRequestAtomic({
+      requestId: verifiedOrgMeta.doc._id,
+      tokenHash: verifiedOrgMeta.tokenHash,
+      userId: newUserId,
+      actorEmail: emailCheck.value,
+    });
+    if (!claimedOrgRequest) {
+      throw conflict('Approval token has already been used or expired.');
+    }
+  }
+
+  let user;
+  try {
+    user = await User.create({
+      ...(newUserId ? { _id: newUserId } : {}),
+      name: nameCheck.value,
+      username: usernameCheck.value,
+      email: emailCheck.value,
+      passwordHash: passCheck.value,
+      role,
+      phone: cleanedPhone,
+      emailVerified: Boolean(claimedOrgRequest),
+      emailVerifiedAt: claimedOrgRequest ? new Date() : null,
+      ...(claimedOrgRequest
+        ? {
+          organizerApprovalStatus: 'approved',
+          organizerVerificationRequest: claimedOrgRequest._id,
+        }
+        : {}),
+      preferences: {
+        preferredLanguage,
+      },
+    });
+  } catch (err) {
+    if (claimedOrgRequest && newUserId) {
+      await OrganizerVerificationRequest.updateOne(
+        { _id: claimedOrgRequest._id, accountCreatedUser: newUserId },
+        { $set: { approvalTokenUsedAt: null, accountCreatedUser: null, accountCreatedAt: null } },
+      ).catch(() => {});
+    }
+    throw err;
+  }
   res.cookie('token', sign(user), cookieOpts(req));
   ensureCsrfToken(req, res, { rotate: true });
   dispatchWelcomeEmail(user, { req, method: 'password' }).catch(() => { });
@@ -858,14 +982,7 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
     recordAudit({ action: 'user.login_failed', targetType: 'user', summary: `Failed login attempt for ${lookupLabel}`, req });
     return res.status(401).json({ success: false, message: reqMsg(req, 'auth.incorrectCredentials') });
   }
-  if (user.status === 'suspended') {
-    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
-    throw forbidden(
-      user.suspendedReason
-        ? msg(lang, 'http.accountSuspendedReason', { reason: user.suspendedReason })
-        : msg(lang, 'http.accountSuspended'),
-    );
-  }
+  if (!assertAccountNotBlocked(user, req, res)) return null;
   res.cookie('token', sign(user), cookieOpts(req));
   ensureCsrfToken(req, res, { rotate: true });
   notifyOnLogin(user, { method: 'password', identifier: lookupLabel, req });
@@ -963,24 +1080,64 @@ router.post('/google', loginLimiter, asyncHandler(async (req, res) => {
   if (!user) {
     const rawRole = String(req.body?.role || '').toLowerCase();
     const role = (rawRole === 'operator' || rawRole === 'organizer') ? 'operator' : 'traveler';
-    const rawName = String(info.name || email.split('@')[0] || 'Traveller').trim();
+    let verifiedOrgMeta = null;
+    let claimedOrgRequest = null;
+    let newUserId = null;
+
+    if (role === 'operator') {
+      verifiedOrgMeta = await assertOrganizerRegistrationAllowed({
+        email,
+        approvalToken: req.body?.approvalToken,
+        viaGoogle: true,
+      });
+      newUserId = new mongoose.Types.ObjectId();
+      claimedOrgRequest = await consumeApprovedRequestAtomic({
+        requestId: verifiedOrgMeta.doc._id,
+        tokenHash: verifiedOrgMeta.tokenHash || null,
+        userId: newUserId,
+        actorEmail: email,
+      });
+      if (!claimedOrgRequest) {
+        throw conflict('Approval token has already been used or expired.');
+      }
+    }
+
+    const rawName = String(verifiedOrgMeta?.doc?.fullName || info.name || email.split('@')[0] || 'Traveller').trim();
     const nameCheck = validateName(rawName);
     const cleanName = nameCheck.ok ? nameCheck.value : 'TraveX Traveller';
     const username = await generateUniqueUsername(email.split('@')[0]);
     const preferredLanguage = resolveRequestedLanguage(req);
-    user = await User.create({
-      name: cleanName,
-      username,
-      email,
-      passwordHash: crypto.randomBytes(24).toString('hex'),
-      role,
-      googleId: String(info.sub || ''),
-      emailVerified: true,
-      emailVerifiedAt: new Date(),
-      preferences: {
-        preferredLanguage,
-      },
-    });
+    try {
+      user = await User.create({
+        ...(newUserId ? { _id: newUserId } : {}),
+        name: cleanName,
+        username,
+        email,
+        passwordHash: crypto.randomBytes(24).toString('hex'),
+        role,
+        phone: claimedOrgRequest?.phone || null,
+        googleId: String(info.sub || ''),
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+        ...(claimedOrgRequest
+          ? {
+            organizerApprovalStatus: 'approved',
+            organizerVerificationRequest: claimedOrgRequest._id,
+          }
+          : {}),
+        preferences: {
+          preferredLanguage,
+        },
+      });
+    } catch (err) {
+      if (claimedOrgRequest && newUserId) {
+        await OrganizerVerificationRequest.updateOne(
+          { _id: claimedOrgRequest._id, accountCreatedUser: newUserId },
+          { $set: { approvalTokenUsedAt: null, accountCreatedUser: null, accountCreatedAt: null } },
+        ).catch(() => {});
+      }
+      throw err;
+    }
   } else {
     let dirty = false;
     if (!user.googleId && info.sub) { user.googleId = String(info.sub); dirty = true; }
@@ -988,14 +1145,7 @@ router.post('/google', loginLimiter, asyncHandler(async (req, res) => {
     if (dirty) await user.save();
   }
 
-  if (user.status === 'suspended') {
-    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
-    throw forbidden(
-      user.suspendedReason
-        ? msg(lang, 'http.accountSuspendedReason', { reason: user.suspendedReason })
-        : msg(lang, 'http.accountSuspended'),
-    );
-  }
+  if (!assertAccountNotBlocked(user, req, res)) return null;
 
   res.cookie('token', sign(user), cookieOpts(req));
   ensureCsrfToken(req, res, { rotate: true });
@@ -1171,14 +1321,7 @@ router.post('/login/phone/verify-otp', loginLimiter, otpLimiter, asyncHandler(as
   if (!user || !user.phone) {
     return res.status(401).json({ success: false, message: reqMsg(req, 'authExtra.phoneAccountOrOtpNotFound') });
   }
-  if (user.status === 'suspended') {
-    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
-    throw forbidden(
-      user.suspendedReason
-        ? msg(lang, 'http.accountSuspendedReason', { reason: user.suspendedReason })
-        : msg(lang, 'http.accountSuspended'),
-    );
-  }
+  if (!assertAccountNotBlocked(user, req, res)) return null;
 
   await confirmPhoneOtpCode({ phone: user.phone, purpose: 'phone_login', otp, consume: true });
   if (!user.phoneVerified) {
@@ -1251,14 +1394,7 @@ router.post('/login/email/verify-otp', loginLimiter, otpLimiter, asyncHandler(as
   if (!user) {
     return res.status(401).json({ success: false, message: reqMsg(req, 'authExtra.emailAccountOrOtpNotFound') });
   }
-  if (user.status === 'suspended') {
-    const lang = user.preferences?.preferredLanguage || effectiveLang(req);
-    throw forbidden(
-      user.suspendedReason
-        ? msg(lang, 'http.accountSuspendedReason', { reason: user.suspendedReason })
-        : msg(lang, 'http.accountSuspended'),
-    );
-  }
+  if (!assertAccountNotBlocked(user, req, res)) return null;
 
   await verifyOtpCode({ email: user.email, purpose: 'email_login', otp, consume: true });
   if (!user.emailVerified) {
@@ -1725,5 +1861,19 @@ router.get('/login-activity', verifyToken, asyncHandler(async (req, res) => {
     },
   });
 }));
+
+router.use(
+  '/organizer-verification',
+  createOrganizerVerificationRouter({
+    sign,
+    cookieOpts,
+    profile,
+    reqMsg,
+    reqVal,
+    resolveRequestedLanguage,
+    registerLimiter,
+    otpLimiter,
+  }),
+);
 
 module.exports = router;

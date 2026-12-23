@@ -7,6 +7,8 @@ const pendingRegistrationSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['traveler', 'operator'], default: 'traveler' },
+    approvalTokenHash: { type: String, default: null },
+    organizerVerificationRequest: { type: mongoose.Schema.Types.ObjectId, ref: 'OrganizerVerificationRequest', default: null },
     phone: { type: String, default: null, trim: true },
     phoneDigits: { type: String, default: null },
     preferredLanguage: { type: String, enum: ['en', 'hi', 'mr', 'te', 'ml', 'gu'], default: 'en' },

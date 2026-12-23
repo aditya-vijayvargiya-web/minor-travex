@@ -86,7 +86,21 @@ test('Onboarding: roles, required details, one profile per account, publishing w
   assert.equal((await traveller.post('/api/operator/profile', PROFILE)).status, 403, 'travellers cannot become organisers through this route');
 
   const fresh = client();
-  const reg = await fresh.post('/api/auth/register', { name: 'Asha Kulkarni', email: 'asha@monsoontrails.test', password: 'trail-pass-2026', role: 'operator' });
+  await User.create({ name: 'Org Verify Admin', email: 'org-verify-admin@monsoontrails.test', passwordHash: 'admin-pass-2026', role: 'admin', emailVerified: true });
+  const orgAdmin = client();
+  await orgAdmin.login('org-verify-admin@monsoontrails.test', 'admin-pass-2026');
+  const orgReq = await fresh.post('/api/auth/organizer-verification/request', {
+    fullName: 'Asha Kulkarni',
+    email: 'asha@monsoontrails.test',
+    phone: '+91 98200 11122',
+    organizationName: 'Monsoon Trails Collective',
+    organizerRole: 'company',
+  });
+  assert.equal(orgReq.status, 201);
+  const orgApp = await orgAdmin.post(`/api/admin/organizer-requests/${orgReq.data.requestId}/approve`, {});
+  assert.equal(orgApp.status, 200);
+  const ashaApprovalToken = new URL(orgApp.data.activationUrl).searchParams.get('approvalToken');
+  const reg = await fresh.post('/api/auth/register', { name: 'Asha Kulkarni', email: 'asha@monsoontrails.test', password: 'trail-pass-2026', role: 'operator', approvalToken: ashaApprovalToken });
   assert.equal(reg.status, 201);
   assert.equal(reg.data.operator, null, 'no business profile yet');
   const blocked = await fresh.get('/api/operator/packages');

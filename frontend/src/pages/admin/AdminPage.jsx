@@ -5,8 +5,9 @@ import toast from 'react-hot-toast';
 import {
   LayoutDashboard, Building2, Package, Ticket, Flag, Search, ExternalLink, ShieldCheck, Check, X,
   Users, MapPin, BarChart3, ScrollText, AlertTriangle, Plus, Ban, CheckCircle2, Star, EyeOff, RotateCcw,
-  Eye, Pencil,
+  Eye, Pencil, UserCheck,
 } from 'lucide-react';
+import OrganizerVerificationRequestsTab from './OrganizerVerificationRequestsTab';
 import DashboardShell from '../../components/DashboardShell';
 import AccountSecurityCard from '../../components/AccountSecurityCard';
 import BrevoEmailStatusPanel from '../../components/BrevoEmailStatusPanel';
@@ -53,6 +54,7 @@ function Overview() {
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.overview')} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={t('adminExtra.opsPending')} value={s.opsPending} icon={Building2} tone={s.opsPending ? 'warning' : undefined} />
+        <Stat label="Organizer Requests Pending" value={s.orgRequestsPending || 0} icon={UserCheck} tone={s.orgRequestsPending ? 'warning' : undefined} />
         <Stat label={t('adminExtra.opsApproved')} value={s.opsApproved} icon={ShieldCheck} />
         <Stat label={t('adminExtra.pkgsPublished')} value={s.pkgsPublished} hint={t('adminExtra.pkgsTotalHint', { count: s.pkgsTotal })} icon={Package} />
         <Stat label={t('adminExtra.openReports')} value={s.reportsOpen} icon={Flag} tone={s.reportsOpen ? 'warning' : undefined} />
@@ -1187,6 +1189,7 @@ export default function AdminPage() {
   const nav = [
     { to: '/admin', label: t('dashboard:operator.overview'), icon: LayoutDashboard, end: true },
     { to: '/admin/users', label: t('dashboard:admin.users'), icon: Users },
+    { to: '/admin/organizer-requests', label: 'Organizer Requests', icon: UserCheck },
     { to: '/admin/operators', label: t('dashboard:admin.operators'), icon: Building2 },
     { to: '/admin/packages', label: t('dashboard:admin.packages'), icon: Package },
     { to: '/admin/places', label: t('dashboard:admin.places'), icon: MapPin },
@@ -1201,6 +1204,7 @@ export default function AdminPage() {
       <Routes>
         <Route index element={<Overview />} />
         <Route path="users" element={<UsersTab />} />
+        <Route path="organizer-requests" element={<OrganizerVerificationRequestsTab />} />
         <Route path="operators" element={<Operators />} />
         <Route path="packages" element={<Packages />} />
         <Route path="places" element={<PlacesTab />} />

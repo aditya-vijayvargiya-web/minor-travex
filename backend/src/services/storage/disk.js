@@ -6,6 +6,7 @@ const CONTENT_TYPES = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  '.pdf': 'application/pdf',
 };
 
 function createDiskStorage(uploadDir) {

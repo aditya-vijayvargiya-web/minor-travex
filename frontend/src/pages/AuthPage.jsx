@@ -15,6 +15,7 @@ import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import ForgotPasswordOtpModal from '../components/ForgotPasswordOtpModal';
 import BrevoSmsStatusPanel from '../components/BrevoSmsStatusPanel';
 import BrevoEmailStatusPanel from '../components/BrevoEmailStatusPanel';
+import OrganizerRegistrationFlow from '../components/OrganizerRegistrationFlow';
 import {
   emailDomainError,
   isPhone,
@@ -47,7 +48,9 @@ export default function AuthPage({ mode }) {
   const { user, login, loginWithGoogle } = useAuth();
   const caps = useAsync(() => api.get('/auth/capabilities'), []);
 
-  const [role, setRole] = useState(params.get('role') === 'operator' ? 'operator' : 'traveler');
+  const initialApprovalToken = params.get('approvalToken') || '';
+  const initialApprovalEmail = params.get('email') || '';
+  const [role, setRole] = useState((params.get('role') === 'operator' || Boolean(initialApprovalToken)) ? 'operator' : 'traveler');
   const [form, setForm] = useState({ name: '', username: '', identifier: '', email: '', password: '', phone: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -546,7 +549,7 @@ export default function AuthPage({ mode }) {
             </div>
           )}
 
-          {(!isLogin && regStep === 'otp') ? null : (
+          {((!isLogin && (regStep === 'otp' || role === 'operator'))) ? null : (
             <div className="mt-5">
               <button
                 type="button"
@@ -567,7 +570,13 @@ export default function AuthPage({ mode }) {
             </div>
           )}
 
-          {(!isLogin && regStep === 'otp') ? (
+          {(!isLogin && role === 'operator') ? (
+            <OrganizerRegistrationFlow
+              initialApprovalToken={initialApprovalToken}
+              initialEmail={initialApprovalEmail}
+              caps={caps.data}
+            />
+          ) : (!isLogin && regStep === 'otp') ? (
             <div className="mt-6 space-y-4">
               {serverError && <Notice tone="danger">{serverError}</Notice>}
 
