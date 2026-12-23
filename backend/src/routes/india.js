@@ -13,7 +13,10 @@ const PUBLISHED = { contentStatus: 'published' };
 const PLACE_SUMMARY = 'slug name kind placeType state country featured intro theme landmarks experiences assets';
 const indiaTtl = () => Math.max(10, Number(process.env.CACHE_TTL_INDIA_PLACES_SEC) || 300);
 
-router.use((req, res, next) => { res.set('Cache-Control', 'public, max-age=300'); next(); });
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
+  next();
+});
 
 const toImageMeta = (a) => (a && a.status === 'available' && a.url
   ? { url: a.url, alt: a.alt || '', credit: a.credit || '', licence: a.licence || '', sourceUrl: a.sourceUrl || '' }
@@ -106,15 +109,20 @@ router.get('/places', asyncHandler(async (req, res) => {
 
 // GET /api/india/landscapes: the six themes with honest counts (derived live to prevent stale trip counts).
 router.get('/landscapes', asyncHandler(async (req, res) => {
-  const [landscapes, places, rows] = await Promise.all([
-    Landscape.find(PUBLISHED).sort({ order: 1 }).lean(),
-    Place.find(PUBLISHED, '_id landscapes').lean(),
-    listCards({ 'destinationRefs.0': { $exists: true } }),
-  ]);
-  const data = landscapes.map((l) => {
-    const ids = new Set(places.filter((p) => hasAny(p.landscapes, new Set([String(l._id)]))).map((p) => String(p._id)));
-    return { ...landscapeOut(l), placeCount: ids.size, tripCount: rows.filter((r) => hasAny(r.pkg.destinationRefs, ids)).length };
-  });
+  const compute = async () => {
+    const [landscapes, places, rows] = await Promise.all([
+      Landscape.find(PUBLISHED).sort({ order: 1 }).lean(),
+      Place.find(PUBLISHED, '_id landscapes').lean(),
+      listCards({ 'destinationRefs.0': { $exists: true } }),
+    ]);
+    return landscapes.map((l) => {
+      const ids = new Set(places.filter((p) => hasAny(p.landscapes, new Set([String(l._id)]))).map((p) => String(p._id)));
+      return { ...landscapeOut(l), placeCount: ids.size, tripCount: rows.filter((r) => hasAny(r.pkg.destinationRefs, ids)).length };
+    });
+  };
+  const data = process.env.NODE_ENV === 'test'
+    ? await compute()
+    : await wrapCached('india:landscapes', { ttlSec: indiaTtl(), fetcher: compute });
   res.json({ success: true, data });
 }));
 
@@ -129,16 +137,19 @@ router.get('/landscapes/:slug', asyncHandler(async (req, res) => {
 
 // GET /api/india/cities: the curated city directory with live trip counts.
 router.get('/cities', asyncHandler(async (req, res) => {
-  const cities = await Place.find({ kind: 'city', featured: true, ...PUBLISHED }, PLACE_SUMMARY).sort({ order: 1 }).lean();
-  const [toRows, fromRows] = await Promise.all([
-    listCards({ destinationRefs: { $in: cities.map((c) => c._id) } }),
-    listCards({ departureCityRefs: { $in: cities.map((c) => c._id) } }),
-  ]);
-  const count = (rows, field, id) => rows.filter((r) => hasAny(r.pkg[field], new Set([String(id)]))).length;
-  res.json({
-    success: true,
-    data: cities.map((c) => ({ ...placeOut(c), tripCounts: { to: count(toRows, 'destinationRefs', c._id), from: count(fromRows, 'departureCityRefs', c._id) } })),
-  });
+  const compute = async () => {
+    const cities = await Place.find({ kind: 'city', featured: true, ...PUBLISHED }, PLACE_SUMMARY).sort({ order: 1 }).lean();
+    const [toRows, fromRows] = await Promise.all([
+      listCards({ destinationRefs: { $in: cities.map((c) => c._id) } }),
+      listCards({ departureCityRefs: { $in: cities.map((c) => c._id) } }),
+    ]);
+    const count = (rows, field, id) => rows.filter((r) => hasAny(r.pkg[field], new Set([String(id)]))).length;
+    return cities.map((c) => ({ ...placeOut(c), tripCounts: { to: count(toRows, 'destinationRefs', c._id), from: count(fromRows, 'departureCityRefs', c._id) } }));
+  };
+  const data = process.env.NODE_ENV === 'test'
+    ? await compute()
+    : await wrapCached('india:cities', { ttlSec: indiaTtl(), fetcher: compute });
+  res.json({ success: true, data });
 }));
 
 // GET /api/india/places/:slug: a city or destination with landmarks, nearby places and live related trips.

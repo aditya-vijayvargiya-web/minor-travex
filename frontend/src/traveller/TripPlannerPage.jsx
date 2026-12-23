@@ -36,10 +36,10 @@ import {
 } from '../lib/validation';
 import { BUDGET_ABS_MAX_INR, computeDynamicBudgetBounds } from '../lib/budgetBounds';
 import { addDaysIso, clampFutureDate, diffDaysIso, isValidIsoDate, money, shortDate, todayInputDate } from '../lib/format';
-import { readTravelDraft, writeTravelDraft } from '../lib/travelDraft';
 import {
   addFavouriteDestination,
   buildChecklist,
+  clearRecentRoutes,
   explorePlace,
   generateItinerary,
   getDestinationSeason,
@@ -47,8 +47,6 @@ import {
   getRouteData,
   getSavedPlans,
   getSharedItinerary,
-  pushRecentRoute,
-  readRecentRoutes,
   recalculateBudget,
   removeFavouriteDestination,
   reverseLocation,
@@ -77,44 +75,39 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [initialDraft] = useState(() => readTravelDraft());
 
   const [tab, setTab] = useState(TAB_KEYS.includes(params.get('tab')) ? params.get('tab') : 'compare');
-  const [fromText, setFromText] = useState(params.get('from') || (params.get('to') ? 'Delhi' : initialDraft.from || ''));
+  const [fromText, setFromText] = useState(params.get('from') || (params.get('to') ? 'Delhi' : ''));
   const [fromLoc, setFromLoc] = useState(null);
-  const [toText, setToText] = useState(params.get('to') || initialDraft.to || '');
+  const [toText, setToText] = useState(params.get('to') || '');
   const [toLoc, setToLoc] = useState(null);
   const [waypoints, setWaypoints] = useState([]); // [{ text, loc }]
   const [startDate, setStartDate] = useState(() => {
-    const raw = params.get('startDate') || initialDraft.startDate || '';
+    const raw = params.get('startDate') || '';
     const today = todayInputDate();
     return raw && raw >= today ? raw : '';
   });
-  const [daysInput, setDaysInput] = useState(params.get('days') || initialDraft.days || '4');
-  const [travellers, setTravellers] = useState(params.get('travellers') || initialDraft.travellers || '2');
+  const [daysInput, setDaysInput] = useState(params.get('days') || '');
+  const [travellers, setTravellers] = useState(params.get('travellers') || '');
   const [travellerAges, setTravellerAges] = useState(() => {
-    const qCount = Math.max(1, Math.min(20, Number(params.get('travellers') || initialDraft.travellers) || 2));
+    const rawTrav = params.get('travellers') || '';
+    if (!rawTrav) return [];
+    const qCount = Math.max(1, Math.min(20, Number(rawTrav) || 1));
     const qAges = params.get('ages');
     if (qAges) {
       const parsed = qAges.split(',').map((s) => s.trim()).slice(0, qCount);
       while (parsed.length < qCount) parsed.push('');
       return parsed;
     }
-    if (Array.isArray(initialDraft.travellerAges) && initialDraft.travellerAges.length === qCount && initialDraft.travellerAges.every((a) => String(a ?? '').trim() !== '')) {
-      return initialDraft.travellerAges.map((a) => String(a));
-    }
-    if (params.get('to') && qCount === 2) {
-      return ['30', '30'];
-    }
-    return qCount === 2 && !params.get('travellers') ? ['30', '30'] : Array.from({ length: qCount }, () => '');
+    return Array.from({ length: qCount }, () => '');
   });
-  const [budgetLimit, setBudgetLimit] = useState(params.get('budget') || initialDraft.budget || '');
-  const [style, setStyle] = useState(params.get('style') || initialDraft.style || 'balanced');
-  const [accommodationType, setAccommodationType] = useState(params.get('accommodation') || initialDraft.accommodationType || 'hotel');
+  const [budgetLimit, setBudgetLimit] = useState(params.get('budget') || '');
+  const [style, setStyle] = useState(params.get('style') || 'balanced');
+  const [accommodationType, setAccommodationType] = useState(params.get('accommodation') || 'hotel');
   const [interests, setInterests] = useState(() => {
     const qInt = params.get('interests');
     if (qInt) return qInt.split(',').map((s) => s.trim()).filter((k) => INTEREST_KEYS.includes(k));
-    return Array.isArray(initialDraft.interests) ? initialDraft.interests : [];
+    return [];
   });
 
   const [plan, setPlan] = useState(null);
@@ -128,11 +121,11 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [selectedAddOnIds, setSelectedAddOnIds] = useState([]);
   const [budgetSummary, setBudgetSummary] = useState(null);
   const [checklistData, setChecklistData] = useState(null);
-  const [checklistState, setChecklistState] = useState(() => initialDraft.checklistState || {});
+  const [checklistState, setChecklistState] = useState({});
   const [aiReply, setAiReply] = useState('');
 
   const [loading, setLoading] = useState(
-    Boolean(params.get('shared') || (params.get('to') && travellerAges.every((a) => !travellerAgeError(a)))),
+    Boolean(params.get('shared') || (params.get('to') && params.get('days') && params.get('travellers') && travellerAges.length > 0 && travellerAges.every((a) => !travellerAgeError(a)))),
   );
   const [pricingError, setPricingError] = useState('');
   const [error, setError] = useState(() => (
@@ -144,7 +137,10 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     Boolean(!params.get('shared') && params.get('to') && travellerAges.some((a) => Boolean(travellerAgeError(a)))),
   );
   const [touched, setTouched] = useState({});
-  const [recentRoutes, setRecentRoutes] = useState(() => readRecentRoutes());
+  const [recentRoutes, setRecentRoutes] = useState(() => {
+    clearRecentRoutes();
+    return [];
+  });
   const [favourites, setFavourites] = useState([]);
   const [savedId, setSavedId] = useState(params.get('savedId') || null);
   const [saving, setSaving] = useState(false);
@@ -174,8 +170,10 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const sameEndpointErr = !fromErr && !toErr ? sameRouteError(fromText, toText, fromLoc, toLoc) : undefined;
   const startDateErr = startDateError(startDate, today);
   const daysErr = tripDaysError(daysInput) || ((submitted || touched.days) && !String(daysInput ?? '').trim() ? t('itinerary:validation.daysRange') : undefined);
-  const travellersErr = travellersCountError(travellers);
-  const activeTravellerCount = !travellersErr ? Math.max(1, Math.min(20, Number(travellers) || 2)) : 0;
+  const travellersErr = (submitted || touched.travellers || String(travellers ?? '').trim() !== '')
+    ? travellersCountError(travellers)
+    : undefined;
+  const activeTravellerCount = !travellersCountError(travellers) ? Math.max(1, Math.min(20, Number(travellers) || 1)) : 0;
   const activeAges = useMemo(() => resizeTravellerAges(travellerAges, Math.max(1, activeTravellerCount)), [travellerAges, activeTravellerCount]);
   const liveValidAges = useMemo(() => (
     activeTravellerCount > 0
@@ -224,7 +222,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     && !derivedEndDateErr
     && !tripDaysError(daysInput)
     && Boolean(String(daysInput ?? '').trim())
-    && !travellersErr
+    && !travellersCountError(travellers)
     && Boolean(liveValidAges)
     && !budgetErr
     && !waypointsInvalid;
@@ -236,7 +234,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       startDate,
       days: daysInput,
       travellers,
-      travellerAges: activeAges,
+      travellerAges: activeTravellerCount > 0 ? activeAges : [],
       budget: budgetLimit,
       style,
       accommodationType,
@@ -244,7 +242,6 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       selectedMode,
       checklistState,
     };
-    writeTravelDraft(nextDraft);
     onDraftChange?.(nextDraft);
   }, [fromText, toText, startDate, daysInput, travellers, activeAges, budgetLimit, style, accommodationType, interests, selectedMode, checklistState, onDraftChange]);
 
@@ -432,7 +429,11 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       }
       setSavedId(null);
       if (!override.preserveTab) setTab('compare');
-      setRecentRoutes(pushRecentRoute(res.origin?.name || srcText, res.destination?.name || dstText));
+      const nextRouteItem = { from: res.origin?.name || srcText, to: res.destination?.name || dstText };
+      setRecentRoutes((prev) => [
+        nextRouteItem,
+        ...prev.filter((r) => !(r.from.toLowerCase() === nextRouteItem.from.toLowerCase() && r.to.toLowerCase() === nextRouteItem.to.toLowerCase())),
+      ].slice(0, 4));
       return res;
     } catch (err) {
       setError(err.message || t('itinerary:extra.planError'));
@@ -512,7 +513,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       return;
     }
 
-    if (qTo && !travellerAges.some((a) => Boolean(travellerAgeError(a)))) {
+    if (qTo && params.get('days') && params.get('travellers') && travellerAges.length > 0 && !travellerAges.some((a) => Boolean(travellerAgeError(a)))) {
       const originVal = qFrom || 'Delhi';
       Promise.resolve().then(() => runPlan({ fromText: originVal, toText: qTo, preserveTab: TAB_KEYS.includes(params.get('tab')) }));
     }
@@ -1357,6 +1358,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
                 min="1"
                 max="20"
                 step="1"
+                placeholder="1–20"
                 value={travellers}
                 aria-invalid={travellersErr ? true : undefined}
                 onChange={(e) => {
@@ -1529,7 +1531,18 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
             <button
               key={`${f}-${dest}`}
               type="button"
-              onClick={() => { setFromText(f); setFromLoc(null); setToText(dest); setToLoc(null); runPlan({ fromText: f, toText: dest }); }}
+              onClick={() => {
+                const dVal = daysInput || '4';
+                const tVal = travellers || '2';
+                const aVal = liveValidAges ? travellerAges : Array.from({ length: Number(tVal) || 2 }, () => '30');
+                setFromText(f);
+                setFromLoc(null);
+                setToText(dest);
+                setToLoc(null);
+                if (!daysInput) setDaysInput(dVal);
+                if (!travellers) { setTravellers(tVal); setTravellerAges(aVal); }
+                runPlan({ fromText: f, toText: dest, daysInput: dVal, travellers: tVal, travellerAges: aVal });
+              }}
               className="min-h-8 rounded-full bg-ivory px-3 py-1.5 sm:py-1 font-bold text-ink ring-1 ring-line hover:border-brand hover:text-brand-ink"
             >
               {f} → {dest}

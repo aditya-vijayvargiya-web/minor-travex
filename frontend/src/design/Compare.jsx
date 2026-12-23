@@ -12,13 +12,13 @@ const KEY = 'travex.v1.compare';
 const Ctx = createContext(null);
 
 function read() {
-  try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch { return []; }
+  try { sessionStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+  return [];
 }
 
-/* Compare selection: a per-tab convenience (sessionStorage); losing it is harmless. */
+/* Compare selection: ephemeral per-visit React state (never preserved across reloads). */
 export function CompareProvider({ children }) {
   const [items, setItems] = useState(read);
-  useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(items)); } catch { /* storage unavailable */ } }, [items]);
 
   const toggle = useCallback((trip) => {
     setItems((cur) => {

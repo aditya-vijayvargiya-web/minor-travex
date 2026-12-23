@@ -330,6 +330,12 @@ test('Version metadata, preview-safe public URL resolution, and sync headers wor
     assert.ok(healthRes.headers.get('x-deployment-id'));
     const healthJson = await healthRes.json();
     assert.equal(healthJson.data?.apiVersion, API_VERSION);
+
+    const capRes = await fetch(`${base}/api/auth/capabilities`);
+    assert.equal(capRes.status, 200);
+    const capJson = await capRes.json();
+    assert.equal(capJson.data?.google?.flow, 'gis_id_token');
+    assert.equal(capJson.data?.google?.authorizedOriginRequired, true);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

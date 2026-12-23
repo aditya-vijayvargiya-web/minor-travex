@@ -4,7 +4,7 @@
 
    Steps: 1 Account (done at sign-up) · 2 Business · 3 Contact · 4 About · 5 Verification
           (optional) · 6 Review & submit · 7 First trip */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -105,16 +105,13 @@ export default function Onboarding({ onCreated }) {
   const navigate = useNavigate();
   const key = DRAFT_KEY(user?._id);
   const [form, setForm] = useState(() => {
-    try { const saved = JSON.parse(localStorage.getItem(key)); if (saved) return { ...blank(user), ...saved, verify: { ...blank(user).verify, ...saved.verify } }; } catch { /* storage unavailable */ }
+    try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
     return blank(user);
   });
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState(null);
-
-  // Saved draft: kept in this browser until the profile is submitted.
-  useEffect(() => { if (!created) { try { localStorage.setItem(key, JSON.stringify(form)); } catch { /* storage unavailable */ } } }, [form, key, created]);
 
   const set = (k) => (e) => { const v = e?.target ? e.target.value : e; setForm((f) => ({ ...f, [k]: v })); setErrors((x) => ({ ...x, [k]: undefined })); };
   const setV = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, verify: { ...f.verify, [k]: v } })); setErrors((x) => ({ ...x, [k]: undefined })); };

@@ -455,3 +455,45 @@ test('Brevo config validation, SMS capability checks, OTP cooldown/expiry, and h
     /credits/i,
   );
 });
+
+test('verifyEmailTransport falls back to transactional SMTP report when scoped key lacks account scope', async () => {
+  process.env.BREVO_API_KEY = 'xkeysib-scoped-transac-only';
+  process.env.BREVO_SENDER_EMAIL = 'noreply@realmail.org';
+
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.endsWith('/account')) {
+      return new Response(
+        JSON.stringify({ code: 'permission_denied', message: 'api key is not authorized for resource "account"' }),
+        { status: 403, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    if (u.includes('/smtp/statistics/aggregatedReport')) {
+      return new Response(JSON.stringify({ requests: 5 }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return origFetch(url);
+  };
+  const scopedOk = await verifyEmailTransport();
+  assert.equal(scopedOk.ok, true);
+  assert.equal(scopedOk.accountScopeLimited, true);
+
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.endsWith('/account')) {
+      return new Response(
+        JSON.stringify({ code: 'permission_denied', message: 'api key is not authorized for resource "account"' }),
+        { status: 403, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    if (u.includes('/smtp/statistics/aggregatedReport')) {
+      return new Response(
+        JSON.stringify({ code: 'permission_denied', message: 'api key is not authorized for resource "transactional.email"' }),
+        { status: 403, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    return origFetch(url);
+  };
+  const transacDenied = await verifyEmailTransport();
+  assert.equal(transacDenied.ok, false);
+  assert.match(transacDenied.error, /transactional\.email/i);
+});

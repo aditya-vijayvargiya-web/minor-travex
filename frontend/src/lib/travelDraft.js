@@ -1,5 +1,4 @@
-/* Shared session draft preserving user trip criteria when switching between
-   Explore Group Trips (/trips) and Plan My Own Trip (/plan). */
+/* Ephemeral trip parameter builder (no browser storage persistence — reloads always start fresh). */
 
 const STORAGE_KEY = 'travex_travel_draft_v1';
 
@@ -7,56 +6,44 @@ const EMPTY_DRAFT = {
   from: '',
   to: '',
   startDate: '',
-  days: '4',
-  travellers: '2',
-  travellerAges: ['30', '30'],
+  days: '',
+  travellers: '',
+  travellerAges: [],
   budget: '',
-  style: 'balanced',
-  accommodationType: 'hotel',
+  style: '',
+  accommodationType: '',
   interests: [],
   selectedMode: '',
   checklistState: {},
 };
 
-export function readTravelDraft() {
+function clearStoredDraft() {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return { ...EMPTY_DRAFT };
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...EMPTY_DRAFT };
-    const parsed = JSON.parse(raw);
-    return {
-      ...EMPTY_DRAFT,
-      ...(parsed && typeof parsed === 'object' ? parsed : {}),
-      interests: Array.isArray(parsed?.interests) ? parsed.interests : [],
-      travellerAges: Array.isArray(parsed?.travellerAges) ? parsed.travellerAges.map((a) => String(a ?? '')) : EMPTY_DRAFT.travellerAges,
-      checklistState: parsed?.checklistState && typeof parsed.checklistState === 'object' ? parsed.checklistState : {},
-    };
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
-    return { ...EMPTY_DRAFT };
+    /* ignore storage restrictions */
   }
 }
 
+clearStoredDraft();
+
+export function readTravelDraft() {
+  clearStoredDraft();
+  return { ...EMPTY_DRAFT, travellerAges: [], interests: [], checklistState: {} };
+}
+
 export function writeTravelDraft(patch = {}) {
-  const prev = readTravelDraft();
+  clearStoredDraft();
   const safePatch = patch && typeof patch === 'object' ? { ...patch } : {};
-  if (safePatch.travellers !== undefined && safePatch.travellerAges === undefined) {
-    const count = Math.max(1, Math.min(20, Number(safePatch.travellers) || 1));
-    const resized = (Array.isArray(prev.travellerAges) ? prev.travellerAges : []).slice(0, count).map((a) => String(a ?? ''));
-    while (resized.length < count) resized.push('');
-    safePatch.travellerAges = resized;
-  }
-  const next = {
-    ...prev,
+  return {
+    ...EMPTY_DRAFT,
     ...safePatch,
+    interests: Array.isArray(safePatch.interests) ? [...safePatch.interests] : [],
+    travellerAges: Array.isArray(safePatch.travellerAges) ? safePatch.travellerAges.map((a) => String(a ?? '')) : [],
+    checklistState: safePatch.checklistState && typeof safePatch.checklistState === 'object' ? { ...safePatch.checklistState } : {},
   };
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    }
-  } catch {
-    /* ignore storage quota failures */
-  }
-  return next;
 }
 
 const INTEREST_TO_CATEGORY = {

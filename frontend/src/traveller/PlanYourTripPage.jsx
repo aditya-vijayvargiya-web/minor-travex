@@ -17,7 +17,7 @@ export default function PlanYourTripPage({ initialMode = 'own' }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [sharedDraft, setSharedDraft] = useState(() => readTravelDraft());
+  const [sharedDraft, setSharedDraft] = useState(null);
 
   const modeParam = params.get('mode');
   const mode = useMemo(() => {

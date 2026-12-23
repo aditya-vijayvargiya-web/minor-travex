@@ -15,7 +15,6 @@ import { listTrips, getLandscapes, getCities, getOrganisers } from '../lib/catal
 import { TripCard, DestinationCard, LandscapeTile } from '../design/Cards';
 import { GridSkeleton, ErrorState, EmptyState, Bone, DemoBadge } from '../design/Feedback';
 import { usePaths } from '../design/context';
-import { writeTravelDraft } from '../lib/travelDraft';
 import {
   endDateError, resizeTravellerAges, routePlaceError, sameRouteError, startDateError,
   travellerAgeError, travellersCountError, tripDaysError,
@@ -58,13 +57,13 @@ function HeroSearch() {
   const { t } = useTranslation(['trips', 'common']);
   const navigate = useNavigate();
   const [mode, setMode] = useState('filters'); // 'filters' | 'route' | 'ai'
-  const [form, setForm] = useState({ city: '', q: '', startDate: '', returnDate: '', travellers: '1' });
-  const [filterAges, setFilterAges] = useState(['']);
+  const [form, setForm] = useState({ city: '', q: '', startDate: '', returnDate: '', travellers: '' });
+  const [filterAges, setFilterAges] = useState([]);
   const [filterAgesTouched, setFilterAgesTouched] = useState({});
   const [filterAgesSubmitted, setFilterAgesSubmitted] = useState(false);
 
-  const [routeForm, setRouteForm] = useState({ from: 'Indore', to: 'Manali', days: '4', travellers: '2' });
-  const [routeAges, setRouteAges] = useState(['', '']);
+  const [routeForm, setRouteForm] = useState({ from: '', to: '', days: '', travellers: '' });
+  const [routeAges, setRouteAges] = useState([]);
   const [routeAgesTouched, setRouteAgesTouched] = useState({});
   const [routeAgesSubmitted, setRouteAgesSubmitted] = useState(false);
 
@@ -80,38 +79,33 @@ function HeroSearch() {
     if (startErr) { setSearchError(startErr); return; }
     const endErr = endDateError(form.returnDate, form.startDate, today);
     if (endErr) { setSearchError(endErr); return; }
-    const nTrav = Math.max(1, Math.min(20, Number(form.travellers) || 1));
-    const activeFilterAges = resizeTravellerAges(filterAges, nTrav);
-    for (let i = 0; i < nTrav; i += 1) {
-      const aErr = travellerAgeError(activeFilterAges[i], i + 1);
-      if (aErr) {
-        setFilterAgesSubmitted(true);
-        setSearchError(`${aErr}. Please enter every member's age individually.`);
-        return;
+    const hasTrav = String(form.travellers || '').trim() !== '';
+    let cleanAges = [];
+    if (hasTrav) {
+      const nTrav = Math.max(1, Math.min(20, Number(form.travellers) || 1));
+      const activeFilterAges = resizeTravellerAges(filterAges, nTrav);
+      for (let i = 0; i < nTrav; i += 1) {
+        const aErr = travellerAgeError(activeFilterAges[i], i + 1);
+        if (aErr) {
+          setFilterAgesSubmitted(true);
+          setSearchError(`${aErr}. Please enter every member's age individually.`);
+          return;
+        }
       }
+      cleanAges = activeFilterAges.map((a) => String(Number(a)));
     }
     setSearchError('');
     const p = new URLSearchParams();
     const safeStartDate = form.startDate ? clampFutureDate(form.startDate, today) : '';
     const safeReturnDate = form.returnDate ? clampFutureDate(form.returnDate, safeStartDate || today) : '';
-    const computedDays = safeStartDate && safeReturnDate
-      ? Math.max(1, Math.min(30, Math.round((new Date(`${safeReturnDate}T00:00:00`) - new Date(`${safeStartDate}T00:00:00`)) / 86400000) + 1))
-      : null;
-    const cleanAges = activeFilterAges.map((a) => String(Number(a)));
-    writeTravelDraft({
-      from: form.city.trim(),
-      to: form.q.trim(),
-      startDate: safeStartDate,
-      ...(computedDays ? { days: String(computedDays) } : {}),
-      travellers: form.travellers || '1',
-      travellerAges: cleanAges,
-    });
     if (form.city.trim()) p.set('city', form.city.trim());
     if (form.q.trim()) p.set('q', form.q.trim());
     if (safeStartDate) p.set('startDate', safeStartDate);
     if (safeReturnDate) p.set('returnDate', safeReturnDate);
-    p.set('travellers', form.travellers || '1');
-    p.set('ages', cleanAges.join(','));
+    if (hasTrav) {
+      p.set('travellers', form.travellers);
+      p.set('ages', cleanAges.join(','));
+    }
     navigate(`/trips${p.toString() ? `?${p}` : ''}`);
   };
 
@@ -125,7 +119,7 @@ function HeroSearch() {
     const firstErr = fromErr || toErr || dupErr || dErr || tErr;
     if (firstErr) { setSearchError(firstErr); return; }
 
-    const nTrav = Math.max(1, Math.min(20, Number(routeForm.travellers) || 2));
+    const nTrav = Math.max(1, Math.min(20, Number(routeForm.travellers) || 1));
     const activeRouteAges = resizeTravellerAges(routeAges, nTrav);
     for (let i = 0; i < nTrav; i += 1) {
       const aErr = travellerAgeError(activeRouteAges[i], i + 1);
@@ -139,13 +133,6 @@ function HeroSearch() {
     setSearchError('');
     const cleanAges = activeRouteAges.map((a) => String(Number(a)));
     const p = new URLSearchParams();
-    writeTravelDraft({
-      from: routeForm.from.trim(),
-      to: routeForm.to.trim(),
-      days: routeForm.days || '4',
-      travellers: routeForm.travellers || '2',
-      travellerAges: cleanAges,
-    });
     if (routeForm.from.trim()) p.set('from', routeForm.from.trim());
     if (routeForm.to.trim()) p.set('to', routeForm.to.trim());
     if (routeForm.days) p.set('days', routeForm.days);
@@ -278,12 +265,13 @@ function HeroSearch() {
                 onChange={(e) => {
                   const nextVal = e.target.value;
                   setForm((prev) => ({ ...prev, travellers: nextVal }));
-                  setFilterAges((prev) => resizeTravellerAges(prev, Number(nextVal) || 1));
+                  setFilterAges((prev) => (nextVal ? resizeTravellerAges(prev, Number(nextVal) || 1) : []));
                   setFilterAgesSubmitted(false);
                   setSearchError('');
                 }}
                 className="h-11 w-full min-w-0 rounded-xl border border-line bg-ivory/60 px-3 text-base font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none sm:text-sm"
               >
+                <option value="">{t('common:all')}</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                   <option key={n} value={n}>{t('trips:home.fields.personCount', { count: n })}</option>
                 ))}
@@ -291,18 +279,20 @@ function HeroSearch() {
             </label>
 
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start lg:col-span-3">
-              <TravellerAgesField
-                inline
-                count={Number(form.travellers) || 1}
-                ages={filterAges}
-                onChange={(next) => { setFilterAges(next); setSearchError(''); }}
-                touched={filterAgesTouched}
-                onTouch={(idx) => setFilterAgesTouched((p) => ({ ...p, [idx]: true }))}
-                showAllErrors={filterAgesSubmitted}
-                idPrefix="hero-filter-age"
-                testId="hero-filter-ages"
-                className="min-w-0 flex-1"
-              />
+              {form.travellers && !travellersCountError(form.travellers) && (
+                <TravellerAgesField
+                  inline
+                  count={Number(form.travellers) || 1}
+                  ages={filterAges}
+                  onChange={(next) => { setFilterAges(next); setSearchError(''); }}
+                  touched={filterAgesTouched}
+                  onTouch={(idx) => setFilterAgesTouched((p) => ({ ...p, [idx]: true }))}
+                  showAllErrors={filterAgesSubmitted}
+                  idPrefix="hero-filter-age"
+                  testId="hero-filter-ages"
+                  className="min-w-0 flex-1"
+                />
+              )}
 
               <div className="flex shrink-0 flex-col justify-end">
                 <span aria-hidden="true" className="mb-1 hidden select-none text-[11px] font-extrabold uppercase tracking-wider leading-normal opacity-0 sm:block">&nbsp;</span>
@@ -344,7 +334,7 @@ function HeroSearch() {
             <div className="grid min-w-0 gap-3 sm:grid-cols-3 xl:contents">
               <label className="block min-w-0">
                 <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-subtle">{t('trips:home.route.days')}</span>
-                <input type="number" min="1" max="30" value={routeForm.days} onChange={(e) => setRouteForm((p) => ({ ...p, days: e.target.value }))} className="h-11 w-full rounded-xl border border-line bg-white px-3 text-base font-semibold focus:border-brand focus:outline-none sm:text-sm" />
+                <input type="number" min="1" max="30" placeholder="4" value={routeForm.days} onChange={(e) => setRouteForm((p) => ({ ...p, days: e.target.value }))} className="h-11 w-full rounded-xl border border-line bg-white px-3 text-base font-semibold focus:border-brand focus:outline-none sm:text-sm" />
               </label>
               <label className="block min-w-0">
                 <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-subtle">{t('trips:home.route.travellers')}</span>
@@ -352,13 +342,16 @@ function HeroSearch() {
                   type="number"
                   min="1"
                   max="20"
+                  placeholder="2"
                   value={routeForm.travellers}
                   onChange={(e) => {
                     const val = e.target.value;
                     setRouteForm((p) => ({ ...p, travellers: val }));
                     const n = Number(val);
-                    if (Number.isInteger(n) && n >= 1 && n <= 20) {
+                    if (val && Number.isInteger(n) && n >= 1 && n <= 20) {
                       setRouteAges((prev) => resizeTravellerAges(prev, n));
+                    } else if (!val) {
+                      setRouteAges([]);
                     }
                     setRouteAgesSubmitted(false);
                     setSearchError('');
@@ -372,12 +365,12 @@ function HeroSearch() {
             </div>
           </div>
 
-          {!travellersCountError(routeForm.travellers) && (
+          {routeForm.travellers && !travellersCountError(routeForm.travellers) && (
             <TravellerAgesField
               inline
               inlineSurface="white"
               inlineLabelSize="xs"
-              count={Number(routeForm.travellers) || 2}
+              count={Number(routeForm.travellers) || 1}
               ages={routeAges}
               onChange={(next) => { setRouteAges(next); setSearchError(''); }}
               touched={routeAgesTouched}
@@ -414,7 +407,7 @@ export default function HomePage() {
   const paths = usePaths();
   const hero = useRef(null);
   useSceneMotion(hero);
-  const trips = useAsync(() => listTrips({ available: true, limit: 6 }), []);
+  const trips = useAsync(() => listTrips({ available: true, limit: 6, optimize: false }), []);
   const landscapes = useAsync(getLandscapes, []);
   const cities = useAsync(getCities, []);
   const organisers = useAsync(getOrganisers, []);

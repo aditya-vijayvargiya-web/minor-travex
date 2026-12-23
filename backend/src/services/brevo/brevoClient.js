@@ -308,6 +308,34 @@ async function verifyBrevoConnection(env = process.env) {
       senderVerified,
     };
   } catch (err) {
+    const { status, rawMessage } = extractBrevoErrorParts(err);
+    // Scoped Brevo API keys with transactional.email access but without "account" scope fail /v3/account
+    // with 403; probe the transactional SMTP API endpoint directly so scoped keys still verify accurately.
+    if (status === 403 && /resource\s+"?account"?/i.test(rawMessage)) {
+      try {
+        await client.transactionalEmails.getAggregatedSmtpReport({ days: 1 });
+        return {
+          ok: true,
+          provider: 'brevo',
+          host: cfg.host,
+          port: cfg.port,
+          fromAddress: cfg.senderEmail,
+          accountEmail: '',
+          smsCredits: null,
+          senderVerified: null,
+          accountScopeLimited: true,
+        };
+      } catch (smtpErr) {
+        return {
+          ok: false,
+          provider: 'brevo',
+          host: cfg.host,
+          port: cfg.port,
+          fromAddress: cfg.senderEmail,
+          error: classifyBrevoApiError(smtpErr, 'email'),
+        };
+      }
+    }
     return {
       ok: false,
       provider: 'brevo',

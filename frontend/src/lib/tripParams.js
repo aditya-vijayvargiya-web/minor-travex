@@ -27,6 +27,7 @@ export function toTripParams(f = {}) {
   if (f.sort && f.sort !== 'departure') p.sort = f.sort;
   if (f.page && Number(f.page) > 1) p.page = f.page;
   if (f.limit) p.limit = f.limit;
+  if (f.optimize === false) p.optimize = 'false';
   return p;
 }
 

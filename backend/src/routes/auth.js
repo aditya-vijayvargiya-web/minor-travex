@@ -176,6 +176,10 @@ router.get('/capabilities', optionalAuth, (req, res) => {
   const otpCfg = getOtpConfig();
   const googleClientId = cleanEnv(process.env.GOOGLE_CLIENT_ID) || '';
   const canConfigure = canManageIntegration(req).allowed;
+  res.setHeader(
+    'Cache-Control',
+    req.user ? 'no-store' : 'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
+  );
   res.json({
     success: true,
     data: {
@@ -193,6 +197,7 @@ router.get('/capabilities', optionalAuth, (req, res) => {
         clientIdValid: googleClientId ? isValidGoogleClientId(googleClientId) : true,
         flow: 'gis_id_token',
         redirectUriRequired: false,
+        authorizedOriginRequired: true,
       },
       otp: {
         length: otpCfg.length,

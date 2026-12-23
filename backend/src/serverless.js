@@ -72,11 +72,32 @@ async function ensureServerlessReady() {
   await bootPromise;
 }
 
+function hasAuthCredentials(req) {
+  const cookieHeader = String(req?.headers?.cookie || '');
+  const authHeader = String(req?.headers?.authorization || '');
+  return /(?:^|;\s*)token=/.test(cookieHeader) || /^Bearer\s+/i.test(authHeader);
+}
+
+function canSkipDbBoot(req) {
+  const method = String(req?.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  const pathname = String(req?.url || '').split('?')[0].replace(/\/+$/, '');
+  if (pathname === '/api/version' || pathname === '/api/auth/csrf' || pathname === '/api/auth/capabilities') {
+    return true;
+  }
+  if (pathname === '/api/auth/me' && !hasAuthCredentials(req)) {
+    return true;
+  }
+  return false;
+}
+
 module.exports = async function vercelHandler(req, res) {
-  try {
-    await ensureServerlessReady();
-  } catch {
-    // Allow app.js DB gate / health endpoints to return structured 503 with CORS headers preserved
+  if (!canSkipDbBoot(req)) {
+    try {
+      await ensureServerlessReady();
+    } catch {
+      // Allow app.js DB gate / health endpoints to return structured 503 with CORS headers preserved
+    }
   }
   return app(req, res);
 };

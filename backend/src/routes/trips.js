@@ -119,46 +119,60 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const cursor = req.query.cursor ? String(req.query.cursor) : null;
 
   const wantsOptimization = req.query.optimize !== 'false';
-  const [result, optimization] = await Promise.all([
-    queryTripCards(pkgQuery, {
-      from,
-      to,
-      returnDate,
-      travellers,
-      minPrice,
-      maxPrice,
-      availableOnly: req.query.available === 'true',
-      sort: String(sort || 'departure'),
-      page,
-      limit,
-      cursor,
-      lang,
-    }),
-    wantsOptimization
-      ? optimizeFilterResults({
-        mode: 'catalog',
-        filters: {
-          q: q ? String(q).trim() : '',
-          destination: destination ? String(destination).trim() : '',
-          place: req.query.place ? String(req.query.place).trim() : '',
-          departureCity: req.query.departureCity ? String(req.query.departureCity).trim() : '',
-          city: city ? String(city).trim() : '',
-          landscape: req.query.landscape ? String(req.query.landscape).trim() : '',
-          category: category ? String(category).trim() : '',
-          minPrice,
-          maxPrice,
-          minDays,
-          maxDays,
-          travellers,
-          from: fromRaw,
-          to: toRaw,
-          returnDate: returnRaw,
-          availableOnly: req.query.available === 'true',
-          sort: String(sort || 'departure'),
-        },
-      }).catch(() => null)
-      : Promise.resolve(null),
-  ]);
+  const fetchPayload = async () => {
+    const [result, optimization] = await Promise.all([
+      queryTripCards(pkgQuery, {
+        from,
+        to,
+        returnDate,
+        travellers,
+        minPrice,
+        maxPrice,
+        availableOnly: req.query.available === 'true',
+        sort: String(sort || 'departure'),
+        page,
+        limit,
+        cursor,
+        lang,
+      }),
+      wantsOptimization
+        ? optimizeFilterResults({
+          mode: 'catalog',
+          filters: {
+            q: q ? String(q).trim() : '',
+            destination: destination ? String(destination).trim() : '',
+            place: req.query.place ? String(req.query.place).trim() : '',
+            departureCity: req.query.departureCity ? String(req.query.departureCity).trim() : '',
+            city: city ? String(city).trim() : '',
+            landscape: req.query.landscape ? String(req.query.landscape).trim() : '',
+            category: category ? String(category).trim() : '',
+            minPrice,
+            maxPrice,
+            minDays,
+            maxDays,
+            travellers,
+            from: fromRaw,
+            to: toRaw,
+            returnDate: returnRaw,
+            availableOnly: req.query.available === 'true',
+            sort: String(sort || 'departure'),
+          },
+        }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    return {
+      ...result,
+      ...(optimization ? { optimization } : {}),
+    };
+  };
+
+  const canUsePublicCache = process.env.NODE_ENV !== 'test' && !req.user;
+  const cacheSig = canUsePublicCache
+    ? Object.keys(req.query).sort().map((k) => `${k}=${String(req.query[k])}`).join('&')
+    : '';
+  const data = canUsePublicCache
+    ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 25, fetcher: fetchPayload })
+    : await fetchPayload();
 
   if (q || destination || req.query.place || city || req.query.departureCity) {
     SearchLog.create({
@@ -166,18 +180,19 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
       destination: String(destination || req.query.place || q || '').slice(0, 120),
       pickupCity: String(city || req.query.departureCity || '').slice(0, 120),
       category: String(category || '').slice(0, 60),
-      resultCount: result.total,
+      resultCount: data.total,
       source: 'search',
       user: req.user?._id || null,
     }).catch(() => { });
   }
 
+  if (canUsePublicCache && !req.headers.cookie?.includes('token=') && !req.headers.authorization) {
+    res.set('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=180');
+  }
+
   res.json({
     success: true,
-    data: {
-      ...result,
-      ...(optimization ? { optimization } : {}),
-    },
+    data,
   });
 }));
 
@@ -219,7 +234,7 @@ router.get('/meta', asyncHandler(async (req, res) => {
       };
     },
   });
-  res.set('Cache-Control', 'public, max-age=60');
+  res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json({ success: true, data });
 }));
 
@@ -271,7 +286,7 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
     : 1;
   const optimization = analyzePackageDepartures(presentedDeps, { requestedSeats: reqSeats });
   if (isPublic && !req.user) {
-    res.set('Cache-Control', 'public, max-age=30');
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=240');
   }
   res.json({
     success: true,
