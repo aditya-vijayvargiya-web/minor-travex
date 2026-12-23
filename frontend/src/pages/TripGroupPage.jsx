@@ -10,7 +10,7 @@ import api from '../lib/api';
 import { useAuth } from '../lib/auth';
 import usePageTitle from '../lib/usePageTitle';
 import { dateRange, weekdayDate } from '../lib/format';
-import { getRealtimeSocket } from '../lib/socket';
+import { getRealtimeSocket, isRealtimeUnavailable } from '../lib/socket';
 import { Button, Spinner, cx } from '../components/ui';
 import MessageBubble from '../components/MessageBubble';
 import { Dialog, Drawer } from '../design/Dialog';
@@ -48,7 +48,7 @@ export default function TripGroupPage({ organiserView = false }) {
   const [drawer, setDrawer] = useState(false);
   const [reporting, setReporting] = useState(null);
   const [leaving, setLeaving] = useState(false);
-  const [liveStatus, setLiveStatus] = useState('connecting'); // connecting | live | offline
+  const [liveStatus, setLiveStatus] = useState(() => (isRealtimeUnavailable() ? 'polling' : 'connecting')); // connecting | polling | live | offline
   const [typingUsers, setTypingUsers] = useState([]);
   const listRef = useRef(null);
   const stick = useRef(true);
@@ -95,8 +95,9 @@ export default function TripGroupPage({ organiserView = false }) {
   }, [departureId, markRead]);
 
   // Real-time Socket.IO room lifecycle, offline catch-up sync, HTTP polling fallback, typing, moderation, and revocation.
+  const infoLoaded = Boolean(info);
   useEffect(() => {
-    if (!info) return undefined;
+    if (!infoLoaded) return undefined;
     let active = true;
     const pollCatchUp = async () => {
       if (!active || document.visibilityState !== 'visible') return;
@@ -114,7 +115,9 @@ export default function TripGroupPage({ organiserView = false }) {
     const pollTimer = setInterval(() => {
       if (!socket?.connected) pollCatchUp();
     }, 5000);
-    if (!socket) return () => { active = false; clearInterval(pollTimer); };
+    if (!socket) {
+      return () => { active = false; clearInterval(pollTimer); };
+    }
 
     const joinRoom = () => {
       socket.emit('group:join', { departureId, since: latest.current }, (ack) => {
@@ -191,28 +194,35 @@ export default function TripGroupPage({ organiserView = false }) {
       socket.off('group:typing', onTyping);
       socket.off('group:revoked', onRevoked);
     };
-  }, [info, departureId, markRead, mergeIncoming]);
+  }, [infoLoaded, departureId, markRead, mergeIncoming]);
 
   // Keep the view at the bottom when new messages arrive, unless the user scrolled up.
   useLayoutEffect(() => {
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
-  const onScroll = () => { const el = listRef.current; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+  const onScroll = () => { const el = listRef.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
 
   const loadOlder = async () => {
     const first = messages[0];
     if (!first) return;
     const el = listRef.current;
-    const prevHeight = el.scrollHeight;
-    const m = await api.get(`/groups/${departureId}/messages`, { params: { before: first.createdAt } });
-    stick.current = false;
-    setMessages((cur) => {
-      const seen = new Set(cur.map((x) => x._id));
-      return [...m.items.filter((x) => !seen.has(x._id)), ...cur];
-    });
-    setHasMore(m.hasMore);
-    requestAnimationFrame(() => { el.scrollTop = el.scrollHeight - prevHeight; });
+    const prevHeight = el ? el.scrollHeight : 0;
+    try {
+      const m = await api.get(`/groups/${departureId}/messages`, { params: { before: first.createdAt } });
+      stick.current = false;
+      setMessages((cur) => {
+        const seen = new Set(cur.map((x) => x._id));
+        return [...m.items.filter((x) => !seen.has(x._id)), ...cur];
+      });
+      setHasMore(m.hasMore);
+      requestAnimationFrame(() => {
+        const curEl = listRef.current;
+        if (curEl) curEl.scrollTop = curEl.scrollHeight - prevHeight;
+      });
+    } catch (e) {
+      toast.error(e.message || t('common:states.errorTitle'));
+    }
   };
 
   const notifyTyping = (typing) => {
@@ -272,9 +282,13 @@ export default function TripGroupPage({ organiserView = false }) {
 
   const toggleMute = async () => {
     const muted = !info.me.muted;
-    await api.post(`/groups/${departureId}/mute`, { muted });
-    setInfo((i) => ({ ...i, me: { ...i.me, muted } }));
-    toast.success(muted ? t('dashboard:groupsExtra.mutedToast') : t('dashboard:groupsExtra.unmutedToast'));
+    try {
+      await api.post(`/groups/${departureId}/mute`, { muted });
+      setInfo((i) => ({ ...i, me: { ...i.me, muted } }));
+      toast.success(muted ? t('dashboard:groupsExtra.mutedToast') : t('dashboard:groupsExtra.unmutedToast'));
+    } catch (e) {
+      toast.error(e.message || t('common:states.errorTitle'));
+    }
   };
   const leave = async () => {
     try { await api.post(`/groups/${departureId}/leave`); toast.success(t('dashboard:groupsExtra.leftToast')); navigate(back); } catch (e) { toast.error(e.message); }
@@ -300,6 +314,7 @@ export default function TripGroupPage({ organiserView = false }) {
     lastAuthor = m.kind === 'announcement' ? null : authorKey;
   }
 
+  const displayStatus = liveStatus === 'live' ? 'live' : isRealtimeUnavailable() ? 'polling' : liveStatus;
   return (
     <div className={cx('mx-auto flex max-w-3xl flex-col', organiserView ? '-mx-4 -my-6 h-[calc(100dvh-7rem)] sm:-mx-6 lg:-mx-10 lg:-my-10 lg:h-dvh xl:-mx-12' : 'h-[calc(100dvh-4rem)]')}>
       <header className="flex items-center gap-1.5 border-b border-line bg-ivory px-3 py-2.5 sm:gap-2 sm:px-4">
@@ -308,11 +323,11 @@ export default function TripGroupPage({ organiserView = false }) {
           <div className="flex items-center gap-2">
             <h1 className="min-w-0 truncate text-[16px] font-extrabold leading-tight">{info.trip.title}</h1>
             <span
-              title={liveStatus === 'live' ? t('dashboard:groups.liveConnected') : t('dashboard:groups.reconnecting')}
-              className={cx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider', liveStatus === 'live' ? 'bg-success-bg text-success' : 'bg-sand text-subtle')}
+              title={displayStatus === 'live' ? t('dashboard:groups.liveConnected') : displayStatus === 'polling' ? t('dashboard:groups.liveSync', { defaultValue: 'Live sync' }) : t('dashboard:groups.reconnecting')}
+              className={cx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider', displayStatus === 'live' || displayStatus === 'polling' ? 'bg-success-bg text-success' : 'bg-sand text-subtle')}
             >
-              <span className={cx('size-1.5 rounded-full', liveStatus === 'live' ? 'bg-success' : 'bg-warning')} aria-hidden />
-              <span className="hidden sm:inline">{liveStatus === 'live' ? t('dashboard:groups.liveConnected') : t('dashboard:groups.reconnecting')}</span>
+              <span className={cx('size-1.5 rounded-full', displayStatus === 'live' || displayStatus === 'polling' ? 'bg-success' : 'bg-warning')} aria-hidden />
+              <span className="hidden sm:inline">{displayStatus === 'live' ? t('dashboard:groups.liveConnected') : displayStatus === 'polling' ? t('dashboard:groups.liveSync', { defaultValue: 'Live sync' }) : t('dashboard:groups.reconnecting')}</span>
             </span>
           </div>
           <p className="truncate text-xs font-semibold text-subtle">{dateRange(info.departure.startDate, info.departure.endDate)} · {t('dashboard:groups.membersCount', { count: info.members.length })}{info.me.muted ? ` · ${t('dashboard:groups.mute')}` : ''}</p>

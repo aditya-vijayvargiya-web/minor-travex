@@ -106,6 +106,9 @@ userSchema.index(
   { username: 1 },
   { unique: true, partialFilterExpression: { username: { $type: 'string' } } }
 );
+userSchema.index({ role: 1, createdAt: -1, _id: -1 });
+userSchema.index({ status: 1, createdAt: -1, _id: -1 });
+userSchema.index({ phone: 1 });
 
 userSchema.pre('save', async function hash() {
   if (this.username === null || this.username === '') {

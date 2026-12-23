@@ -51,5 +51,7 @@ const userNotificationSchema = new mongoose.Schema(
 
 userNotificationSchema.index({ user: 1, eventKey: 1 }, { unique: true });
 userNotificationSchema.index({ user: 1, createdAt: -1 });
+userNotificationSchema.index({ user: 1, readAt: 1 });
+userNotificationSchema.index({ user: 1, eventType: 1, createdAt: -1, _id: -1 });
 
 module.exports = mongoose.model('UserNotification', userNotificationSchema);

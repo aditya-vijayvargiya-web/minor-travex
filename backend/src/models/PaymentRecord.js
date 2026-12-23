@@ -23,6 +23,8 @@ const paymentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+paymentSchema.index({ operator: 1, createdAt: -1 });
+
 paymentSchema.index(
   { booking: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string', $gt: '' } }, name: 'unique_payment_idempotency' }

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { getAuthCapabilities } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import { emailDomainError, passwordError } from '../lib/validation';
 import { Button, Input, Modal, Notice } from './ui';
@@ -26,7 +27,7 @@ export function ForgotPasswordOtpFlow({
 }) {
   const { t } = useTranslation(['auth', 'common']);
   const { refresh } = useAuth();
-  const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const caps = useAsync(getAuthCapabilities, []);
 
   const [step, setStep] = useState('email'); // 'email' | 'otp' | 'password' | 'done'
   const [email, setEmail] = useState(initialEmail || '');

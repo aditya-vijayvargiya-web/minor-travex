@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { CheckCircle2, Clock, KeyRound, Lock, LogOut, Mail, MailCheck } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { getAuthCapabilities } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import { dateTime } from '../lib/format';
 import { passwordError } from '../lib/validation';
@@ -26,7 +27,7 @@ export default function AccountSecurityCard({ className = '' }) {
   const [forgotOpen, setForgotOpen] = useState(false);
 
   // Post-signup email verification & recent login activity
-  const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const caps = useAsync(getAuthCapabilities, []);
   const loginActivity = useAsync(() => api.get('/auth/login-activity?limit=5'), [user?._id]);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');

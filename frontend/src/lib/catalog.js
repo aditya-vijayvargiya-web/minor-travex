@@ -56,6 +56,7 @@ export const listTrips = (filters) => {
 };
 export const getTripMeta = () => cachedGet('trips:meta', 180_000, () => api.get('/trips/meta'));
 export const getTrip = (slug) => cachedGet(`trip:${slug}`, 20_000, () => api.get(`/trips/${encodeURIComponent(slug)}`));
+export const getAuthCapabilities = () => cachedGet('auth:capabilities', 60_000, () => api.get('/auth/capabilities'));
 export const getOrganisers = () => cachedGet('organisers', 120_000, () => api.get('/organisers'));
 export const getLandscapes = () => cachedGet('india:landscapes', 300_000, () => api.get('/india/landscapes'));
 export const getLandscape = (slug) => cachedGet(`india:landscape:${slug}`, 180_000, () => api.get(`/india/landscapes/${encodeURIComponent(slug)}`));

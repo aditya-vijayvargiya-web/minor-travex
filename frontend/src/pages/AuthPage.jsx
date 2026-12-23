@@ -6,6 +6,7 @@ import { Mail, Lock, User, Phone, Compass, Briefcase, KeyRound, AtSign, Eye, Eye
 import api from '../lib/api';
 import { useAuth, homeFor } from '../lib/auth';
 import { usePreferences } from '../lib/preferences';
+import { getAuthCapabilities } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import usePageTitle from '../lib/usePageTitle';
 import { Button, Input, Notice, cx } from '../components/ui';
@@ -46,7 +47,7 @@ export default function AuthPage({ mode }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user, login, loginWithGoogle } = useAuth();
-  const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const caps = useAsync(getAuthCapabilities, []);
 
   const initialApprovalToken = params.get('approvalToken') || '';
   const initialApprovalEmail = params.get('email') || '';

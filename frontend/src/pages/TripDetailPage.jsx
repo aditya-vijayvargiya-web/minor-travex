@@ -7,6 +7,7 @@ import {
   CalendarDays, Minus, Plus, Flag, ShieldAlert, Star, Images, ChevronLeft, ChevronRight, Navigation, Info, Share2, ExternalLink, Compass,
 } from 'lucide-react';
 import api from '../lib/api';
+import { getTrip } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import { useAuth } from '../lib/auth';
 import { Button, Badge, SafeImage, Spinner, EmptyState, Notice, Modal, Select, Textarea, cx } from '../components/ui';
@@ -830,7 +831,7 @@ function TripDetailView({ trip }) {
 export default function TripDetailPage() {
   const { t } = useTranslation(['trips', 'common']);
   const { slug } = useParams();
-  const { data: trip, loading, error, reload } = useAsync(() => api.get(`/trips/${slug}`), [slug]);
+  const { data: trip, loading, error, reload } = useAsync(() => getTrip(slug), [slug]);
 
   if (loading) return <Spinner className="py-40" label={t('common:loading')} />;
   if (error || !trip) return <div className="mx-auto max-w-3xl px-4 py-24"><EmptyState icon={MapPin} title={t('common:states.notFoundTitle')} action={<Button to="/trips">{t('trips:catalog.browseTrips')}</Button>}>{error?.message}</EmptyState>{error && error.status !== 404 && <div className="mt-4 text-center"><Button variant="ghost" onClick={reload}>{t('common:tryAgain')}</Button></div>}</div>;

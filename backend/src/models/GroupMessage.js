@@ -17,6 +17,7 @@ const groupMessageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 groupMessageSchema.index({ group: 1, createdAt: 1 });
+groupMessageSchema.index({ group: 1, hidden: 1, createdAt: -1 });
 groupMessageSchema.index(
   { group: 1, author: 1, clientMessageId: 1 },
   {

@@ -58,7 +58,7 @@ router.post('/profile', loadOperator({ required: false }), asyncHandler(async (r
   res.status(201).json({ success: true, data: op });
 }));
 
-router.put('/profile', loadOperator(), asyncHandler(async (req, res) => {
+router.put('/profile', loadOperator({ lean: false }), asyncHandler(async (req, res) => {
   const data = pick(req.body || {}, PROFILE_FIELDS);
   validateProfile(data, false, effectiveLang(req));
   Object.assign(req.operator, data);

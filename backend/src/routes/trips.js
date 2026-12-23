@@ -64,19 +64,18 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   if (maxDays !== null) pkgQuery.durationDays = { ...(pkgQuery.durationDays || {}), $lte: maxDays };
   // Directory filters by slug
   const slugs = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
-  if (req.query.place) {
-    const ids = (await Place.find({ slug: { $in: slugs(req.query.place) } }, '_id').lean()).map((p) => p._id);
-    and.push({ $or: [{ destinationRefs: { $in: ids } }, { departureCityRefs: { $in: ids } }] });
-  }
-  if (req.query.departureCity) {
-    const ids = (await Place.find({ slug: { $in: slugs(req.query.departureCity) }, kind: 'city' }, '_id').lean()).map((p) => p._id);
-    and.push({ departureCityRefs: { $in: ids } });
-  }
-  if (req.query.landscape) {
-    const lids = (await Landscape.find({ slug: { $in: slugs(req.query.landscape) } }, '_id').lean()).map((l) => l._id);
-    const ids = (await Place.find({ landscapes: { $in: lids } }, '_id').lean()).map((p) => p._id);
-    and.push({ destinationRefs: { $in: ids } });
-  }
+  const [placeIds, depCityIds, landscapePlaceIds] = await Promise.all([
+    req.query.place ? Place.find({ slug: { $in: slugs(req.query.place) } }, '_id').lean().then((rows) => rows.map((p) => p._id)) : Promise.resolve(null),
+    req.query.departureCity ? Place.find({ slug: { $in: slugs(req.query.departureCity) }, kind: 'city' }, '_id').lean().then((rows) => rows.map((p) => p._id)) : Promise.resolve(null),
+    req.query.landscape
+      ? Landscape.find({ slug: { $in: slugs(req.query.landscape) } }, '_id').lean()
+        .then((lids) => Place.find({ landscapes: { $in: lids.map((l) => l._id) } }, '_id').lean())
+        .then((rows) => rows.map((p) => p._id))
+      : Promise.resolve(null),
+  ]);
+  if (placeIds) and.push({ $or: [{ destinationRefs: { $in: placeIds } }, { departureCityRefs: { $in: placeIds } }] });
+  if (depCityIds) and.push({ departureCityRefs: { $in: depCityIds } });
+  if (landscapePlaceIds) and.push({ destinationRefs: { $in: landscapePlaceIds } });
   if (req.query.slugs) and.push({ slug: { $in: slugs(req.query.slugs).slice(0, 10) } });
   if (and.length) pkgQuery.$and = and;
 
@@ -166,11 +165,12 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
     };
   };
 
-  const canUsePublicCache = process.env.NODE_ENV !== 'test' && !req.user;
-  const cacheSig = canUsePublicCache
+  const canUseServerCache = process.env.NODE_ENV !== 'test';
+  const isAnonymousRequest = !req.user && !req.headers.cookie?.includes('token=') && !req.headers.authorization;
+  const cacheSig = canUseServerCache
     ? Object.keys(req.query).sort().map((k) => `${k}=${String(req.query[k])}`).join('&')
     : '';
-  const data = canUsePublicCache
+  const data = canUseServerCache
     ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 25, fetcher: fetchPayload })
     : await fetchPayload();
 
@@ -186,8 +186,10 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
     }).catch(() => { });
   }
 
-  if (canUsePublicCache && !req.headers.cookie?.includes('token=') && !req.headers.authorization) {
+  if (canUseServerCache && isAnonymousRequest) {
     res.set('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=180');
+  } else {
+    res.set('Cache-Control', 'private, no-store');
   }
 
   res.json({
@@ -265,32 +267,26 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
       .catch(() => { });
   }
 
-  await expireStaleBookingsThrottled();
-  const [deps, reviews, placesMap] = await Promise.all([
-    TripDeparture.find({ package: pkg._id, status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } }).sort({ startDate: 1 }).lean(),
-    ratingSummary(pkg._id),
-    placeLookup([pkg]),
-  ]);
-
-  let similar = [];
-  if (isPublic) {
-    const rows = await listCards({ _id: { $ne: pkg._id }, $or: [{ categories: { $in: pkg.categories || [] } }, { region: pkg.region || '__none__' }] }, { limit: 12 });
-    similar = rows.map((r) => r.card).slice(0, 4);
-  }
-
-  // Linked places from the India content directory (empty when not linked yet).
-  const card = withPlaces(presentCard(pkg, deps, operator, { average: reviews.average, count: reviews.count }), pkg, placesMap);
-  const presentedDeps = deps.map(presentDeparture);
   const reqSeats = Number.isInteger(Number(req.query.travellers)) && Number(req.query.travellers) >= 1 && Number(req.query.travellers) <= 20
     ? Number(req.query.travellers)
     : 1;
-  const optimization = analyzePackageDepartures(presentedDeps, { requestedSeats: reqSeats });
-  if (isPublic && !req.user) {
-    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=240');
-  }
-  res.json({
-    success: true,
-    data: {
+
+  const buildPayload = async () => {
+    const [, deps, reviews, placesMap, similarRows] = await Promise.all([
+      expireStaleBookingsThrottled(),
+      TripDeparture.find({ package: pkg._id, status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } }).sort({ startDate: 1 }).lean(),
+      ratingSummary(pkg._id),
+      placeLookup([pkg]),
+      isPublic
+        ? listCards({ _id: { $ne: pkg._id }, $or: [{ categories: { $in: pkg.categories || [] } }, { region: pkg.region || '__none__' }] }, { limit: 12 })
+        : Promise.resolve([]),
+    ]);
+
+    const similar = similarRows.map((r) => r.card).slice(0, 4);
+    const card = withPlaces(presentCard(pkg, deps, operator, { average: reviews.average, count: reviews.count }), pkg, placesMap);
+    const presentedDeps = deps.map(presentDeparture);
+    const optimization = analyzePackageDepartures(presentedDeps, { requestedSeats: reqSeats });
+    return {
       ...pkg,
       ...card,
       preview: !isPublic,
@@ -308,7 +304,20 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
       },
       reviews,
       similar,
-    },
+    };
+  };
+
+  const canCacheDetail = process.env.NODE_ENV !== 'test' && isPublic && !isOwner && !isAdmin;
+  const payload = canCacheDetail
+    ? await wrapCached(`trips:slug:${req.params.slug}:seats${reqSeats}`, { ttlSec: 25, fetcher: buildPayload })
+    : await buildPayload();
+
+  if (isPublic && !req.user) {
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=240');
+  }
+  res.json({
+    success: true,
+    data: payload,
   });
 }));
 

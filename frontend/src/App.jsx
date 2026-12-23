@@ -10,10 +10,11 @@ import { getPlaces } from './lib/catalog';
 import { useSavedTrips } from './lib/saved';
 import { RequireRole } from './components/Guards';
 import { Button, Spinner } from './components/ui';
-import FlightCursor from './components/FlightCursor';
 import { AssistantProvider } from './lib/assistantContext';
 import { CLIENT_VERSION_META } from './lib/api';
-import VoiceAssistantWidget from './components/assistant/VoiceAssistantWidget';
+
+const FlightCursor = lazy(() => import('./components/FlightCursor'));
+const VoiceAssistantWidget = lazy(() => import('./components/assistant/VoiceAssistantWidget'));
 
 const HomePage = lazy(() => import('./traveller/HomePage'));
 const PlanYourTripPage = lazy(() => import('./traveller/PlanYourTripPage'));
@@ -74,7 +75,7 @@ function PublicLayout() {
         <Footer />
         <CompareTray />
         {/* Public traveller pages only; dashboards keep the standard cursor. */}
-        <FlightCursor />
+        <Suspense fallback={null}><FlightCursor /></Suspense>
       </CompareProvider>
     </DesignProvider>
   );
@@ -89,11 +90,11 @@ function isChunkLoadError(err) {
 class RouteChunkErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, isChunkError: false };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
   }
 
   componentDidCatch(error) {
@@ -112,11 +113,23 @@ class RouteChunkErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
+      if (this.state.isChunkError) {
+        return (
+          <div className="mx-auto max-w-md px-4 py-20 text-center">
+            <h1 className="text-xl font-extrabold text-ink">App update available</h1>
+            <p className="mt-2 text-sm text-subtle">A newer version of TraveX was deployed. Reload to sync.</p>
+            <Button className="mt-6" onClick={() => window.location.reload()}>Reload page</Button>
+          </div>
+        );
+      }
       return (
         <div className="mx-auto max-w-md px-4 py-20 text-center">
-          <h1 className="text-xl font-extrabold text-ink">App update available</h1>
-          <p className="mt-2 text-sm text-subtle">A newer version of TraveX was deployed. Reload to sync.</p>
-          <Button className="mt-6" onClick={() => window.location.reload()}>Reload page</Button>
+          <h1 className="text-xl font-extrabold text-ink">Something went wrong</h1>
+          <p className="mt-2 text-sm text-subtle">An unexpected display error occurred on this view.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button onClick={() => this.setState({ hasError: false, isChunkError: false })}>Try again</Button>
+            <Button variant="secondary" onClick={() => { window.location.href = '/'; }}>Home</Button>
+          </div>
         </div>
       );
     }
@@ -174,7 +187,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </RouteChunkErrorBoundary>
-      <VoiceAssistantWidget />
+      <Suspense fallback={null}><VoiceAssistantWidget /></Suspense>
     </AssistantProvider>
   );
 }

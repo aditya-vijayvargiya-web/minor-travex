@@ -34,5 +34,6 @@ const notificationLogSchema = new mongoose.Schema(
 );
 
 notificationLogSchema.index({ createdAt: -1 });
+notificationLogSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('NotificationLog', notificationLogSchema);

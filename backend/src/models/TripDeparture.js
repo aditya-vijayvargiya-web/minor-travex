@@ -43,6 +43,8 @@ departureSchema.index({ package: 1, status: 1, startDate: 1 });
 departureSchema.index({ package: 1, startDate: 1, endDate: 1, status: 1 });
 departureSchema.index({ package: 1, status: 1, startDate: 1, seatsAvailable: 1, price: 1 });
 departureSchema.index({ operator: 1, status: 1, startDate: 1 });
+departureSchema.index({ status: 1, endDate: 1 });
+departureSchema.index({ status: 1, startDate: 1, seatsAvailable: 1 });
 
 departureSchema.virtual('isBookable').get(function isBookable() {
   const now = new Date();

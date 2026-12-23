@@ -4,6 +4,7 @@ const { releaseSeats } = require('./seats');
 const { emitBookingLifecycleEvent } = require('./notifications/dispatcher');
 const { badRequest, conflict, notFoundErr } = require('../utils/http');
 const { msg } = require('../locales/messages');
+const { invalidatePrefix, delCache } = require('./cache');
 
 const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other'];
 const sessOpt = (session) => (session ? { session } : {});
@@ -37,28 +38,37 @@ async function expireStaleBookings({ departureId, bookingId, userId, now = new D
   let expiredCount = 0;
 
   for (const c of candidates) {
-    // eslint-disable-next-line no-await-in-loop -- sequential transactional expiry per booking
-    const expired = await runInTransaction(async (session) => {
-      const before = await Booking.findOneAndUpdate(
-        { _id: c._id, status: 'requested', expiresAt: { $ne: null, $lte: now } },
-        {
-          $set: { status: 'expired' },
-          $push: { history: { status: 'expired', note: 'Booking request expired after hold window elapsed', at: now } },
-        },
-        { returnDocument: 'before', ...sessOpt(session) }
-      );
-      if (!before) return false;
-      await releaseSeats(before.departure, before.seats, { session });
-      return true;
-    });
-    if (expired) {
-      expiredCount += 1;
-      emitBookingLifecycleEvent({
-        bookingId: c._id,
-        kind: 'booking_expired',
-        reason: 'Booking request expired after hold window elapsed',
+    try {
+      // eslint-disable-next-line no-await-in-loop -- sequential transactional expiry per booking
+      const expired = await runInTransaction(async (session) => {
+        const before = await Booking.findOneAndUpdate(
+          { _id: c._id, status: 'requested', expiresAt: { $ne: null, $lte: now } },
+          {
+            $set: { status: 'expired' },
+            $push: { history: { status: 'expired', note: 'Booking request expired after hold window elapsed', at: now } },
+          },
+          { returnDocument: 'before', ...sessOpt(session) }
+        );
+        if (!before) return false;
+        await releaseSeats(before.departure, before.seats, { session });
+        return true;
       });
+      if (expired) {
+        expiredCount += 1;
+        emitBookingLifecycleEvent({
+          bookingId: c._id,
+          kind: 'booking_expired',
+          reason: 'Booking request expired after hold window elapsed',
+        });
+      }
+    } catch {
+      // Never abort caller endpoints when a single hold expiry encounters transient contention
     }
+  }
+  if (expiredCount > 0) {
+    delCache('trips:opt_snapshot').catch(() => {});
+    invalidatePrefix('trips:list:').catch(() => {});
+    invalidatePrefix('trips:slug:').catch(() => {});
   }
   return expiredCount;
 }

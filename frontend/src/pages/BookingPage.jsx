@@ -64,9 +64,21 @@ export default function BookingPage() {
   const [params] = useSearchParams();
   const { user } = useAuth();
   const booking = useAsync(() => api.get(`/bookings/${id}`), [id]);
-  const board = useAsync(() => api.get(`/bookings/${id}/announcements`), [id]);
-  const groups = useAsync(getMyGroups, [id]);
-  const payConfig = useAsync(() => api.get('/bookings/payment-config').catch(() => ({ configured: false })), []);
+  const bStatus = booking.data?.status;
+  const needsLiveData = bStatus === 'requested' || bStatus === 'confirmed';
+  const needsPaymentCfg = bStatus === 'confirmed' && Number(booking.data?.amountPaid || 0) < Number(booking.data?.totalAmount || 0);
+  const board = useAsync(
+    () => (needsLiveData ? api.get(`/bookings/${id}/announcements`) : Promise.resolve({ locked: true, items: [] })),
+    [id, needsLiveData],
+  );
+  const groups = useAsync(
+    () => (needsLiveData ? getMyGroups() : Promise.resolve({ items: [] })),
+    [id, needsLiveData],
+  );
+  const payConfig = useAsync(
+    () => (needsPaymentCfg ? api.get('/bookings/payment-config').catch(() => ({ configured: false })) : Promise.resolve({ configured: false })),
+    [needsPaymentCfg],
+  );
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);

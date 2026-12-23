@@ -5,7 +5,7 @@ import {
   AudioLines, Check, Compass, ExternalLink, MapPin, Mic, MicOff, Minimize2, Pause, Play,
   RotateCcw, Send, SlidersHorizontal, Sparkles, Square, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react';
-import { useAssistant } from '../../lib/assistantContext';
+import { useAssistant, useAssistantMeter } from '../../lib/assistantContext';
 import { BROWSER_AUTO_VOICE, getStudioVoiceOptions } from '../../lib/voice/synthesis';
 import { LANGUAGES, getLanguageMeta } from '../../i18n';
 import { usePreferences } from '../../lib/preferences';
@@ -130,13 +130,14 @@ export default function VoiceAssistantWidget() {
   const { t } = useTranslation('common');
   const { setLang } = usePreferences();
   const {
-    open, setOpen, messages, draft, setDraft, liveTranscript, sending,
-    listenState, speakState, playingPreview, micLevel, voiceError, clearVoiceError,
+    open, setOpen, messages, draft, setDraft, sending,
+    listenState, speakState, playingPreview, voiceError, clearVoiceError,
     capabilities, studioVoices, sttSupported, ttsSupported, availableVoices,
     voicePrefs, updateVoicePrefs, sendMessage, clearChat,
     startListening, stopListening, startQuickVoice, stopSpeaking, pauseSpeaking,
     resumeSpeaking, previewVoice, replayLastOrText, lang,
   } = useAssistant();
+  const { micLevel, liveTranscript } = useAssistantMeter();
 
   const [showVoiceSettings, setShowVoiceSettings] = useState(false);
   const chatScrollRef = useRef(null);

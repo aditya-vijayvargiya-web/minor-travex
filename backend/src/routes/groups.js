@@ -34,38 +34,60 @@ router.use(verifyToken);
 const sendLimiter = rateLimit({ windowMs: 60000, max: Number(process.env.GROUP_MESSAGES_PER_MIN) || 12, name: 'group-send', key: (req) => String(req.user._id) });
 const reportLimiter = rateLimit({ windowMs: 60000, max: 5, name: 'group-report', key: (req) => String(req.user._id) });
 
-async function unreadFor(groupId, userId, since) {
-  return GroupMessage.countDocuments({ group: groupId, author: { $ne: userId }, hidden: false, ...(since ? { createdAt: { $gt: since } } : {}) });
-}
-
 router.get('/mine', asyncHandler(async (req, res) => {
   const deps = await groupsFor(req.user);
-  const groups = await TripGroup.find({ departure: { $in: deps.map((d) => d._id) } }).populate('package', 'title slug').lean();
+  if (!deps.length) return res.json({ success: true, data: { items: [], unreadTotal: 0 } });
+  const depIds = deps.map((d) => d._id);
+  const [groups, memberships] = await Promise.all([
+    TripGroup.find({ departure: { $in: depIds } }).populate('package', 'title slug').lean(),
+    GroupMember.find({ user: req.user._id, departure: { $in: depIds } }).lean(),
+  ]);
   const byDep = new Map(groups.map((g) => [String(g.departure), g]));
-  const memberships = await GroupMember.find({ user: req.user._id, departure: { $in: deps.map((d) => d._id) } }).lean();
   const mm = new Map(memberships.map((m) => [String(m.departure), m]));
   const activeDeps = deps.filter((d) => !mm.get(String(d._id))?.leftAt);
-  const items = await Promise.all(
-    activeDeps.map(async (d) => {
-      const g = byDep.get(String(d._id));
-      const m = mm.get(String(d._id));
-      const [last, unread] = await Promise.all([
-        g ? GroupMessage.findOne({ group: g._id, hidden: false }).sort({ createdAt: -1 }).select('createdAt kind').lean() : null,
-        g ? unreadFor(g._id, req.user._id, m?.lastReadAt) : 0,
-      ]);
-      return {
-        departureId: d._id,
-        trip: g?.package?.title || null,
-        startDate: d.startDate,
-        endDate: d.endDate,
-        unread,
-        muted: Boolean(m?.muted),
-        lastMessageAt: last?.createdAt || null,
-      };
-    })
-  );
+
+  const activePairs = activeDeps
+    .map((d) => ({ dep: d, g: byDep.get(String(d._id)), m: mm.get(String(d._id)) }))
+    .filter((x) => Boolean(x.g));
+  const activeGroupIds = activePairs.map((x) => x.g._id);
+
+  let lastByGroup = new Map();
+  let unreadByGroup = new Map();
+  if (activeGroupIds.length) {
+    const unreadClauses = activePairs.map(({ g, m }) => ({
+      group: g._id,
+      ...(m?.lastReadAt ? { createdAt: { $gt: m.lastReadAt } } : {}),
+    }));
+    const [lastAgg, unreadAgg] = await Promise.all([
+      GroupMessage.aggregate([
+        { $match: { group: { $in: activeGroupIds }, hidden: false } },
+        { $sort: { createdAt: -1 } },
+        { $group: { _id: '$group', lastMessageAt: { $first: '$createdAt' } } },
+      ]),
+      GroupMessage.aggregate([
+        { $match: { author: { $ne: req.user._id }, hidden: false, $or: unreadClauses } },
+        { $group: { _id: '$group', count: { $sum: 1 } } },
+      ]),
+    ]);
+    lastByGroup = new Map(lastAgg.map((r) => [String(r._id), r.lastMessageAt]));
+    unreadByGroup = new Map(unreadAgg.map((r) => [String(r._id), r.count]));
+  }
+
+  const items = activeDeps.map((d) => {
+    const g = byDep.get(String(d._id));
+    const m = mm.get(String(d._id));
+    return {
+      departureId: d._id,
+      trip: g?.package?.title || null,
+      startDate: d.startDate,
+      endDate: d.endDate,
+      unread: g ? (unreadByGroup.get(String(g._id)) || 0) : 0,
+      muted: Boolean(m?.muted),
+      lastMessageAt: g ? (lastByGroup.get(String(g._id)) || null) : null,
+    };
+  });
   items.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
-  res.json({ success: true, data: { items, unreadTotal: items.filter((i) => !i.muted).reduce((n, i) => n + i.unread, 0) } });
+  return res.json({ success: true, data: { items, unreadTotal: items.filter((i) => !i.muted).reduce((n, i) => n + i.unread, 0) } });
 }));
 
 router.get('/:departureId', asyncHandler(async (req, res) => {

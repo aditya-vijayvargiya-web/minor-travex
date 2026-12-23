@@ -6,6 +6,9 @@ let socketUnavailable = false;
 let consecutiveErrors = 0;
 
 function resolveSocketBase() {
+  const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+  const explicit = String(env.VITE_REALTIME_URL || '').trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
   const origin = resolveApiOrigin();
   return origin || undefined; // Same-origin connection in Vite dev proxy or monolithic Node/Render build
 }

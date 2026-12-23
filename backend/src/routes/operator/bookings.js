@@ -21,6 +21,14 @@ const { assertValidObjectId } = require('./shared');
 const { decodeCursor, buildDescCursorMatch, normalizeLimit, sliceWithCursor } = require('../../utils/pagination');
 const { effectiveLang } = require('../../utils/locale');
 const { msg } = require('../../locales/messages');
+const { delCache, invalidatePrefix } = require('../../services/cache');
+
+function invalidateCatalogAfterSeatChange() {
+  delCache('trips:opt_snapshot').catch(() => {});
+  delCache('trips:meta').catch(() => {});
+  invalidatePrefix('trips:list:').catch(() => {});
+  invalidatePrefix('trips:slug:').catch(() => {});
+}
 
 async function bookingQuery(req) {
   const q = { operator: { $in: req.operatorIds } };
@@ -199,6 +207,7 @@ router.post('/bookings/:id/confirm', loadOperator(), asyncHandler(async (req, re
   });
 
   emitBookingLifecycleEvent({ bookingId: updated._id, kind: 'booking_confirmed' });
+  invalidateCatalogAfterSeatChange();
 
   res.json({ success: true, data: updated });
 }));
@@ -234,6 +243,7 @@ router.post('/bookings/:id/reject', loadOperator(), asyncHandler(async (req, res
     reason: note,
     refundAmount: refund?.amount || null,
   });
+  invalidateCatalogAfterSeatChange();
 
   res.json({ success: true, data: { ...updated, ...(refund ? { refund } : {}) } });
 }));

@@ -31,7 +31,27 @@ function requestSelfOrigin(req) {
   }
 }
 
+const ORIGIN_CACHE = new Map();
+
+function envSignature(env) {
+  return [
+    env.NODE_ENV || '',
+    env.PORT || '',
+    env.FRONTEND_URL || '',
+    env.BACKEND_URL || '',
+    env.RENDER_EXTERNAL_URL || '',
+    env.CORS_ORIGINS || '',
+    env.VERCEL_URL || '',
+    env.VERCEL_BRANCH_URL || '',
+    env.VERCEL_PROJECT_PRODUCTION_URL || '',
+  ].join('\0');
+}
+
 function resolveAllowedOrigins(env = process.env) {
+  const sig = envSignature(env);
+  const cached = ORIGIN_CACHE.get(sig);
+  if (cached) return cached.list;
+
   const out = new Set();
   const addOrigin = (raw) => {
     const origin = normalizeOrigin(raw);
@@ -66,7 +86,10 @@ function resolveAllowedOrigins(env = process.env) {
       addOrigin(`http://[::1]:${p}`);
     }
   }
-  return Array.from(out);
+  const list = Array.from(out);
+  if (ORIGIN_CACHE.size > 32) ORIGIN_CACHE.clear();
+  ORIGIN_CACHE.set(sig, { list, set: out });
+  return list;
 }
 
 function resolvePublicBaseUrl(req = null, env = process.env) {

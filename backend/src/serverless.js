@@ -42,7 +42,10 @@ async function ensureServerlessReady() {
     bootPromise = (async () => {
       try {
         app.locals.db = { ready: false, error: null, state: 'connecting' };
-        const { mode } = await ensureDbConnected();
+        const [{ mode }] = await Promise.all([
+          ensureDbConnected(),
+          initRedis().catch(() => {}),
+        ]);
         if (!initializedForConnection) {
           if (process.env.SEED_ON_EMPTY === 'true') {
             await seedIfEmpty();
@@ -56,7 +59,6 @@ async function ensureServerlessReady() {
           if (process.env.AUTO_MIGRATE !== 'false') {
             await runFoundation({ log: console.log, fastPath: true });
           }
-          await initRedis().catch(() => {});
           initializedForConnection = true;
         }
         app.locals.db = { ready: true, mode, error: null, state: 'ready' };

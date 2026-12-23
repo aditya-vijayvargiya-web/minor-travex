@@ -63,6 +63,7 @@ bookingSchema.pre('validate', function validateBookingInvariants() {
 });
 
 bookingSchema.index({ status: 1, expiresAt: 1 });
+bookingSchema.index({ package: 1, status: 1 });
 bookingSchema.index({ operator: 1, status: 1, createdAt: -1, _id: -1 });
 bookingSchema.index({ operator: 1, createdAt: -1, _id: -1 });
 bookingSchema.index({ user: 1, createdAt: -1, _id: -1 });

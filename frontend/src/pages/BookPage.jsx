@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, Check, CalendarDays, Minus, Plus, ShieldAlert, X, MapPin } from 'lucide-react';
 import i18n from '../i18n';
 import api from '../lib/api';
+import { getTrip } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import { useAuth } from '../lib/auth';
 import { Button, Input, Select, Textarea, Notice, Spinner, EmptyState, SafeImage, cx } from '../components/ui';
@@ -49,7 +50,7 @@ export default function BookPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: trip, loading, error } = useAsync(() => api.get(`/trips/${slug}`), [slug]);
+  const { data: trip, loading, error } = useAsync(() => getTrip(slug), [slug]);
 
   const initialDeparture = params.get('departure');
   const initialSeats = Math.max(1, Number(params.get('seats')) || 1);

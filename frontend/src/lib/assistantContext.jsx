@@ -7,6 +7,7 @@ import { createSpeechPlayer, getVoicesForLanguage, isTtsSupported } from './voic
 import { createVoiceRecognizer, isBrowserSttSupported, isCloudRecorderSupported } from './voice/recognition';
 
 const AssistantContext = createContext(null);
+const AssistantMeterContext = createContext({ micLevel: 0, liveTranscript: '' });
 
 const VOICE_PREFS_KEY = 'travex_voice_prefs';
 
@@ -303,18 +304,18 @@ export function AssistantProvider({ children }) {
 
   const sttSupported = isBrowserSttSupported() || (Boolean(capabilities?.voice?.stt?.cloudConfigured) && isCloudRecorderSupported());
 
+  const meterValue = useMemo(() => ({ micLevel, liveTranscript }), [micLevel, liveTranscript]);
+
   const value = useMemo(() => ({
     open,
     setOpen,
     messages,
     draft,
     setDraft,
-    liveTranscript,
     sending,
     listenState,
     speakState,
     playingPreview,
-    micLevel,
     voiceError,
     clearVoiceError: () => setVoiceError(''),
     capabilities,
@@ -338,16 +339,27 @@ export function AssistantProvider({ children }) {
     replayLastOrText,
     lang,
   }), [
-    open, messages, draft, liveTranscript, sending, listenState, speakState, playingPreview,
-    micLevel, voiceError, capabilities, sttSupported, availableVoices, voicePrefs, updateVoicePrefs,
+    open, messages, draft, sending, listenState, speakState, playingPreview,
+    voiceError, capabilities, sttSupported, availableVoices, voicePrefs, updateVoicePrefs,
     sendMessage, clearChat, startListening, stopListening, startQuickVoice, stopSpeaking,
     pauseSpeaking, resumeSpeaking, speakText, previewVoice, replayLastOrText, lang,
   ]);
 
-  return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
+  return (
+    <AssistantContext.Provider value={value}>
+      <AssistantMeterContext.Provider value={meterValue}>
+        {children}
+      </AssistantMeterContext.Provider>
+    </AssistantContext.Provider>
+  );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAssistant() {
   return useContext(AssistantContext);
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAssistantMeter() {
+  return useContext(AssistantMeterContext);
 }

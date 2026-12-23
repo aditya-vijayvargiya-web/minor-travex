@@ -92,7 +92,7 @@ async function initRedis({ url, client = null, env = process.env } = {}) {
       const tls = targetUrl.startsWith('rediss://') ? { rejectUnauthorized: env.REDIS_TLS_REJECT_UNAUTHORIZED !== 'false' } : undefined;
       const instance = new Redis(targetUrl, {
         lazyConnect: true,
-        connectTimeout: 4000,
+        connectTimeout: 1500,
         maxRetriesPerRequest: 1,
         enableOfflineQueue: false,
         retryStrategy: (times) => (times > 5 ? null : Math.min(2000, times * 250)),
@@ -165,7 +165,7 @@ async function getJson(key) {
       const raw = await client.get(fullKey);
       if (raw != null) {
         const parsed = JSON.parse(raw);
-        setL1(fullKey, parsed, 60);
+        setL1(fullKey, parsed, 30);
         stats.hits += 1;
         stats.l2Hits += 1;
         return parsed;

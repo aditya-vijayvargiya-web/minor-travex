@@ -1,6 +1,6 @@
 /* Saved trips for signed-in travellers, backed by /api/saved. Guests are sent to log in (and
    come back here); organiser and admin accounts are told saving is for traveller accounts. */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -12,37 +12,65 @@ export function useSavedTrips() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [slugs, setSlugs] = useState(() => new Set());
+  const locationRef = useRef('');
+  useEffect(() => {
+    locationRef.current = `${location.pathname}${location.search}`;
+  }, [location.pathname, location.search]);
+
+  const userId = user?._id ? String(user._id) : '';
   const traveller = user?.role === 'traveler';
+  const [savedState, setSavedState] = useState(() => ({ userId: '', slugs: new Set() }));
 
   useEffect(() => {
-    if (!traveller) return undefined;
+    if (!traveller || !userId) return undefined;
     let live = true;
-    api.get('/saved').then((d) => { if (live) setSlugs(new Set(d.slugs)); }).catch(() => { });
+    api.get('/saved').then((d) => {
+      if (live) setSavedState({ userId, slugs: new Set(d.slugs || []) });
+    }).catch(() => { });
     return () => { live = false; };
-  }, [traveller, user?._id]);
+  }, [traveller, userId]);
+
+  const activeSlugs = useMemo(
+    () => (traveller && savedState.userId === userId ? savedState.slugs : new Set()),
+    [traveller, savedState, userId],
+  );
+  const slugsRef = useRef(activeSlugs);
+  useEffect(() => { slugsRef.current = activeSlugs; }, [activeSlugs]);
 
   const toggle = useCallback(async (trip) => {
     if (!user) {
       toast(t('saved.loginToSave'), { icon: '♡' });
-      navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+      navigate(`/login?next=${encodeURIComponent(locationRef.current || '/')}`);
       return;
     }
     if (!traveller) { toast.error(t('saved.travellersOnly')); return; }
-    const on = slugs.has(trip.slug);
-    const next = new Set(slugs);
-    if (on) next.delete(trip.slug); else next.add(trip.slug);
-    setSlugs(next); // optimistic
+    const slug = trip.slug;
+    const on = slugsRef.current.has(slug);
+    setSavedState((prev) => {
+      const base = prev.userId === userId ? prev.slugs : new Set();
+      const next = new Set(base);
+      if (on) next.delete(slug); else next.add(slug);
+      return { userId, slugs: next };
+    });
     try {
-      if (on) await api.delete(`/saved/${trip.slug}`);
-      else await api.put(`/saved/${trip.slug}`);
+      if (on) await api.delete(`/saved/${slug}`);
+      else await api.put(`/saved/${slug}`);
       toast.success(on ? t('saved.removed') : t('saved.savedFound'));
     } catch (e) {
-      setSlugs(slugs);
+      setSavedState((prev) => {
+        const base = prev.userId === userId ? prev.slugs : new Set();
+        const reverted = new Set(base);
+        if (on) reverted.add(slug); else reverted.delete(slug);
+        return { userId, slugs: reverted };
+      });
       toast.error(e.message);
     }
-  }, [user, traveller, slugs, navigate, location, t]);
+  }, [user, traveller, userId, navigate, t]);
 
   // Outside a traveller session nothing counts as saved (no stale state after logout).
-  return useMemo(() => ({ has: (slug) => traveller && slugs.has(slug), toggle, count: traveller ? slugs.size : 0 }), [slugs, toggle, traveller]);
+  return useMemo(() => ({
+    has: (slug) => traveller && activeSlugs.has(slug),
+    toggle,
+    count: traveller ? activeSlugs.size : 0,
+  }), [activeSlugs, toggle, traveller]);
 }

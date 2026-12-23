@@ -63,3 +63,128 @@ export const markNotificationRead = (id) =>
 
 export const markAllNotificationsRead = () =>
   api.post('/notifications/read-all', {});
+
+/* Shared client subscription store so multiple mounted NotificationBell icons (desktop + mobile)
+   share a single /notifications fetch, a single poll timer, and one toast per incoming event. */
+const feedListeners = new Set();
+let feedState = { userId: '', items: [], unreadCount: 0 };
+let feedInFlight = null;
+let pollTimer = null;
+let boundUserId = '';
+let pollErrorStreak = 0;
+let seenToastIds = new Set();
+let socketHandlers = null;
+let customSyncBound = false;
+
+function emitFeed() {
+  for (const listener of feedListeners) listener(feedState);
+}
+
+export function fetchSharedNotifications(userId) {
+  if (!userId) return Promise.resolve(feedState);
+  if (feedInFlight) return feedInFlight;
+  const p = getNotifications({ limit: 12 })
+    .then((res) => {
+      pollErrorStreak = 0;
+      feedState = {
+        userId,
+        items: res?.items || [],
+        unreadCount: Number(res?.unreadCount || 0),
+      };
+      emitFeed();
+      return feedState;
+    })
+    .catch(() => {
+      pollErrorStreak = Math.min(4, pollErrorStreak + 1);
+      return feedState;
+    })
+    .finally(() => {
+      feedInFlight = null;
+    });
+  feedInFlight = p;
+  return p;
+}
+
+export function subscribeNotificationsFeed(userId, listener, { getRealtimeSocket, isRealtimeUnavailable, onToast } = {}) {
+  if (!userId || typeof window === 'undefined') return () => {};
+  if (boundUserId !== userId) {
+    boundUserId = userId;
+    pollErrorStreak = 0;
+    seenToastIds = new Set();
+    feedState = { userId, items: [], unreadCount: 0 };
+  }
+  feedListeners.add(listener);
+  listener(feedState);
+
+  const socket = getRealtimeSocket?.();
+  if (!socketHandlers) {
+    const sync = () => fetchSharedNotifications(boundUserId);
+    const onNew = (payload) => {
+      const n = payload?.notification;
+      if (!n) return;
+      const nid = String(n._id || '');
+      const items = feedState.items.some((x) => String(x._id) === nid)
+        ? feedState.items
+        : [n, ...feedState.items].slice(0, 15);
+      const unreadCount = payload.unreadCount != null ? Number(payload.unreadCount) : feedState.unreadCount + 1;
+      feedState = { ...feedState, items, unreadCount };
+      emitFeed();
+      if (nid && !seenToastIds.has(nid)) {
+        seenToastIds.add(nid);
+        if (seenToastIds.size > 50) seenToastIds.clear();
+        onToast?.(n.title);
+      }
+      window.dispatchEvent(new CustomEvent('travex:notifications-updated', { detail: payload }));
+    };
+    const onRead = (payload) => {
+      const unreadCount = payload?.unreadCount != null ? Number(payload.unreadCount) : feedState.unreadCount;
+      const items = payload?.notificationId
+        ? feedState.items.map((x) => (String(x._id) === String(payload.notificationId) ? { ...x, readAt: x.readAt || new Date().toISOString() } : x))
+        : feedState.items.map((x) => ({ ...x, readAt: x.readAt || new Date().toISOString() }));
+      feedState = { ...feedState, items, unreadCount };
+      emitFeed();
+      window.dispatchEvent(new CustomEvent('travex:notifications-updated', { detail: payload }));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && boundUserId && (!socket?.connected || isRealtimeUnavailable?.())) {
+        sync();
+      }
+    };
+    socketHandlers = { socket, onNew, onRead, sync, onVisibility };
+    socket?.on('notification:new', onNew);
+    socket?.on('notification:read', onRead);
+    if (!customSyncBound) {
+      customSyncBound = true;
+      window.addEventListener('travex:notifications-refresh', sync);
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    if (!pollTimer) {
+      pollTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (socket?.connected && !isRealtimeUnavailable?.()) return;
+        if (pollErrorStreak > 0 && Math.random() > (1 / (pollErrorStreak + 1))) return;
+        sync();
+      }, 30000);
+    }
+  }
+
+  fetchSharedNotifications(userId);
+
+  return () => {
+    feedListeners.delete(listener);
+    if (feedListeners.size === 0) {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (socketHandlers) {
+        socketHandlers.socket?.off('notification:new', socketHandlers.onNew);
+        socketHandlers.socket?.off('notification:read', socketHandlers.onRead);
+        window.removeEventListener('travex:notifications-refresh', socketHandlers.sync);
+        document.removeEventListener('visibilitychange', socketHandlers.onVisibility);
+        socketHandlers = null;
+        customSyncBound = false;
+      }
+    }
+  };
+}

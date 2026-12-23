@@ -176,6 +176,7 @@ router.post('/', asyncHandler(async (req, res) => {
     if (!duplicate && booking?._id) {
       delCache('trips:opt_snapshot').catch(() => {});
       invalidatePrefix('trips:list:').catch(() => {});
+      invalidatePrefix('trips:slug:').catch(() => {});
       emitBookingLifecycleEvent({ bookingId: booking._id, kind: 'booking_requested' });
     }
     return res.status(duplicate ? 200 : 201).json({ success: true, data: booking, ...(duplicate ? { duplicate: true } : {}) });
@@ -301,6 +302,7 @@ router.post('/:id/cancel', asyncHandler(async (req, res) => {
   await revokeDepartureMembership(booking.departure._id, req.user._id, 'Booking cancelled');
   delCache('trips:opt_snapshot').catch(() => {});
   invalidatePrefix('trips:list:').catch(() => {});
+  invalidatePrefix('trips:slug:').catch(() => {});
   emitBookingLifecycleEvent({
     bookingId: booking._id,
     kind: 'booking_cancelled',
@@ -341,7 +343,10 @@ router.post('/:id/review', reviewLimiter, asyncHandler(async (req, res) => {
     if (err && err.code === 11000) throw conflict(ALREADY);
     throw err;
   }
+  delCache('trips:opt_snapshot').catch(() => {});
   invalidatePrefix('trips:list:').catch(() => {});
+  invalidatePrefix('trips:slug:').catch(() => {});
+  invalidatePrefix('trips:organiser').catch(() => {});
   res.status(201).json({ success: true, data: review });
 }));
 

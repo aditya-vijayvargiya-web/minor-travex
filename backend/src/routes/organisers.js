@@ -33,11 +33,15 @@ router.get('/:slug', asyncHandler(async (req, res) => {
   const compute = async () => {
     const op = await Operator.findOne({ slug, status: 'approved' }).lean();
     if (!op) throw notFoundErr(reqMsg(req, 'misc.organiserNotFound'));
-    const [rows, reviews] = await Promise.all([
+    const [rows, reviewAgg] = await Promise.all([
       listCards({ operator: op._id }),
-      Review.find({ operator: op._id, hidden: false }).lean(),
+      Review.aggregate([
+        { $match: { operator: op._id, hidden: false } },
+        { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } },
+      ]),
     ]);
-    const avg = reviews.length ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10 : null;
+    const stats = reviewAgg[0];
+    const avg = stats?.count ? Math.round(stats.average * 10) / 10 : null;
     return {
       ...publicOperator(op),
       description: op.description,
@@ -47,7 +51,7 @@ router.get('/:slug', asyncHandler(async (req, res) => {
       website: op.website,
       foundedYear: op.foundedYear,
       memberSince: op.createdAt,
-      rating: { average: avg, count: reviews.length },
+      rating: { average: avg, count: stats?.count || 0 },
       trips: rows.map((r) => r.card),
     };
   };

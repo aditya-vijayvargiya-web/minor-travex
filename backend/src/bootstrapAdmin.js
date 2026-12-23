@@ -15,10 +15,15 @@ async function bootstrapAdmin({ email, password, name = 'TraveX Administrator' }
   let user = await User.findOne({ email: normalized }).select('+passwordHash');
   const isNewAdmin = !user;
   if (user) {
+    const passMatches = user.passwordHash
+      ? await user.comparePassword(String(password)).catch(() => false)
+      : false;
+    const needsSave = user.role !== 'admin' || user.status !== 'active' || user.isDemo !== false || !passMatches;
+    if (!needsSave) return user;
     user.role = 'admin';
     user.status = 'active';
     user.isDemo = false;
-    user.passwordHash = String(password);
+    if (!passMatches) user.passwordHash = String(password);
     await user.save();
   } else {
     user = await User.create({

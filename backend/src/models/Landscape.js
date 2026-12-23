@@ -22,4 +22,6 @@ const landscapeSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+landscapeSchema.index({ contentStatus: 1, order: 1 });
+
 module.exports = mongoose.model('Landscape', landscapeSchema);

@@ -16,4 +16,7 @@ const announcementSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+announcementSchema.index({ departure: 1, pinned: -1, createdAt: -1 });
+announcementSchema.index({ operator: 1, createdAt: -1 });
+
 module.exports = mongoose.model('TripAnnouncement', announcementSchema);

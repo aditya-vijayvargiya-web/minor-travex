@@ -128,11 +128,18 @@ router.get('/landscapes', asyncHandler(async (req, res) => {
 
 // GET /api/india/landscapes/:slug: one theme, its places and real live trips there.
 router.get('/landscapes/:slug', asyncHandler(async (req, res) => {
-  const l = await Landscape.findOne({ slug: req.params.slug, ...PUBLISHED }).lean();
-  if (!l) throw notFoundErr(reqMsg(req, 'misc.landscapeNotFound'));
-  const places = await Place.find({ landscapes: l._id, ...PUBLISHED }, PLACE_SUMMARY).sort({ featured: -1, order: 1, name: 1 }).lean();
-  const trips = await tripsFor(places.map((p) => p._id));
-  res.json({ success: true, data: { ...landscapeOut(l), places: places.map(placeOut), trips } });
+  const slug = String(req.params.slug || '').trim();
+  const compute = async () => {
+    const l = await Landscape.findOne({ slug, ...PUBLISHED }).lean();
+    if (!l) throw notFoundErr(reqMsg(req, 'misc.landscapeNotFound'));
+    const places = await Place.find({ landscapes: l._id, ...PUBLISHED }, PLACE_SUMMARY).sort({ featured: -1, order: 1, name: 1 }).lean();
+    const trips = await tripsFor(places.map((p) => p._id));
+    return { ...landscapeOut(l), places: places.map(placeOut), trips };
+  };
+  const data = process.env.NODE_ENV === 'test'
+    ? await compute()
+    : await wrapCached(`india:landscape:${slug}`, { ttlSec: indiaTtl(), fetcher: compute });
+  res.json({ success: true, data });
 }));
 
 // GET /api/india/cities: the curated city directory with live trip counts.
@@ -154,21 +161,21 @@ router.get('/cities', asyncHandler(async (req, res) => {
 
 // GET /api/india/places/:slug: a city or destination with landmarks, nearby places and live related trips.
 router.get('/places/:slug', asyncHandler(async (req, res) => {
-  const p = await Place.findOne({ slug: req.params.slug, ...PUBLISHED })
-    .populate({ path: 'landscapes', match: PUBLISHED, select: 'slug name palette' })
-    .populate({ path: 'nearby', match: PUBLISHED, select: PLACE_SUMMARY })
-    .lean();
-  if (!p) throw notFoundErr(reqMsg(req, 'misc.placeNotFound'));
-  const nearby = (p.nearby || []).filter(Boolean);
-  const [to, from, nearbyTrips] = await Promise.all([
-    tripsFor([p._id], 'destinationRefs'),
-    p.kind === 'city' ? tripsFor([p._id], 'departureCityRefs') : [],
-    tripsFor(nearby.map((n) => n._id), 'destinationRefs'),
-  ]);
-  const seen = new Set(to.map((t) => String(t._id)));
-  res.json({
-    success: true,
-    data: {
+  const slug = String(req.params.slug || '').trim();
+  const compute = async () => {
+    const p = await Place.findOne({ slug, ...PUBLISHED })
+      .populate({ path: 'landscapes', match: PUBLISHED, select: 'slug name palette' })
+      .populate({ path: 'nearby', match: PUBLISHED, select: PLACE_SUMMARY })
+      .lean();
+    if (!p) throw notFoundErr(reqMsg(req, 'misc.placeNotFound'));
+    const nearby = (p.nearby || []).filter(Boolean);
+    const [to, from, nearbyTrips] = await Promise.all([
+      tripsFor([p._id], 'destinationRefs'),
+      p.kind === 'city' ? tripsFor([p._id], 'departureCityRefs') : [],
+      tripsFor(nearby.map((n) => n._id), 'destinationRefs'),
+    ]);
+    const seen = new Set(to.map((t) => String(t._id)));
+    return {
       ...placeOut(p),
       aliases: p.aliases,
       highlights: p.highlights,
@@ -179,8 +186,12 @@ router.get('/places/:slug', asyncHandler(async (req, res) => {
         from, // trips that depart from this city
         nearby: nearbyTrips.filter((t) => !seen.has(String(t._id))), // trips to nearby places
       },
-    },
-  });
+    };
+  };
+  const data = process.env.NODE_ENV === 'test'
+    ? await compute()
+    : await wrapCached(`india:place:${slug}`, { ttlSec: indiaTtl(), fetcher: compute });
+  res.json({ success: true, data });
 }));
 
 module.exports = router;

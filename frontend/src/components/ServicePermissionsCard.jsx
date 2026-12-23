@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BellRing, CheckCircle2, MapPin, ShieldCheck, Smartphone } from 'lucide-react';
-import api from '../lib/api';
+import { getAuthCapabilities } from '../lib/catalog';
 import useAsync from '../lib/useAsync';
 import { Badge, Button } from './ui';
 import BrevoSmsStatusPanel from './BrevoSmsStatusPanel';
@@ -10,7 +10,7 @@ import BrevoEmailStatusPanel from './BrevoEmailStatusPanel';
 
 export default function ServicePermissionsCard({ className = '' }) {
   const { t } = useTranslation('common');
-  const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const caps = useAsync(getAuthCapabilities, []);
   const [notifPerm, setNotifPerm] = useState(() => (
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
   ));

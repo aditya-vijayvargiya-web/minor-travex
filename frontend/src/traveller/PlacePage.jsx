@@ -97,7 +97,15 @@ export default function PlacePage() {
     );
   }
 
-  const pal = p.theme?.palette || p.landscapes[0]?.palette || { primary: '#E07B4F', secondary: '#FBE3D2', ink: '#2B2320' };
+  if (!p) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 pt-16">
+        <EmptyState icon={MapPinOff} title={t('common:states.notFoundTitle')} action={<Button to="/plan">{t('common:nav.tripPlanner')}</Button>}>{t('common:states.notFoundCopy')}</EmptyState>
+      </div>
+    );
+  }
+
+  const pal = p.theme?.palette || p.landscapes?.[0]?.palette || { primary: '#E07B4F', secondary: '#FBE3D2', ink: '#2B2320' };
   const tripCount = p.relatedPackages.to.length + p.relatedPackages.from.length;
   const heroFallback = <PlaceArt place={p} palette={pal} className="size-full [&>svg]:size-full" label={p.featured ? p.name : undefined} />;
   return (

@@ -19,8 +19,9 @@ const requireRole = (...roles) => (req, res, next) => {
 };
 
 // Loads all operator profiles owned by the logged-in user.
-const loadOperator = ({ required = true } = {}) => async (req, res, next) => {
-  const ops = await Operator.find({ owner: req.user._id }).sort({ isDemo: -1, createdAt: 1 });
+const loadOperator = ({ required = true, lean = true } = {}) => async (req, res, next) => {
+  const q = Operator.find({ owner: req.user._id }).sort({ isDemo: -1, createdAt: 1 });
+  const ops = await (lean ? q.lean() : q);
   const op = ops.find((o) => o.contactEmail === req.user.email) || ops[0] || null;
   if (!op && required) {
     return res.status(409).json({ success: false, code: 'ONBOARDING_REQUIRED', message: msg(reqLang(req), 'http.onboardingRequired') });

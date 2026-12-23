@@ -13,6 +13,7 @@ import AccountSecurityCard from '../../components/AccountSecurityCard';
 import BrevoEmailStatusPanel from '../../components/BrevoEmailStatusPanel';
 import api from '../../lib/api';
 import useAsync from '../../lib/useAsync';
+import { getAuthCapabilities } from '../../lib/catalog';
 import { money, numberFormat as formatNum, date, shortDate, dateTime } from '../../lib/format';
 import { Button, Card, Badge, Input, Select, Textarea, StatusBadge, Spinner, ErrorState, EmptyState, PageHeader, Tabs, Modal, Stat, SafeImage } from '../../components/ui';
 import { useDebounced } from '../operator/_shared';
@@ -45,7 +46,7 @@ function ReasonModal({ state, onClose }) {
 function Overview() {
   const { t } = useTranslation('dashboard');
   const { data: s, error, loading, reload } = useAsync(() => api.get('/admin/stats'), []);
-  const caps = useAsync(() => api.get('/auth/capabilities'), []);
+  const caps = useAsync(getAuthCapabilities, []);
   const audit = useAsync(() => api.get('/admin/optimization-audit'), []);
   if (loading && !s) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={reload} />;

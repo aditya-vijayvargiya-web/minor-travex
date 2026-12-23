@@ -1543,6 +1543,7 @@ router.post('/change-password', verifyToken, resetLimiter, asyncHandler(async (r
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
   res.cookie('token', sign(user), cookieOpts(req));
+  ensureCsrfToken(req, res, { rotate: true });
   if (emailStatus().configured && user.email) {
     const lang = user.preferences?.preferredLanguage || effectiveLang(req);
     const conf = accountNotificationTemplate({

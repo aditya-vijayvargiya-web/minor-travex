@@ -307,7 +307,7 @@ module.exports = function createOrganizerVerificationRouter({
     }
 
     const [latest, existingUser] = await Promise.all([
-      OrganizerVerificationRequest.findOne({ email: cleanEmail }).sort({ createdAt: -1 }),
+      OrganizerVerificationRequest.findOne({ email: cleanEmail }).sort({ createdAt: -1 }).lean(),
       User.findOne({ email: cleanEmail }).select('_id role organizerApprovalStatus').lean(),
     ]);
 

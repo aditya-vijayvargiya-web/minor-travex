@@ -53,4 +53,7 @@ placeSchema.pre('validate', function completeFeatured() {
   }
 });
 
+placeSchema.index({ contentStatus: 1, featured: -1, order: 1, name: 1 });
+placeSchema.index({ contentStatus: 1, kind: 1, featured: -1 });
+
 module.exports = mongoose.model('Place', placeSchema);

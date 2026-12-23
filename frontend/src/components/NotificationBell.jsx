@@ -12,6 +12,7 @@ import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  subscribeNotificationsFeed,
 } from '../lib/notifications';
 import { Badge, Button, cx } from './ui';
 
@@ -19,73 +20,27 @@ export default function NotificationBell({ className = '' }) {
   const { t } = useTranslation('common');
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [feed, setFeed] = useState({ items: [], unreadCount: 0 });
   const [loading, setLoading] = useState(false);
   const wrapRef = useRef(null);
 
   useEffect(() => {
     if (!user?._id) return undefined;
-    let active = true;
-
-    const load = () => {
-      getNotifications({ limit: 12 })
-        .then((res) => {
-          if (!active) return;
-          setItems(res?.items || []);
-          setUnreadCount(Number(res?.unreadCount || 0));
-        })
-        .catch(() => { });
-    };
-
-    load();
-    const socket = getRealtimeSocket();
-
-    const onNew = (payload) => {
-      if (!active || !payload?.notification) return;
-      const n = payload.notification;
-      setItems((prev) => {
-        if (prev.some((x) => String(x._id) === String(n._id))) return prev;
-        return [n, ...prev].slice(0, 15);
-      });
-      setUnreadCount((c) => (payload.unreadCount != null ? Number(payload.unreadCount) : c + 1));
-      toast(n.title, { icon: '🔔', duration: 4500 });
-      window.dispatchEvent(new CustomEvent('travex:notifications-updated', { detail: payload }));
-    };
-
-    const onRead = (payload) => {
-      if (!active) return;
-      if (payload?.unreadCount != null) setUnreadCount(Number(payload.unreadCount));
-      if (payload?.notificationId) {
-        setItems((prev) => prev.map((x) => (
-          String(x._id) === String(payload.notificationId) ? { ...x, readAt: x.readAt || new Date().toISOString() } : x
-        )));
-      } else {
-        setItems((prev) => prev.map((x) => ({ ...x, readAt: x.readAt || new Date().toISOString() })));
-      }
-      window.dispatchEvent(new CustomEvent('travex:notifications-updated', { detail: payload }));
-    };
-
-    const onManualSync = () => load();
-
-    socket?.on('notification:new', onNew);
-    socket?.on('notification:read', onRead);
-    window.addEventListener('travex:notifications-refresh', onManualSync);
-
-    const pollTimer = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      if (socket?.connected && !isRealtimeUnavailable()) return;
-      load();
-    }, 30000);
-
-    return () => {
-      active = false;
-      clearInterval(pollTimer);
-      socket?.off('notification:new', onNew);
-      socket?.off('notification:read', onRead);
-      window.removeEventListener('travex:notifications-refresh', onManualSync);
-    };
+    return subscribeNotificationsFeed(
+      String(user._id),
+      (next) => setFeed({ items: next.items || [], unreadCount: Number(next.unreadCount || 0) }),
+      {
+        getRealtimeSocket,
+        isRealtimeUnavailable,
+        onToast: (title) => toast(title, { icon: '🔔', duration: 4500 }),
+      },
+    );
   }, [user?._id]);
+
+  const items = feed.items;
+  const unreadCount = feed.unreadCount;
+  const setItems = (updater) => setFeed((f) => ({ ...f, items: typeof updater === 'function' ? updater(f.items) : updater }));
+  const setUnreadCount = (updater) => setFeed((f) => ({ ...f, unreadCount: typeof updater === 'function' ? updater(f.unreadCount) : updater }));
 
   useEffect(() => {
     if (!open) return undefined;

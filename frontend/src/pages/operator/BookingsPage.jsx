@@ -274,8 +274,15 @@ export default function BookingsPage() {
   const [q, setQ] = useState(params.get('q') || '');
   const dq = useDebounced(q, 300);
 
+  const isDefaultFilter = !status && !dq;
   const all = useAsync(() => api.get('/operator/bookings', { params: { departure: departure || undefined } }), [departure]);
-  const list = useAsync(() => api.get('/operator/bookings', { params: { status: status || undefined, q: dq || undefined, departure: departure || undefined } }), [status, dq, departure]);
+  const filtered = useAsync(
+    () => (isDefaultFilter
+      ? Promise.resolve(null)
+      : api.get('/operator/bookings', { params: { status: status || undefined, q: dq || undefined, departure: departure || undefined } })),
+    [status, dq, departure, isDefaultFilter],
+  );
+  const list = isDefaultFilter ? all : filtered;
 
   const update = (k, v) => {
     const next = new URLSearchParams(params);
@@ -284,7 +291,7 @@ export default function BookingsPage() {
   };
   const counts = (all.data || []).reduce((m, b) => ({ ...m, [b.status]: (m[b.status] || 0) + 1 }), {});
   const tabs = STATUSES.map((v) => ({ value: v, label: v ? t(`trips:booking.status.${v}`) : t('dashboard:operatorExtra.bookings.statuses.all'), count: v ? counts[v] || 0 : (all.data || []).length }));
-  const refresh = () => { all.reload({ silent: true }); list.reload({ silent: true }); };
+  const refresh = () => { all.reload({ silent: true }); if (!isDefaultFilter) filtered.reload({ silent: true }); };
   const exportCsv = () => { window.location.href = apiUrl('/operator/bookings/export.csv', { status, q: dq, departure }); };
 
   const items = list.data || [];

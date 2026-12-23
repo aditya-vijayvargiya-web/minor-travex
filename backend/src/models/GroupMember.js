@@ -14,5 +14,7 @@ const groupMemberSchema = new mongoose.Schema(
   { timestamps: true }
 );
 groupMemberSchema.index({ group: 1, user: 1 }, { unique: true });
+groupMemberSchema.index({ user: 1, departure: 1 });
+groupMemberSchema.index({ group: 1, leftAt: 1 });
 
 module.exports = mongoose.model('GroupMember', groupMemberSchema);
