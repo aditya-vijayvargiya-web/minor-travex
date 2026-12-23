@@ -1,9 +1,26 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+const commitSha = String(process.env.VERCEL_GIT_COMMIT_SHA || process.env.RENDER_GIT_COMMIT || '').trim();
+const deploymentId = String(
+  process.env.VERCEL_DEPLOYMENT_ID
+  || (commitSha ? commitSha.slice(0, 12) : 'local')
+).trim();
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version || '1.0.0'),
+    'import.meta.env.VITE_API_VERSION': JSON.stringify('v1'),
+    'import.meta.env.VITE_DEPLOYMENT_ID': JSON.stringify(deploymentId),
+    'import.meta.env.VITE_COMMIT_SHA': JSON.stringify(commitSha),
+  },
   server: {
     host: process.env.VITE_HOST || true,
     port: 5173,
@@ -14,6 +31,7 @@ export default defineConfig({
     },
   },
   build: {
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

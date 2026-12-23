@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { resolveApiOrigin } from './api';
+import { isRealtimeWsEnabled, resolveApiOrigin } from './api';
 
 let sharedSocket = null;
 let socketUnavailable = false;
@@ -11,7 +11,7 @@ function resolveSocketBase() {
 }
 
 export function getRealtimeSocket() {
-  if (typeof window === 'undefined' || socketUnavailable) return null;
+  if (typeof window === 'undefined' || socketUnavailable || !isRealtimeWsEnabled()) return null;
   if (sharedSocket) {
     if (!sharedSocket.connected) sharedSocket.connect();
     return sharedSocket;
@@ -33,7 +33,7 @@ export function getRealtimeSocket() {
   sharedSocket.on('connect_error', () => {
     consecutiveErrors += 1;
     // On serverless hosts without persistent Socket.IO (e.g. Vercel), stop retrying cleanly and let HTTP polling/SSE handle updates.
-    if (consecutiveErrors >= 3 && sharedSocket) {
+    if ((!isRealtimeWsEnabled() || consecutiveErrors >= 3) && sharedSocket) {
       socketUnavailable = true;
       sharedSocket.io.opts.reconnection = false;
       sharedSocket.disconnect();
@@ -43,7 +43,7 @@ export function getRealtimeSocket() {
 }
 
 export function isRealtimeUnavailable() {
-  return socketUnavailable;
+  return socketUnavailable || !isRealtimeWsEnabled();
 }
 
 export function disconnectRealtimeSocket() {

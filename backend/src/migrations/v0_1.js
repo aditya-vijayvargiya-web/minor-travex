@@ -197,16 +197,16 @@ async function backfillConfirmedSeats({ all = false } = {}) {
   return { departures: deps.length };
 }
 
-async function runFoundation({ recount = false, log = () => {} } = {}) {
-  // On Vercel serverless cold starts, skip heavy re-upserts when foundation collections are already seeded.
-  if (process.env.VERCEL && !recount && process.env.FORCE_MIGRATE !== 'true') {
+async function runFoundation({ recount = false, log = () => {}, fastPath = Boolean(process.env.VERCEL) } = {}) {
+  // Skip redundant foundation re-upserts when external/serverless DB is already seeded.
+  if (fastPath && !recount && process.env.FORCE_MIGRATE !== 'true') {
     const [hasLandscapes, hasPlaces, hasGeo] = await Promise.all([
       Landscape.exists({}),
       Place.exists({}),
       GeoLocation.exists({}),
     ]);
     if (hasLandscapes && hasPlaces && hasGeo) {
-      log('[migrate] serverless fast-path: foundation content already present');
+      log('[migrate] fast-path: foundation content already present');
       return { skippedExistingOnServerless: true };
     }
   }

@@ -5,6 +5,31 @@ function isLocalHostname(hostname = '') {
   return /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|::1)$/i.test(String(hostname || '').trim());
 }
 
+const buildEnv = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+
+export const CLIENT_VERSION_META = Object.freeze({
+  appVersion: String(buildEnv.VITE_APP_VERSION || '1.0.0').trim(),
+  apiVersion: String(buildEnv.VITE_API_VERSION || 'v1').trim(),
+  deploymentId: String(buildEnv.VITE_DEPLOYMENT_ID || 'local').trim(),
+  commitSha: String(buildEnv.VITE_COMMIT_SHA || '').trim(),
+});
+
+let realtimeWsEnabled = true;
+let versionSyncState = {
+  mismatch: false,
+  serverApiVersion: CLIENT_VERSION_META.apiVersion,
+  serverDeploymentId: CLIENT_VERSION_META.deploymentId,
+};
+let lastMismatchReportedId = '';
+
+export function isRealtimeWsEnabled() {
+  return realtimeWsEnabled;
+}
+
+export function getVersionSyncState() {
+  return { ...versionSyncState };
+}
+
 export function resolveApiBase() {
   const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
   const raw = (env.VITE_API_BASE_URL || env.VITE_API_URL || '').trim().replace(/\/+$/, '');
@@ -44,6 +69,7 @@ export function resolveAssetUrl(src) {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504]);
 const api = axios.create({ baseURL: resolveApiBase(), withCredentials: true, timeout: 90000 });
 
 let csrfToken = '';
@@ -63,6 +89,32 @@ function setHeader(headers, name, value) {
   }
   h[name] = value;
   return h;
+}
+
+function inspectServerSyncHeaders(headers) {
+  if (!headers) return;
+  const wsFlag = readHeader(headers, 'x-realtime-ws').trim();
+  if (wsFlag === '0') realtimeWsEnabled = false;
+  else if (wsFlag === '1') realtimeWsEnabled = true;
+
+  const serverDeploymentId = readHeader(headers, 'x-deployment-id').trim();
+  const serverApiVersion = readHeader(headers, 'x-api-version').trim();
+  if (serverApiVersion) versionSyncState.serverApiVersion = serverApiVersion;
+  if (serverDeploymentId) versionSyncState.serverDeploymentId = serverDeploymentId;
+
+  const apiMismatch = Boolean(serverApiVersion && serverApiVersion !== CLIENT_VERSION_META.apiVersion);
+  const deployMismatch = Boolean(
+    serverDeploymentId
+    && serverDeploymentId !== 'local'
+    && CLIENT_VERSION_META.deploymentId !== 'local'
+    && serverDeploymentId !== CLIENT_VERSION_META.deploymentId
+  );
+  versionSyncState.mismatch = apiMismatch || deployMismatch;
+
+  if (versionSyncState.mismatch && typeof window !== 'undefined' && serverDeploymentId !== lastMismatchReportedId) {
+    lastMismatchReportedId = serverDeploymentId || 'mismatch';
+    window.dispatchEvent(new CustomEvent('travex:version-mismatch', { detail: { ...versionSyncState } }));
+  }
 }
 
 export async function ensureCsrfToken(force = false) {
@@ -93,6 +145,11 @@ api.interceptors.request.use(async (config) => {
       config.headers = setHeader(config.headers, 'X-TraveX-Lang', lang);
     }
   } catch { /* ignore */ }
+  config.headers = setHeader(config.headers, 'X-Api-Version', CLIENT_VERSION_META.apiVersion);
+  config.headers = setHeader(config.headers, 'X-Client-Version', CLIENT_VERSION_META.appVersion);
+  if (CLIENT_VERSION_META.deploymentId.startsWith('dpl_')) {
+    config.headers = setHeader(config.headers, 'x-deployment-id', CLIENT_VERSION_META.deploymentId);
+  }
   const method = String(config.method || 'get').toLowerCase();
   if (!MUTATING_METHODS.has(method)) return config;
   const token = await ensureCsrfToken();
@@ -104,6 +161,7 @@ api.interceptors.request.use(async (config) => {
 
 api.interceptors.response.use(
   (res) => {
+    inspectServerSyncHeaders(res.headers);
     const fresh = readHeader(res.headers, 'x-csrf-token');
     if (fresh) csrfToken = fresh;
     return (res.data && typeof res.data === 'object' && 'data' in res.data ? res.data.data : res.data);
@@ -111,6 +169,9 @@ api.interceptors.response.use(
   async (err) => {
     if (axios.isCancel(err) || err.code === 'ERR_CANCELED') {
       return Promise.reject(err);
+    }
+    if (err.response?.headers) {
+      inspectServerSyncHeaders(err.response.headers);
     }
     const code = err.response?.data?.code;
     const cfg = err.config;
@@ -124,18 +185,26 @@ api.interceptors.response.use(
       }
     }
     const method = String(cfg?.method || 'get').toLowerCase();
-    if (method === 'get' && err.response?.status === 503 && code === 'DB_UNAVAILABLE' && cfg && !cfg._dbRetried && !cfg.signal?.aborted) {
-      cfg._dbRetried = true;
-      await new Promise((resolve) => setTimeout(resolve, 750));
-      if (!cfg.signal?.aborted) {
-        return api.request(cfg);
+    const status = err.response?.status;
+    const isDbStarting = status === 503 && code === 'DB_UNAVAILABLE';
+    const isTransientGateway = RETRYABLE_GATEWAY_STATUSES.has(status);
+    const isTransientNetwork = !err.response && err.code !== 'ECONNABORTED';
+    if (method === 'get' && cfg && !cfg.signal?.aborted) {
+      const retryCount = Number(cfg._getRetryCount || 0);
+      const maxRetries = isDbStarting ? 2 : (isTransientGateway || isTransientNetwork ? 1 : 0);
+      if (retryCount < maxRetries) {
+        cfg._getRetryCount = retryCount + 1;
+        await new Promise((resolve) => setTimeout(resolve, retryCount === 0 ? 600 : 1200));
+        if (!cfg.signal?.aborted) {
+          return api.request(cfg);
+        }
       }
     }
     const fallbackMsg = err.code === 'ECONNABORTED'
       ? i18n.t('common:states.requestTimeout', { defaultValue: 'The request timed out' })
       : i18n.t('common:states.serverUnreachable', { defaultValue: 'Could not reach the server' });
     const e = new Error(err.response?.data?.message || fallbackMsg);
-    e.status = err.response?.status;
+    e.status = status;
     e.code = code || err.response?.data?.details?.code;
     e.details = err.response?.data?.details;
     return Promise.reject(e);

@@ -117,7 +117,9 @@ function registerSseStream(req, res, channelKey) {
       try {
         res.write(`event: reconnect\ndata: ${JSON.stringify({ ok: true, reason: 'serverless_window' })}\n\n`);
         res.end();
-      } catch {}
+      } catch {
+        // Client connection already closed
+      }
     }, 20_000);
     maxWindowTimer.unref?.();
   }

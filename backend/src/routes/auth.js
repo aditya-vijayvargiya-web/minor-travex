@@ -16,6 +16,7 @@ const {
   normalizePhoneDigits,
 } = require('../utils/authValidation');
 const { cleanEnv } = require('../config/sentinel');
+const { getVersionInfo } = require('../config/version');
 const { rateLimit } = require('../middleware/rateLimit');
 const { recordAudit } = require('../services/audit');
 const { emailStatus, sendEmail, verifyEmailTransport, sendTestEmail } = require('../services/brevo');
@@ -202,6 +203,11 @@ router.get('/capabilities', optionalAuth, (req, res) => {
         defaultLanguage: getDefaultConfiguredLanguage(),
         supported: SUPPORTED_LANGS,
       },
+      realtime: {
+        websocket: !process.env.VERCEL && process.env.DISABLE_SOCKET_IO !== 'true',
+        sse: true,
+      },
+      version: getVersionInfo(),
     },
   });
 });

@@ -1,7 +1,22 @@
-/* Allowed browser origins resolver shared by Express CORS, Socket.IO, and CSRF validation. */
+/* Allowed browser origins and public URL resolver shared by Express CORS, Socket.IO, CSRF, and notifications. */
 
 function firstHeaderValue(req, name) {
   return String(req?.get?.(name) || req?.headers?.[name] || '').split(',')[0].trim();
+}
+
+function normalizeOrigin(raw) {
+  const val = String(raw || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  if (!val || val === '*') return null;
+  const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+  try {
+    const parsed = new URL(withProto);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {
+    // Ignore malformed origin strings
+  }
+  return null;
 }
 
 function requestSelfOrigin(req) {
@@ -19,17 +34,8 @@ function requestSelfOrigin(req) {
 function resolveAllowedOrigins(env = process.env) {
   const out = new Set();
   const addOrigin = (raw) => {
-    const val = String(raw || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
-    if (!val || val === '*') return;
-    const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
-    try {
-      const parsed = new URL(withProto);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-        out.add(parsed.origin);
-      }
-    } catch {
-      // Ignore malformed origin strings
-    }
+    const origin = normalizeOrigin(raw);
+    if (origin) out.add(origin);
   };
 
   for (const field of [env.FRONTEND_URL, env.BACKEND_URL, env.RENDER_EXTERNAL_URL, env.CORS_ORIGINS]) {
@@ -63,6 +69,43 @@ function resolveAllowedOrigins(env = process.env) {
   return Array.from(out);
 }
 
+function resolvePublicBaseUrl(req = null, env = process.env) {
+  const firstFromField = (field) => {
+    if (!field) return null;
+    for (const part of String(field).split(',')) {
+      const cleaned = part.trim();
+      if (/^https?:\/\//i.test(cleaned)) {
+        const origin = normalizeOrigin(cleaned);
+        if (origin) return origin;
+      }
+    }
+    return null;
+  };
+
+  // On Vercel preview deployments, never leak production FRONTEND_URL into links/callbacks.
+  if (env.VERCEL_ENV === 'preview') {
+    return requestSelfOrigin(req)
+      || normalizeOrigin(env.VERCEL_BRANCH_URL)
+      || normalizeOrigin(env.VERCEL_URL)
+      || '';
+  }
+
+  if (env.NODE_ENV === 'production' || env.VERCEL) {
+    return requestSelfOrigin(req)
+      || firstFromField(env.FRONTEND_URL)
+      || normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL)
+      || firstFromField(env.RENDER_EXTERNAL_URL)
+      || firstFromField(env.BACKEND_URL)
+      || normalizeOrigin(env.VERCEL_URL)
+      || '';
+  }
+
+  return firstFromField(env.FRONTEND_URL)
+    || requestSelfOrigin(req)
+    || firstFromField(env.BACKEND_URL)
+    || 'http://localhost:5173';
+}
+
 function isOriginAllowed(req, origin, env = process.env) {
   if (!origin) return true;
   const selfOrigin = requestSelfOrigin(req);
@@ -70,4 +113,11 @@ function isOriginAllowed(req, origin, env = process.env) {
   return resolveAllowedOrigins(env).includes(origin);
 }
 
-module.exports = { firstHeaderValue, requestSelfOrigin, resolveAllowedOrigins, isOriginAllowed };
+module.exports = {
+  firstHeaderValue,
+  normalizeOrigin,
+  requestSelfOrigin,
+  resolveAllowedOrigins,
+  resolvePublicBaseUrl,
+  isOriginAllowed,
+};

@@ -69,7 +69,7 @@ async function connectWithRetry() {
       // Content directory + package links + confirmed-seat counters (idempotent, non-destructive).
       if (process.env.AUTO_MIGRATE !== 'false') {
         // eslint-disable-next-line no-await-in-loop -- sequential migration after database connection
-        await runFoundation({ log: console.log });
+        await runFoundation({ log: console.log, fastPath: mode === 'external' });
       }
       // eslint-disable-next-line no-await-in-loop -- release expired holds & complete finished trips on startup
       await Promise.all([expireStaleBookings().catch(() => {}), completeFinishedTrips().catch(() => {})]);

@@ -270,4 +270,67 @@ test('Vercel root/frontend configs and ensureDbConnected serverless adapter load
   const vercelHandler = require('../../api/index.js');
   assert.equal(typeof vercelHandler, 'function');
   assert.equal(typeof ensureDbConnected, 'function');
+  assert.equal(rootVercel.fluid, true);
+  assert.equal(rootVercel.functions?.['api/index.js']?.maxDuration, 60);
+  assert.ok(String(rootVercel.installCommand || '').includes('npm ci --prefix backend'));
+  assert.ok(String(rootVercel.installCommand || '').includes('npm ci --include=dev --prefix frontend'));
+  assert.ok(rootVercel.headers.some((h) => h.source === '/'));
+});
+
+test('Version metadata, preview-safe public URL resolution, and sync headers work consistently', async () => {
+  const http = require('http');
+  const { API_VERSION, getVersionInfo } = require('../src/config/version');
+  const { resolvePublicBaseUrl } = require('../src/config/origins');
+  const app = require('../src/app');
+
+  const meta = getVersionInfo({
+    VERCEL_DEPLOYMENT_ID: 'dpl_test123',
+    VERCEL_GIT_COMMIT_SHA: 'abcdef1234567890',
+    VERCEL_ENV: 'preview',
+    VERCEL_SKEW_PROTECTION_ENABLED: '1',
+  });
+  assert.equal(meta.apiVersion, API_VERSION);
+  assert.equal(meta.deploymentId, 'dpl_test123');
+  assert.equal(meta.commitSha, 'abcdef1234567890');
+  assert.equal(meta.environment, 'preview');
+  assert.equal(meta.skewProtectionEnabled, true);
+
+  assert.equal(
+    resolvePublicBaseUrl(
+      { headers: { host: 'trave-x-git-feat.vercel.app', 'x-forwarded-proto': 'https' } },
+      { VERCEL_ENV: 'preview', VERCEL_BRANCH_URL: 'trave-x-git-feat.vercel.app', FRONTEND_URL: 'https://trave-x.vercel.app' },
+    ),
+    'https://trave-x-git-feat.vercel.app',
+  );
+  assert.equal(
+    resolvePublicBaseUrl(
+      { headers: { host: 'trave-x.vercel.app', 'x-forwarded-proto': 'https' } },
+      { VERCEL_ENV: 'production', FRONTEND_URL: 'https://trave-x.vercel.app' },
+    ),
+    'https://trave-x.vercel.app',
+  );
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = server.address();
+    const base = `http://127.0.0.1:${port}`;
+    const verRes = await fetch(`${base}/api/version`);
+    assert.equal(verRes.status, 200);
+    assert.equal(verRes.headers.get('x-api-version'), API_VERSION);
+    assert.ok(verRes.headers.get('x-app-version'));
+    assert.ok(verRes.headers.get('x-deployment-id'));
+    assert.ok(['0', '1'].includes(verRes.headers.get('x-realtime-ws')));
+    const verJson = await verRes.json();
+    assert.equal(verJson.success, true);
+    assert.equal(verJson.data.apiVersion, API_VERSION);
+
+    const healthRes = await fetch(`${base}/api/health`);
+    assert.equal(healthRes.headers.get('x-api-version'), API_VERSION);
+    assert.ok(healthRes.headers.get('x-deployment-id'));
+    const healthJson = await healthRes.json();
+    assert.equal(healthJson.data?.apiVersion, API_VERSION);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

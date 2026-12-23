@@ -14,6 +14,7 @@ const { getCacheStats } = require('./services/cache');
 const { getDbTopology } = require('./config/db');
 const { getObservabilityMetrics } = require('./services/observability');
 const { getRealtimeInfo } = require('./realtime');
+const { getVersionInfo } = require('./config/version');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -45,10 +46,39 @@ app.use(cors((req, cb) => {
   cb(null, {
     origin: isOriginAllowed(req, origin, process.env),
     credentials: true,
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Request-Id', 'X-TraveX-Lang', 'Accept-Language'],
-    exposedHeaders: ['X-Request-Id', 'X-CSRF-Token', 'Content-Language'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-CSRF-Token',
+      'X-Request-Id',
+      'X-TraveX-Lang',
+      'Accept-Language',
+      'X-Deployment-Id',
+      'X-Client-Version',
+      'X-Api-Version',
+    ],
+    exposedHeaders: [
+      'X-Request-Id',
+      'X-CSRF-Token',
+      'Content-Language',
+      'X-Api-Version',
+      'X-App-Version',
+      'X-Deployment-Id',
+      'X-Realtime-Ws',
+    ],
   });
 }));
+
+// Expose build/API version & realtime capabilities on every API response for client-server sync.
+app.use('/api', (req, res, next) => {
+  const ver = getVersionInfo();
+  const wsEnabled = !process.env.VERCEL && process.env.DISABLE_SOCKET_IO !== 'true';
+  res.setHeader('X-Api-Version', ver.apiVersion);
+  res.setHeader('X-App-Version', ver.version);
+  if (ver.deploymentId) res.setHeader('X-Deployment-Id', ver.deploymentId);
+  res.setHeader('X-Realtime-Ws', wsEnabled ? '1' : '0');
+  next();
+});
 // Razorpay webhook signature verification requires exact raw JSON bytes; keep strict JSON parsing elsewhere.
 app.use((req, res, next) => {
   if (req.path === '/api/webhooks/razorpay') return next();
@@ -64,6 +94,11 @@ app.use('/uploads', require('./routes/files'));
 // In production the reason (host names, raw driver errors) stays in the server logs, not in public responses.
 const hideDbError = () => process.env.NODE_ENV === 'production';
 
+app.get('/api/version', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.json({ success: true, data: getVersionInfo() });
+});
+
 app.get('/api/health', (req, res) => {
   const db = req.app.locals.db;
   const ok = !db || db.ready;
@@ -71,10 +106,16 @@ app.get('/api/health', (req, res) => {
   const c = getCacheStats();
   const dbTopology = getDbTopology();
   const observability = getObservabilityMetrics();
+  const ver = getVersionInfo();
   res.status(ok ? 200 : 503).json({
     success: ok,
     data: {
       status: ok ? 'ok' : db.state,
+      version: ver.version,
+      apiVersion: ver.apiVersion,
+      deploymentId: ver.deploymentId,
+      commitSha: ver.commitSha,
+      environment: ver.environment,
       database: db ? (db.ready ? 'ready' : reason || 'connecting') : 'ready',
       dbTopology,
       cache: {
@@ -93,12 +134,16 @@ app.get('/api/health', (req, res) => {
 app.get('/api/health/ready', (req, res) => {
   const db = req.app.locals.db;
   const ready = !db || db.ready;
+  const ver = getVersionInfo();
   res.status(ready ? 200 : 503).json({
     success: ready,
     data: {
       ready,
       state: db ? db.state : 'ready',
       uptimeSec: Math.round(process.uptime()),
+      version: ver.version,
+      apiVersion: ver.apiVersion,
+      deploymentId: ver.deploymentId,
     },
   });
 });

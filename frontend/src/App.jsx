@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Component, Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Footer from './components/Footer';
@@ -9,9 +9,10 @@ import useAsync from './lib/useAsync';
 import { getPlaces } from './lib/catalog';
 import { useSavedTrips } from './lib/saved';
 import { RequireRole } from './components/Guards';
-import { Spinner } from './components/ui';
+import { Button, Spinner } from './components/ui';
 import FlightCursor from './components/FlightCursor';
 import { AssistantProvider } from './lib/assistantContext';
+import { CLIENT_VERSION_META } from './lib/api';
 import VoiceAssistantWidget from './components/assistant/VoiceAssistantWidget';
 
 const HomePage = lazy(() => import('./traveller/HomePage'));
@@ -79,12 +80,57 @@ function PublicLayout() {
   );
 }
 
+function isChunkLoadError(err) {
+  const msg = String(err?.message || err || '');
+  return err?.name === 'ChunkLoadError'
+    || /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg);
+}
+
+class RouteChunkErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    if (typeof window !== 'undefined' && isChunkLoadError(error)) {
+      const key = `travex:chunk-reload:${CLIENT_VERSION_META.deploymentId}`;
+      try {
+        if (!window.sessionStorage.getItem(key)) {
+          window.sessionStorage.setItem(key, '1');
+          window.location.reload();
+        }
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto max-w-md px-4 py-20 text-center">
+          <h1 className="text-xl font-extrabold text-ink">App update available</h1>
+          <p className="mt-2 text-sm text-subtle">A newer version of TraveX was deployed. Reload to sync.</p>
+          <Button className="mt-6" onClick={() => window.location.reload()}>Reload page</Button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
     <AssistantProvider>
       <ScrollToTop />
-      <Suspense fallback={<div className="pt-32"><Spinner /></div>}>
-        <Routes>
+      <RouteChunkErrorBoundary>
+        <Suspense fallback={<div className="pt-32"><Spinner /></div>}>
+          <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/trips" element={<PlanYourTripPage initialMode="packages" />} />
@@ -125,8 +171,9 @@ export default function App() {
             <Route path="groups/:departureId" element={<TripGroupPage organiserView />} />
           </Route>
           <Route path="/admin/*" element={<RequireRole roles={['admin']}><AdminPage /></RequireRole>} />
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </RouteChunkErrorBoundary>
       <VoiceAssistantWidget />
     </AssistantProvider>
   );

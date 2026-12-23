@@ -121,3 +121,71 @@ test('Axios api client retries idempotent GET once on 503 DB_UNAVAILABLE and doe
     clearCsrfToken();
   }
 });
+
+test('Axios api client attaches version sync headers, tracks realtime WS capability, retries 502 GET once, and flags API mismatch', async () => {
+  const { CLIENT_VERSION_META, isRealtimeWsEnabled, getVersionSyncState } = await import('../src/lib/api.js');
+  assert.ok(CLIENT_VERSION_META.apiVersion);
+  assert.ok(CLIENT_VERSION_META.appVersion);
+
+  const originalAdapter = api.defaults.adapter;
+  let capturedHeaders = null;
+  let flappyAttempts = 0;
+
+  api.defaults.adapter = async (config) => {
+    capturedHeaders = config.headers;
+    if (config.url === '/sync-disabled') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {
+          'x-realtime-ws': '0',
+          'x-api-version': CLIENT_VERSION_META.apiVersion,
+          'x-deployment-id': 'dpl_server_1',
+        },
+        config,
+        data: { success: true, data: { ok: true } },
+      };
+    }
+    if (config.url === '/gateway-blip') {
+      flappyAttempts += 1;
+      if (flappyAttempts === 1) {
+        const err = new Error('Bad Gateway');
+        err.response = { status: 502, data: 'Bad Gateway' };
+        err.config = config;
+        throw err;
+      }
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {
+          'x-realtime-ws': '1',
+          'x-api-version': 'v999-mismatch',
+          'x-deployment-id': 'dpl_server_2',
+        },
+        config,
+        data: { success: true, data: { recovered: true } },
+      };
+    }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: {} } };
+  };
+
+  try {
+    const syncRes = await api.get('/sync-disabled');
+    assert.deepEqual(syncRes, { ok: true });
+    const headerApiVer = capturedHeaders?.['X-Api-Version'] || capturedHeaders?.get?.('X-Api-Version');
+    const headerClientVer = capturedHeaders?.['X-Client-Version'] || capturedHeaders?.get?.('X-Client-Version');
+    assert.equal(headerApiVer, CLIENT_VERSION_META.apiVersion);
+    assert.equal(headerClientVer, CLIENT_VERSION_META.appVersion);
+    assert.equal(isRealtimeWsEnabled(), false);
+
+    const recovered = await api.get('/gateway-blip');
+    assert.deepEqual(recovered, { recovered: true });
+    assert.equal(flappyAttempts, 2);
+    assert.equal(isRealtimeWsEnabled(), true);
+    assert.equal(getVersionSyncState().mismatch, true);
+    assert.equal(getVersionSyncState().serverApiVersion, 'v999-mismatch');
+  } finally {
+    api.defaults.adapter = originalAdapter;
+    clearCsrfToken();
+  }
+});

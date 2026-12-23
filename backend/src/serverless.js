@@ -47,10 +47,14 @@ async function ensureServerlessReady() {
           if (process.env.SEED_ON_EMPTY === 'true') {
             await seedIfEmpty();
           }
-          await rotatePublicDemoPasswords().catch(() => {});
-          await bootstrapAdminFromEnv().catch(() => {});
+          if (process.env.DEMO_ACCOUNTS_ENABLED === 'true') {
+            await rotatePublicDemoPasswords().catch(() => {});
+          }
+          if (process.env.ADMIN_BOOTSTRAP_EMAIL && process.env.ADMIN_BOOTSTRAP_PASSWORD) {
+            await bootstrapAdminFromEnv().catch(() => {});
+          }
           if (process.env.AUTO_MIGRATE !== 'false') {
-            await runFoundation({ log: console.log });
+            await runFoundation({ log: console.log, fastPath: true });
           }
           await initRedis().catch(() => {});
           initializedForConnection = true;

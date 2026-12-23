@@ -1,11 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm install --prefix backend --omit=dev && npm install --include=dev --prefix frontend",
+  "fluid": true,
+  "installCommand": "npm ci --prefix backend --omit=dev --no-audit --no-fund && npm ci --include=dev --prefix frontend --no-audit --no-fund",
   "buildCommand": "npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.js": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "includeFiles": "backend/src/datasets/processed/*.json",
       "excludeFiles": "{backend/.data/**,backend/.local/**,backend/.cache/**,backend/test/**,backend/eval/**,frontend/**,e2e/**,logs/**,test-results/**}"
     }
@@ -15,6 +16,12 @@
       "source": "/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
       ]
     },
     {

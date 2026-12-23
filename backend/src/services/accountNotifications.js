@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { cleanEnv } = require('../config/sentinel');
+const { resolvePublicBaseUrl } = require('../config/origins');
 const { User, UserNotification, NotificationLog } = require('../models');
 const { emailStatus, sendEmail, trackEmailJob, smsStatus, sendSms, isTestSmsSenderActive } = require('./brevo');
 const { welcomeEmailTemplate, loginAlertTemplate } = require('./email.templates');
@@ -9,19 +9,6 @@ const { canSendEmailNotification, canSendLiveSms } = require('./notifications/di
 const { recordNotificationFailure } = require('./observability');
 const { effectiveLang, normalizeLanguage } = require('../utils/locale');
 const { getCommsText, fmtDateTime } = require('../locales/commsI18n');
-
-function frontendBaseUrl() {
-  const candidates = [
-    process.env.FRONTEND_URL,
-    process.env.RENDER_EXTERNAL_URL,
-    process.env.BACKEND_URL,
-  ];
-  for (const field of candidates) {
-    const first = cleanEnv(String(field || '').split(',')[0]);
-    if (first) return first.replace(/\/+$/, '');
-  }
-  return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173';
-}
 
 function resolveClientIp(req) {
   const fwd = String(req?.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
@@ -46,8 +33,8 @@ function summarizeUserAgent(req) {
   return ua.slice(0, 80);
 }
 
-function dashboardUrlFor(role) {
-  const base = frontendBaseUrl();
+function dashboardUrlFor(role, req = null) {
+  const base = resolvePublicBaseUrl(req, process.env);
   if (!base) return '';
   const path = role === 'operator' ? '/operator' : role === 'admin' ? '/admin' : '/trips';
   return `${base}${path}`;
@@ -71,7 +58,7 @@ function dispatchWelcomeEmail(user, { req = null, method = 'password', lang = ''
         name: user.name,
         email: user.email,
         role: user.role,
-        dashboardUrl: dashboardUrlFor(user.role),
+        dashboardUrl: dashboardUrlFor(user.role, req),
         lang: userLang,
       });
       const sent = await sendEmail({
