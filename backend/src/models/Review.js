@@ -17,8 +17,11 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 reviewSchema.index({ operator: 1, hidden: 1 });
 reviewSchema.index({ package: 1, hidden: 1, rating: 1 });
 reviewSchema.index({ hidden: 1, createdAt: -1, _id: -1 });
+attachCacheInvalidation(reviewSchema, 'public');
 
 module.exports = mongoose.model('Review', reviewSchema);

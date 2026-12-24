@@ -53,7 +53,7 @@ async function ownBooking(req) {
 }
 
 router.get('/bookings', loadOperator(), asyncHandler(async (req, res) => {
-  await expireStaleBookings();
+  await expireStaleBookings({ maxAgeMs: 15_000 });
   const baseQuery = await bookingQuery(req);
   const limit = normalizeLimit(req.query.limit, 100, 300);
   const cursorObj = decodeCursor(req.query.cursor);

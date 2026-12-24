@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const { Place, GeoLocation, TravelDestination } = require('../../models');
 const { cleanEnv, isSet } = require('../../config/sentinel');
 const { escapeRegex } = require('../../utils/text');
+const { catalogCache } = require('../cache/catalogCache');
 const { normalizeLanguage } = require('../../utils/locale');
 const { fetchJson } = require('./httpClient');
 const { cachedFetch } = require('./cache');
@@ -287,30 +288,30 @@ async function queryMapboxGeocode(query, limit = 6, lang = 'en') {
 
 async function queryDirectoryPlaces(query, limit = 8) {
   if (mongoose.connection.readyState !== 1) return [];
-  const filter = { contentStatus: 'published' };
-  if (query) {
-    const rx = new RegExp(escapeRegex(query), 'i');
-    filter.$or = [{ name: rx }, { state: rx }, { aliases: rx }, { slug: rx }];
-  }
-  const rows = await Place.find(filter, 'slug name kind placeType state country coordinates featured')
-    .sort({ featured: -1, order: 1, name: 1 })
-    .limit(limit)
-    .lean();
+  const loadAll = () => catalogCache.wrap('loc:dirPlacesAll', async () => {
+    const rows = await Place.find({ contentStatus: 'published' }, 'slug name kind placeType state country coordinates featured order')
+      .sort({ featured: -1, order: 1, name: 1 })
+      .lean();
+    return rows
+      .filter((p) => p.coordinates?.lat != null && p.coordinates?.lng != null)
+      .map((p) => ({
+        name: p.name,
+        label: [p.name, p.state, p.country || 'India'].filter((x, i, a) => x && a.indexOf(x) === i).join(', '),
+        state: p.state || '',
+        country: p.country || 'India',
+        countryCode: (p.country && p.country.toLowerCase() !== 'india') ? '' : 'IN',
+        lat: p.coordinates.lat,
+        lng: p.coordinates.lng,
+        slug: p.slug,
+        kind: p.kind || 'destination',
+        source: 'directory',
+      }));
+  }, { ttlMs: 120_000 });
 
-  return rows
-    .filter((p) => p.coordinates?.lat != null && p.coordinates?.lng != null)
-    .map((p) => ({
-      name: p.name,
-      label: [p.name, p.state, p.country || 'India'].filter((x, i, a) => x && a.indexOf(x) === i).join(', '),
-      state: p.state || '',
-      country: p.country || 'India',
-      countryCode: (p.country && p.country.toLowerCase() !== 'india') ? '' : 'IN',
-      lat: p.coordinates.lat,
-      lng: p.coordinates.lng,
-      slug: p.slug,
-      kind: p.kind || 'destination',
-      source: 'directory',
-    }));
+  const all = await loadAll();
+  if (!query) return all.slice(0, limit);
+  const rx = new RegExp(escapeRegex(query), 'i');
+  return all.filter((p) => rx.test(p.name) || rx.test(p.state) || rx.test(p.slug)).slice(0, limit);
 }
 
 async function fetchExternalGeocode(query, limit = 6, lang = 'en') {
@@ -462,46 +463,49 @@ async function queryTravelDestinations(query, limit = 8) {
 
 async function searchLocations(query, { limit = 8, includeExternal = true, lang = 'en' } = {}) {
   const clean = String(query || '').trim();
-  const [dirMatches, destMatches, geoMatches] = await Promise.all([
-    queryDirectoryPlaces(clean, limit),
-    queryTravelDestinations(clean, limit),
-    queryGeoLocations(clean, limit),
-  ]);
-  const localMatches = dedupeLocations([...dirMatches, ...destMatches, ...geoMatches], limit);
+  const cacheKey = `loc:search:${clean.toLowerCase()}:${limit}:${includeExternal ? 1 : 0}:${lang}`;
+  return catalogCache.wrap(cacheKey, async () => {
+    const [dirMatches, destMatches, geoMatches] = await Promise.all([
+      queryDirectoryPlaces(clean, limit),
+      queryTravelDestinations(clean, limit),
+      queryGeoLocations(clean, limit),
+    ]);
+    const localMatches = dedupeLocations([...dirMatches, ...destMatches, ...geoMatches], limit);
 
-  if (!clean || clean.length < 2 || !includeExternal) {
+    if (!clean || clean.length < 2 || !includeExternal) {
+      return {
+        items: localMatches,
+        dataStatus: geoMatches.length ? 'geonames_india' : 'directory',
+        provider: geoMatches.length && !dirMatches.length ? 'geonames_india' : 'directory',
+        fetchedAt: null,
+      };
+    }
+
+    // If local directory + GeoNames India already gives high-confidence exact/prefix Indian matches,
+    // return immediately instead of stalling autocomplete on external geocoder network latency.
+    const lower = clean.toLowerCase();
+    const hasStrongGeoMatch = localMatches.some((m) => m.name.toLowerCase() === lower || m.name.toLowerCase().startsWith(lower));
+    if (localMatches.length >= Math.min(4, limit) && hasStrongGeoMatch) {
+      return {
+        items: localMatches,
+        dataStatus: 'geonames_india',
+        provider: 'geonames_india',
+        fetchedAt: null,
+      };
+    }
+
+    const ext = await fetchExternalGeocode(clean, limit, lang);
+    const merged = dedupeLocations(
+      [...localMatches, ...(Array.isArray(ext.data) ? ext.data : [])],
+      limit,
+    );
     return {
-      items: localMatches,
-      dataStatus: geoMatches.length ? 'geonames_india' : 'directory',
-      provider: geoMatches.length && !dirMatches.length ? 'geonames_india' : 'directory',
-      fetchedAt: null,
+      items: merged,
+      dataStatus: ext.ok ? ext.dataStatus : (localMatches.length ? 'directory_fallback' : 'unavailable'),
+      provider: ext.provider || (geoMatches.length ? 'geonames_india' : 'directory'),
+      fetchedAt: ext.fetchedAt || null,
     };
-  }
-
-  // If local directory + GeoNames India already gives high-confidence exact/prefix Indian matches,
-  // return immediately instead of stalling autocomplete on external geocoder network latency.
-  const lower = clean.toLowerCase();
-  const hasStrongGeoMatch = localMatches.some((m) => m.name.toLowerCase() === lower || m.name.toLowerCase().startsWith(lower));
-  if (localMatches.length >= Math.min(4, limit) && hasStrongGeoMatch) {
-    return {
-      items: localMatches,
-      dataStatus: 'geonames_india',
-      provider: 'geonames_india',
-      fetchedAt: null,
-    };
-  }
-
-  const ext = await fetchExternalGeocode(clean, limit, lang);
-  const merged = dedupeLocations(
-    [...localMatches, ...(Array.isArray(ext.data) ? ext.data : [])],
-    limit,
-  );
-  return {
-    items: merged,
-    dataStatus: ext.ok ? ext.dataStatus : (localMatches.length ? 'directory_fallback' : 'unavailable'),
-    provider: ext.provider || (geoMatches.length ? 'geonames_india' : 'directory'),
-    fetchedAt: ext.fetchedAt || null,
-  };
+  }, { ttlMs: 120_000 });
 }
 
 async function resolveLocation(input, { lang = 'en' } = {}) {

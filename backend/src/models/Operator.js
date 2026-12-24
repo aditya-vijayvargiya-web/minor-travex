@@ -36,7 +36,10 @@ const operatorSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 operatorSchema.index({ owner: 1 }, { name: 'operator_owner_idx' });
 operatorSchema.index({ status: 1, createdAt: -1, _id: -1 });
+attachCacheInvalidation(operatorSchema, ['public', 'operators']);
 
 module.exports = mongoose.model('Operator', operatorSchema);

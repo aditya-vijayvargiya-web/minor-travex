@@ -1,6 +1,7 @@
 /* Discovery preferences: vocabulary, validation, a rule-based natural-language parser (works
    without any AI key), and a plain-language summary. Pure functions, no I/O. */
 const { normalizeLanguage } = require('../../utils/locale');
+const { toIstDateKey } = require('../../utils/dateValidation');
 const { PREFS_SUMMARY, fmtInr, fmtShortDate } = require('./i18n');
 
 /* Preference shape (every field optional):
@@ -67,7 +68,7 @@ const MONTH_RX = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|ju
 
 // Calendar days are Indian dates: departures are local trips, and a UTC slice would move an
 // IST-midnight departure to the previous day.
-const istDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const istDay = (d) => toIstDateKey(d);
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const monthIndex = (word) => MONTHS.findIndex((m) => m.startsWith(String(word).toLowerCase().slice(0, 3)));
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;

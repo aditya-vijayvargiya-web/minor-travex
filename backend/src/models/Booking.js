@@ -76,9 +76,12 @@ bookingSchema.index(
 
 // One open request per traveller per departure. This unique partial index is what makes the cap
 // race-free: of two concurrent requests, the database lets only one insert through.
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 bookingSchema.index(
   { user: 1, departure: 1 },
   { unique: true, partialFilterExpression: { status: 'requested' }, name: 'one_open_request_per_user_departure' }
 );
+attachCacheInvalidation(bookingSchema, 'bookings');
 
 module.exports = mongoose.model('Booking', bookingSchema);

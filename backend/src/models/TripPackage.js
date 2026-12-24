@@ -102,8 +102,12 @@ tripPackageSchema.pre('validate', function validatePackageDurations() {
   }
 });
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 tripPackageSchema.index({ status: 1, approvalStatus: 1, createdAt: -1, _id: -1 });
 tripPackageSchema.index({ status: 1, approvalStatus: 1, startLocation: 1, destination: 1 });
+tripPackageSchema.index({ status: 1, approvalStatus: 1, destinationRefs: 1 });
+tripPackageSchema.index({ status: 1, approvalStatus: 1, departureCityRefs: 1 });
 tripPackageSchema.index({ operator: 1, status: 1, approvalStatus: 1, createdAt: -1 });
 tripPackageSchema.index({ status: 1, durationDays: 1, basePrice: 1 });
 tripPackageSchema.index({ categories: 1, status: 1 });
@@ -125,5 +129,7 @@ tripPackageSchema.methods.publishBlockers = function publishBlockers(departureCo
   if (!departureCount) missing.push('At least one departure');
   return missing;
 };
+
+attachCacheInvalidation(tripPackageSchema, 'public');
 
 module.exports = mongoose.model('TripPackage', tripPackageSchema);

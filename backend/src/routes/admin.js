@@ -34,6 +34,7 @@ const adminLimiter = rateLimit({
   max: Number(process.env.ADMIN_REQUESTS_PER_MIN) || 120,
   name: 'admin',
   key: (req) => String(req.user._id),
+  store: 'fast',
 });
 
 function assertId(id, label = 'Resource', lang = 'en') {
@@ -667,7 +668,7 @@ router.delete('/places/:id', asyncHandler(async (req, res) => {
 /* --------------------------------- Bookings --------------------------------- */
 
 router.get('/bookings', asyncHandler(async (req, res) => {
-  await expireStaleBookings();
+  await expireStaleBookings({ maxAgeMs: 15_000 });
   const q = {};
   const status = queryFilter(req.query, 'status');
   if (status) q.status = status;

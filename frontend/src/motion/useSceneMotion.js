@@ -7,11 +7,26 @@
      no continuous loops) and none (prefers-reduced-motion). It reverts automatically when a
      media query stops matching, and everything is reverted on unmount.
    - Content is visible by default; reveal tweens only run when motion is allowed. */
-import { useLayoutEffect } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useLayoutEffect } from 'react';
 
-gsap.registerPlugin(ScrollTrigger);
+let gsapBundlePromise = null;
+let loadedScrollTrigger = null;
+
+function loadGsap() {
+  if (!gsapBundlePromise) {
+    gsapBundlePromise = Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]).then(([gsapMod, stMod]) => {
+      const gsapInstance = gsapMod.gsap || gsapMod.default;
+      const ScrollTriggerPlugin = stMod.ScrollTrigger || stMod.default;
+      gsapInstance.registerPlugin(ScrollTriggerPlugin);
+      loadedScrollTrigger = ScrollTriggerPlugin;
+      return { gsap: gsapInstance, ScrollTrigger: ScrollTriggerPlugin };
+    });
+  }
+  return gsapBundlePromise;
+}
 
 export const MOTION_QUERIES = {
   full: '(prefers-reduced-motion: no-preference) and (min-width: 768px)',
@@ -21,7 +36,7 @@ export const MOTION_QUERIES = {
 
 const all = (root, sel) => Array.from(root.querySelectorAll(sel));
 
-function sceneTimeline(root, scope, { travel, loops }) {
+function sceneTimeline(gsap, ScrollTrigger, root, scope, { travel, loops }) {
   const trigger = { trigger: scope, start: 'top bottom', end: 'bottom top', scrub: 0.6 };
 
   // Parallax: deeper (nearer) layers travel further. Values are in SVG user units.
@@ -58,14 +73,23 @@ function sceneTimeline(root, scope, { travel, loops }) {
 export function useSceneMotion(ref, deps = []) {
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root) return undefined;
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      const run = (opts) => all(root, '[data-scene]').forEach((scene) => sceneTimeline(scene, scene, opts));
-      mm.add(MOTION_QUERIES.full, () => run({ travel: 70, loops: true }));
-      mm.add(MOTION_QUERIES.lite, () => run({ travel: 30, loops: false }));
-    }, root);
-    return () => ctx.revert();
+    if (!root || typeof window === 'undefined') return undefined;
+    if (window.matchMedia?.(MOTION_QUERIES.reduced).matches) return undefined;
+    let cancelled = false;
+    let ctx = null;
+    loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled || !ref.current) return;
+      ctx = gsap.context(() => {
+        const mm = gsap.matchMedia();
+        const run = (opts) => all(root, '[data-scene]').forEach((scene) => sceneTimeline(gsap, ScrollTrigger, scene, scene, opts));
+        mm.add(MOTION_QUERIES.full, () => run({ travel: 70, loops: true }));
+        mm.add(MOTION_QUERIES.lite, () => run({ travel: 30, loops: false }));
+      }, root);
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
@@ -73,30 +97,39 @@ export function useSceneMotion(ref, deps = []) {
 /* Reveal [data-reveal] children as they scroll into view (once). Items stagger within their
    [data-reveal-group]. Without motion they are simply visible. */
 export function useReveal(ref, deps = []) {
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = ref.current;
-    if (!root) return undefined;
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const groups = all(root, '[data-reveal-group]');
-        groups.forEach((g) => {
-          const items = all(g, '[data-reveal]');
-          if (!items.length) return;
-          gsap.from(items, {
-            y: 28, opacity: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08,
-            scrollTrigger: { trigger: g, start: 'top 85%', once: true },
+    if (!root || typeof window === 'undefined') return undefined;
+    if (window.matchMedia?.(MOTION_QUERIES.reduced).matches) return undefined;
+    let cancelled = false;
+    let ctx = null;
+    loadGsap().then(({ gsap }) => {
+      if (cancelled || !ref.current) return;
+      ctx = gsap.context(() => {
+        const mm = gsap.matchMedia();
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          const groups = all(root, '[data-reveal-group]');
+          groups.forEach((g) => {
+            const items = all(g, '[data-reveal]');
+            if (!items.length) return;
+            gsap.from(items, {
+              y: 28, opacity: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08,
+              scrollTrigger: { trigger: g, start: 'top 85%', once: true },
+            });
+          });
+          // Delhi-style hand-off: a scene fades and lifts as its trip cards arrive.
+          all(root, '[data-handoff]').forEach((el) => {
+            gsap.to(el, { opacity: 0.35, scale: 0.96, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: el.dataset.handoff ? root.querySelector(el.dataset.handoff) : el, start: 'top 70%', end: 'top 25%', scrub: 0.5 } });
           });
         });
-        // Delhi-style hand-off: a scene fades and lifts as its trip cards arrive.
-        all(root, '[data-handoff]').forEach((el) => {
-          gsap.to(el, { opacity: 0.35, scale: 0.96, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: el.dataset.handoff ? root.querySelector(el.dataset.handoff) : el, start: 'top 70%', end: 'top 25%', scrub: 0.5 } });
-        });
-      });
-    }, root);
-    return () => ctx.revert();
+      }, root);
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
 
-export const refreshScroll = () => ScrollTrigger.refresh();
+export const refreshScroll = () => loadedScrollTrigger?.refresh?.();

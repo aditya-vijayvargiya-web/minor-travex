@@ -48,24 +48,40 @@ function formatUtcParts(date) {
   return `${y}-${m}-${d}`;
 }
 
-function todayIsoInTz(tz = DEFAULT_TZ, now = new Date()) {
-  const dt = now instanceof Date ? now : new Date(now);
-  if (Number.isNaN(dt.getTime())) return todayIsoInTz(tz, new Date());
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
+const IST_OFFSET_MS = 19800000;
+const tzFormatterCache = new Map();
+
+function getTzFormatter(tz) {
+  let fmt = tzFormatterCache.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', {
       timeZone: tz,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).formatToParts(dt);
+    });
+    tzFormatterCache.set(tz, fmt);
+  }
+  return fmt;
+}
+
+function todayIsoInTz(tz = DEFAULT_TZ, now = new Date()) {
+  const dt = now instanceof Date ? now : new Date(now);
+  const ms = dt.getTime();
+  if (Number.isNaN(ms)) return todayIsoInTz(tz, new Date());
+  // India Standard Time has no DST transitions since 1945; constant +05:30 offset avoids Intl overhead in hot loops.
+  if (tz === DEFAULT_TZ && ms >= 0) {
+    return formatUtcParts(new Date(ms + IST_OFFSET_MS));
+  }
+  try {
+    const parts = getTzFormatter(tz).formatToParts(dt);
     const get = (type) => parts.find((p) => p.type === type)?.value || '';
     const iso = `${get('year')}-${get('month')}-${get('day')}`;
     if (isValidIsoDate(iso)) return iso;
   } catch {
     // Fall back to explicit IST offset if runtime lacks tz database support
   }
-  const shifted = new Date(dt.getTime() + 5.5 * 60 * 60 * 1000);
-  return formatUtcParts(shifted);
+  return formatUtcParts(new Date(ms + IST_OFFSET_MS));
 }
 
 function parseIsoDateToIstStart(raw) {

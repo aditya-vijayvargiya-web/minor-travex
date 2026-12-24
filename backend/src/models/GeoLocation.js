@@ -31,8 +31,11 @@ const geoLocationSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 geoLocationSchema.index({ aliases: 1 });
 geoLocationSchema.index({ state: 1, population: -1 });
 geoLocationSchema.index({ normalizedName: 1, population: -1 });
+attachCacheInvalidation(geoLocationSchema, 'public');
 
 module.exports = mongoose.model('GeoLocation', geoLocationSchema);

@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const { TourismStatistic } = require('../../models');
 const { listCards } = require('../trips');
 const { escapeRegex } = require('../../utils/text');
+const { catalogCache } = require('../cache/catalogCache');
 const { resolveLocation } = require('../providers/geocoding');
 const { fetchDestinationInfo } = require('../providers/attractions');
 const { getDestinationWeather } = require('../discovery/weather');
@@ -112,9 +113,13 @@ async function exploreDestination({ query, lat, lng, state = '', country = '', c
     getDestinationWeather(location, { startDate, endDate, lang: code }),
     getCurrencyRates('INR'),
     getPublicHolidays({ countryCode: location.countryCode || 'IN', startDate, endDate }),
-    listCards({ $or: [{ destination: rx }, { region: rx }] }).catch(() => []),
+    listCards({ $or: [{ destination: rx }, { region: rx }] }, { limit: 6 }).catch(() => []),
     (mongoose.connection.readyState === 1 && stateVariants.length)
-      ? TourismStatistic.findOne({ scope: 'state_ut', year: '2025', normalizedState: { $in: stateVariants } }).lean().catch(() => null)
+      ? catalogCache.wrap(
+        `explore:stateStat:${stateVariants.join('|')}`,
+        () => TourismStatistic.findOne({ scope: 'state_ut', year: '2025', normalizedState: { $in: stateVariants } }).lean().catch(() => null),
+        { ttlMs: 180_000 },
+      )
       : Promise.resolve(null),
     getDestinationSeasonAdvice({ destination: location, days, lang: code }),
   ]);

@@ -3,6 +3,7 @@ const { Operator, TripPackage, TripDeparture, Review, Place, Landscape } = requi
 const { encodeCursor, decodeCursor } = require('../utils/pagination');
 const { badRequest } = require('../utils/http');
 const { msg } = require('../locales/messages');
+const { catalogCache } = require('./cache/catalogCache');
 
 // The public "Verified" badge needs both an admin-reviewed verification and listing approval.
 const isVerified = (op) => Boolean(op && op.verifiedAt && op.status === 'approved');
@@ -90,12 +91,65 @@ function presentCard(pkg, departures, operator, rating = null) {
   };
 }
 
+const CARD_PKG_PROJECTION = '_id operator slug title destination region country startLocation destinationRefs departureCityRefs categories activities durationDays durationNights coverImage media summary currency basePrice coordinates pickupCoordinates isDemo createdAt';
+const SEARCH_PKG_PROJECTION = `${CARD_PKG_PROJECTION} overview highlights inclusions accommodation itinerary`;
+
 async function approvedOperatorMap(filter = {}) {
-  const ops = await Operator.find(
-    { status: 'approved', ...filter },
-    '_id businessName slug location logoUrl verifiedAt status isDemo',
-  ).lean();
-  return new Map(ops.map((o) => [String(o._id), o]));
+  const isDefault = !filter || Object.keys(filter).length === 0;
+  const load = async () => {
+    const ops = await Operator.find(
+      { status: 'approved', ...filter },
+      '_id businessName slug location logoUrl verifiedAt status isDemo',
+    ).lean();
+    return new Map(ops.map((o) => [String(o._id), o]));
+  };
+  return isDefault ? catalogCache.wrap('trips:approvedOps', load, { ttlMs: 60_000 }) : load();
+}
+
+async function loadDirectoryLookup() {
+  return catalogCache.wrap('trips:directory', async () => {
+    const [places, landscapes] = await Promise.all([
+      Place.find({ contentStatus: 'published' }, 'slug name kind placeType state coordinates theme landscapes assets').lean(),
+      Landscape.find({ contentStatus: 'published' }, 'slug').lean(),
+    ]);
+    const placeMap = new Map(places.map((p) => [String(p._id), p]));
+    const landscapeMap = new Map(landscapes.map((l) => [String(l._id), l.slug]));
+    const placeBySlug = new Map(places.map((p) => [p.slug, p]));
+    const landscapeBySlug = new Map(landscapes.map((l) => [l.slug, l._id]));
+    const placesByLandscapeId = new Map();
+    for (const p of places) {
+      for (const lid of p.landscapes || []) {
+        const key = String(lid);
+        if (!placesByLandscapeId.has(key)) placesByLandscapeId.set(key, []);
+        placesByLandscapeId.get(key).push(p._id);
+      }
+    }
+    return { places: placeMap, landscapes: landscapeMap, placeBySlug, landscapeBySlug, placesByLandscapeId };
+  }, { ttlMs: 120_000 });
+}
+
+async function resolveDirectorySlugs({ place, departureCity, landscape } = {}) {
+  if (!place && !departureCity && !landscape) {
+    return { placeIds: null, depCityIds: null, landscapePlaceIds: null };
+  }
+  const dir = await loadDirectoryLookup();
+  const slugs = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
+  const placeIds = place
+    ? slugs(place).map((s) => dir.placeBySlug.get(s)?._id).filter(Boolean)
+    : null;
+  const depCityIds = departureCity
+    ? slugs(departureCity)
+      .map((s) => dir.placeBySlug.get(s))
+      .filter((p) => p && p.kind === 'city')
+      .map((p) => p._id)
+    : null;
+  const landscapePlaceIds = landscape
+    ? slugs(landscape).flatMap((s) => {
+      const lid = dir.landscapeBySlug.get(s);
+      return lid ? (dir.placesByLandscapeId.get(String(lid)) || []) : [];
+    })
+    : null;
+  return { placeIds, depCityIds, landscapePlaceIds };
 }
 
 async function departuresByPackage(packageIds) {
@@ -135,15 +189,12 @@ const placeOut = (p) => {
   };
 };
 
-// Resolves TripPackage.destinationRefs / departureCityRefs for many packages in two queries.
+// Resolves TripPackage.destinationRefs / departureCityRefs from the cached directory lookup.
 async function placeLookup(pkgs) {
-  const ids = [...new Set(pkgs.flatMap((p) => [...(p.destinationRefs || []), ...(p.departureCityRefs || [])]).map(String))];
-  if (!ids.length) return { places: new Map(), landscapes: new Map() };
-  const [places, landscapes] = await Promise.all([
-    Place.find({ _id: { $in: ids }, contentStatus: 'published' }, 'slug name kind placeType state coordinates theme landscapes assets').lean(),
-    Landscape.find({ contentStatus: 'published' }, 'slug').lean(),
-  ]);
-  return { places: new Map(places.map((p) => [String(p._id), p])), landscapes: new Map(landscapes.map((l) => [String(l._id), l.slug])) };
+  const hasAnyRef = pkgs.some((p) => (p.destinationRefs?.length || p.departureCityRefs?.length));
+  if (!hasAnyRef) return { places: new Map(), landscapes: new Map() };
+  const dir = await loadDirectoryLookup();
+  return { places: dir.places, landscapes: dir.landscapes };
 }
 
 function withPlaces(card, pkg, lookup) {
@@ -171,81 +222,90 @@ async function ratingsByPackage(packageIds) {
 }
 
 async function loadCatalogRowsLight(pkgQuery = {}) {
-  const opMap = await approvedOperatorMap();
-  const opIds = [...opMap.keys()];
-  if (!opIds.length) return [];
-  const pkgs = await TripPackage.find(
-    {
-      $and: [
-        pkgQuery && Object.keys(pkgQuery).length ? pkgQuery : {},
-        { status: 'published', approvalStatus: { $ne: 'rejected' }, operator: { $in: opIds } },
-      ],
-    },
-    'slug title destination region country startLocation categories activities durationDays durationNights coverImage summary currency basePrice operator destinationRefs departureCityRefs isDemo',
-  ).sort({ createdAt: -1 }).lean();
-  if (!pkgs.length) return [];
-  const pkgIds = pkgs.map((p) => p._id);
-  const placeIds = [...new Set(pkgs.flatMap((p) => [...(p.destinationRefs || []), ...(p.departureCityRefs || [])]).map(String))];
-  const [deps, places, landscapes] = await Promise.all([
-    TripDeparture.find(
+  const isDefault = !pkgQuery || Object.keys(pkgQuery).length === 0;
+  const load = async () => {
+    const [opMap, dir] = await Promise.all([approvedOperatorMap(), loadDirectoryLookup()]);
+    const opIds = [...opMap.keys()];
+    if (!opIds.length) return [];
+    const pkgs = await TripPackage.find(
+      {
+        $and: [
+          pkgQuery && Object.keys(pkgQuery).length ? pkgQuery : {},
+          { status: 'published', approvalStatus: { $ne: 'rejected' }, operator: { $in: opIds } },
+        ],
+      },
+      'slug title destination region country startLocation categories activities durationDays durationNights coverImage summary currency basePrice operator destinationRefs departureCityRefs isDemo',
+    ).sort({ createdAt: -1 }).lean();
+    if (!pkgs.length) return [];
+    const pkgIds = pkgs.map((p) => p._id);
+    const deps = await TripDeparture.find(
       { package: { $in: pkgIds }, ...upcomingFilter() },
       'package startDate endDate price totalCapacity seatsAvailable bookingDeadline status',
-    ).sort({ startDate: 1 }).lean(),
-    placeIds.length
-      ? Place.find({ _id: { $in: placeIds }, contentStatus: 'published' }, 'slug name kind landscapes').lean()
-      : Promise.resolve([]),
-    placeIds.length
-      ? Landscape.find({ contentStatus: 'published' }, 'slug').lean()
-      : Promise.resolve([]),
-  ]);
-  const depMap = new Map();
-  for (const d of deps) {
-    const k = String(d.package);
-    if (!depMap.has(k)) depMap.set(k, []);
-    depMap.get(k).push(d);
-  }
-  const pMap = new Map(places.map((p) => [String(p._id), p]));
-  const lMap = new Map(landscapes.map((l) => [String(l._id), l.slug]));
-  return pkgs.map((p) => {
-    const pkgDeps = depMap.get(String(p._id)) || [];
-    const dest = (p.destinationRefs || []).map((id) => pMap.get(String(id))).filter(Boolean);
-    const depCities = (p.departureCityRefs || []).map((id) => pMap.get(String(id))).filter(Boolean);
-    const card = presentCard(p, pkgDeps, opMap.get(String(p.operator)));
-    return {
-      card: {
-        ...card,
-        places: {
-          destinations: dest.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
-          departureCities: depCities.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
+    ).sort({ startDate: 1 }).lean();
+    const depMap = new Map();
+    for (const d of deps) {
+      const k = String(d.package);
+      if (!depMap.has(k)) depMap.set(k, []);
+      depMap.get(k).push(d);
+    }
+    return pkgs.map((p) => {
+      const pkgDeps = depMap.get(String(p._id)) || [];
+      const dest = (p.destinationRefs || []).map((id) => dir.places.get(String(id))).filter(Boolean);
+      const depCities = (p.departureCityRefs || []).map((id) => dir.places.get(String(id))).filter(Boolean);
+      const card = presentCard(p, pkgDeps, opMap.get(String(p.operator)));
+      return {
+        card: {
+          ...card,
+          places: {
+            destinations: dest.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
+            departureCities: depCities.map((d) => ({ slug: d.slug, name: d.name, kind: d.kind })),
+          },
+          landscapes: [...new Set(dest.flatMap((d) => (d.landscapes || []).map((id) => dir.landscapes.get(String(id))).filter(Boolean)))],
         },
-        landscapes: [...new Set(dest.flatMap((d) => (d.landscapes || []).map((id) => lMap.get(String(id))).filter(Boolean)))],
-      },
-      deps: pkgDeps,
-      pkg: p,
-    };
-  });
+        deps: pkgDeps,
+        pkg: p,
+      };
+    });
+  };
+  return isDefault ? catalogCache.wrap('trips:catalogLight', load, { ttlMs: 45_000 }) : load();
 }
 
-async function listCards(pkgQuery = {}, { limit } = {}) {
-  const opMap = await approvedOperatorMap();
-  const q = TripPackage.find({
-    $and: [pkgQuery, { status: 'published', approvalStatus: { $ne: 'rejected' }, operator: { $in: [...opMap.keys()] } }],
-  }).sort({ createdAt: -1 });
-  if (limit && Number.isFinite(Number(limit))) {
-    q.limit(Number(limit));
-  }
-  const pkgs = await q.lean();
-  const pkgIds = pkgs.map((p) => p._id);
-  const [depMap, lookup, ratingMap] = await Promise.all([
-    departuresByPackage(pkgIds),
-    placeLookup(pkgs),
-    ratingsByPackage(pkgIds),
-  ]);
-  return pkgs.map((p) => ({
-    card: withPlaces(presentCard(p, depMap.get(String(p._id)) || [], opMap.get(String(p.operator)), ratingMap.get(String(p._id))), p, lookup),
-    deps: depMap.get(String(p._id)) || [],
-    pkg: p,
-  }));
+async function listCards(pkgQuery = {}, { limit, fields = 'cards' } = {}) {
+  const isDefaultAll = (!pkgQuery || Object.keys(pkgQuery).length === 0) && !limit;
+  const projection = fields === 'search' ? SEARCH_PKG_PROJECTION : CARD_PKG_PROJECTION;
+  const load = async () => {
+    const opMap = await approvedOperatorMap();
+    const opIds = [...opMap.keys()];
+    if (!opIds.length) return [];
+    const q = TripPackage.find(
+      {
+        $and: [
+          pkgQuery && Object.keys(pkgQuery).length ? pkgQuery : {},
+          { status: 'published', approvalStatus: { $ne: 'rejected' }, operator: { $in: opIds } },
+        ],
+      },
+      projection,
+    ).sort({ createdAt: -1 });
+    if (limit && Number.isFinite(Number(limit))) {
+      q.limit(Number(limit));
+    }
+    const pkgs = await q.lean();
+    if (!pkgs.length) return [];
+    const pkgIds = pkgs.map((p) => p._id);
+    const [depMap, lookup, ratingMap] = await Promise.all([
+      departuresByPackage(pkgIds),
+      placeLookup(pkgs),
+      ratingsByPackage(pkgIds),
+    ]);
+    return pkgs.map((p) => ({
+      card: withPlaces(presentCard(p, depMap.get(String(p._id)) || [], opMap.get(String(p.operator)), ratingMap.get(String(p._id))), p, lookup),
+      deps: depMap.get(String(p._id)) || [],
+      pkg: p,
+    }));
+  };
+  return isDefaultAll
+    ? catalogCache.wrap(`trips:listAll:${fields}`, load, { ttlMs: 45_000 })
+    : load();
 }
 
 /* Database-level MongoDB aggregation pipeline for filtered, sorted, cursor/page paginated trip cards.
@@ -651,6 +711,7 @@ async function ratingSummary(packageId) {
 module.exports = {
   isVerified,
   placeLookup,
+  resolveDirectorySlugs,
   withPlaces,
   availabilityOf,
   publicOperator,

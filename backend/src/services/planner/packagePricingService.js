@@ -4,7 +4,8 @@
    preferences. Dynamically computes [minPrice, maxPrice] with zero hardcoded floor, excludes
    unavailable options or prices below the true minimum, and auto-selects the cheapest valid package. */
 const mongoose = require('mongoose');
-const { Operator, TripPackage, TripDeparture } = require('../../models');
+const { TripPackage, TripDeparture } = require('../../models');
+const { approvedOperatorMap } = require('../trips');
 const { escapeRegex } = require('../../utils/text');
 const { isValidIsoDate, parseIsoDateToIstStart, isWeekendDayIso, toIstDateKey } = require('../../utils/dateValidation');
 const { buildTravellerProfile } = require('./travellerProfile');
@@ -55,15 +56,14 @@ async function fetchMatchingOrganizedPackages({
   }
 
   const now = new Date();
-  const ops = await Operator.find({ status: 'approved' }, '_id businessName slug verifiedAt status').lean();
-  if (!ops.length) return { packages: [], unavailableOrganizedCount: 0 };
-  const opMap = new Map(ops.map((o) => [String(o._id), o]));
+  const opMap = await approvedOperatorMap();
+  if (!opMap.size) return { packages: [], unavailableOrganizedCount: 0 };
 
   const destRx = new RegExp(escapeRegex(destinationName), 'i');
   const pkgs = await TripPackage.find({
     status: 'published',
     approvalStatus: { $ne: 'rejected' },
-    operator: { $in: ops.map((o) => o._id) },
+    operator: { $in: [...opMap.keys()] },
     $or: [{ destination: destRx }, { title: destRx }, { region: destRx }],
   })
     .select('_id operator slug title summary startLocation destination region durationDays durationNights accommodation categories activities highlights currency basePrice')

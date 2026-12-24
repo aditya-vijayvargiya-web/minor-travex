@@ -85,6 +85,7 @@ app.use((req, res, next) => {
   return express.json({ limit: '5mb' })(req, res, next);
 });
 app.use(cookieParser());
+app.use(require('./middleware/compression').compression());
 app.use(attachLocale());
 
 // Uploaded photos come from the active storage adapter (UPLOAD_STORAGE=disk|gridfs).
@@ -182,6 +183,10 @@ app.use('/api', notFound);
 // In production the built SPA is served from the same origin.
 const clientDist = path.join(__dirname, '..', '..', 'frontend', 'dist');
 if (fs.existsSync(clientDist)) {
+  const assetsDir = path.join(clientDist, 'assets');
+  if (fs.existsSync(assetsDir)) {
+    app.use('/assets', express.static(assetsDir, { maxAge: '365d', immutable: true, index: false }));
+  }
   app.use(express.static(clientDist, { maxAge: '1h', index: false }));
   app.get('*', (req, res) => {
     if (req.path.startsWith('/assets/')) return notFound(req, res);

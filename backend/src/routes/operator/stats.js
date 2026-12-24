@@ -25,10 +25,10 @@ async function recentActivity(opId, limit = 10) {
 }
 
 router.get('/stats', loadOperator(), asyncHandler(async (req, res) => {
-  await expireStaleBookings();
+  await expireStaleBookings({ maxAgeMs: 20_000 });
   const opFilter = { $in: req.operatorIds };
   const now = new Date();
-  const [published, drafts, upcomingDepartures, bookingsByStatus, payments, recent, nextDeps] = await Promise.all([
+  const [published, drafts, upcomingDepartures, bookingsByStatus, payments, recent, nextDeps, upcomingIds, archived, activity] = await Promise.all([
     TripPackage.countDocuments({ operator: opFilter, status: 'published' }),
     TripPackage.countDocuments({ operator: opFilter, status: { $in: ['draft', 'unpublished'] } }),
     TripDeparture.countDocuments({ operator: opFilter, status: { $ne: 'cancelled' }, startDate: { $gte: now } }),
@@ -36,14 +36,14 @@ router.get('/stats', loadOperator(), asyncHandler(async (req, res) => {
     PaymentRecord.aggregate([{ $match: { operator: opFilter } }, { $group: { _id: '$currency', total: { $sum: '$amount' }, count: { $sum: 1 } } }]),
     Booking.find({ operator: opFilter }).sort({ createdAt: -1 }).limit(6).populate('package', 'title slug').populate('departure', 'startDate').lean(),
     TripDeparture.find({ operator: opFilter, status: { $ne: 'cancelled' }, startDate: { $gte: now } }).sort({ startDate: 1 }).limit(5).populate('package', 'title').lean(),
-  ]);
-  const by = Object.fromEntries(bookingsByStatus.map((b) => [b._id, b]));
-  const upcomingIds = await TripDeparture.find({ operator: opFilter, status: { $ne: 'cancelled' }, startDate: { $gte: now } }).distinct('_id');
-  const [travellers, archived, activity] = await Promise.all([
-    Booking.aggregate([{ $match: { operator: opFilter, status: 'confirmed', departure: { $in: upcomingIds } } }, { $group: { _id: null, seats: { $sum: '$seats' } } }]),
+    TripDeparture.find({ operator: opFilter, status: { $ne: 'cancelled' }, startDate: { $gte: now } }).distinct('_id'),
     TripPackage.countDocuments({ operator: opFilter, status: 'archived' }),
     recentActivity(opFilter),
   ]);
+  const by = Object.fromEntries(bookingsByStatus.map((b) => [b._id, b]));
+  const travellers = upcomingIds.length
+    ? await Booking.aggregate([{ $match: { operator: opFilter, status: 'confirmed', departure: { $in: upcomingIds } } }, { $group: { _id: null, seats: { $sum: '$seats' } } }])
+    : [];
   res.json({
     success: true,
     data: {
@@ -71,7 +71,7 @@ const istDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/
 // Only metrics backed by recorded events: public listing views, booking requests, confirmations
 // and departure occupancy. No revenue projections or conversion scores.
 router.get('/insights', loadOperator(), asyncHandler(async (req, res) => {
-  await expireStaleBookings();
+  await expireStaleBookings({ maxAgeMs: 20_000 });
   const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
   const opFilter = { $in: req.operatorIds };
   const since = new Date(Date.now() - days * 86400000);

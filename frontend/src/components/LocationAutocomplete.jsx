@@ -28,11 +28,16 @@ export default function LocationAutocomplete({
   const [active, setActive] = useState(-1);
   const timerRef = useRef(null);
   const reqIdRef = useRef(0);
+  const abortRef = useRef(null);
 
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    abortRef.current?.abort();
+  }, []);
 
   const fetchSuggestions = (q) => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    abortRef.current?.abort();
     const trimmed = String(q || '').trim();
     if (!trimmed) {
       setItems([]);
@@ -42,13 +47,16 @@ export default function LocationAutocomplete({
     const id = ++reqIdRef.current;
     setBusy(true);
     timerRef.current = setTimeout(async () => {
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
       try {
-        const res = await autocompleteLocations(trimmed, { limit: 7, external: trimmed.length >= 2 });
+        const res = await autocompleteLocations(trimmed, { limit: 7, external: trimmed.length >= 2, signal: ctrl.signal });
         if (reqIdRef.current === id) {
           setItems(Array.isArray(res?.items) ? res.items : []);
           setActive(-1);
         }
-      } catch {
+      } catch (err) {
+        if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
         if (reqIdRef.current === id) setItems([]);
       } finally {
         if (reqIdRef.current === id) setBusy(false);

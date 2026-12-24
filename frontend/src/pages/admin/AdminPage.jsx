@@ -1031,7 +1031,7 @@ function Reports() {
 function AnalyticsTab() {
   const { t } = useTranslation('dashboard');
   const { data, error, loading, reload } = useAsync(() => api.get('/admin/analytics'), []);
-  const { data: tourismStats } = useAsync(() => api.get('/discover/tourism-stats'), []);
+  const { data: tourismStats } = useAsync(({ signal } = {}) => api.get('/discover/tourism-stats', { signal }), []);
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
 
@@ -1126,15 +1126,21 @@ function AnalyticsTab() {
 function LogsAndErrorsTab() {
   const { t } = useTranslation('dashboard');
   const [view, setView] = useState('audit');
-  const audit = useAsync(() => api.get('/admin/audit-logs'), []);
-  const errs = useAsync(() => api.get('/admin/errors'), []);
+  const audit = useAsync(
+    ({ signal } = {}) => (view === 'audit' ? api.get('/admin/audit-logs', { signal }) : Promise.resolve(null)),
+    [view],
+  );
+  const errs = useAsync(
+    ({ signal } = {}) => (view === 'errors' ? api.get('/admin/errors', { signal }) : Promise.resolve(null)),
+    [view],
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader title={t('admin.logsHeading')}>{t('adminExtra.logsSubtitle')}</PageHeader>
       <Tabs tabs={[{ value: 'audit', label: t('adminExtra.auditLogsTab') }, { value: 'errors', label: t('adminExtra.apiErrorsTab') }]} value={view} onChange={setView} className="w-fit max-w-full" />
       {view === 'audit' ? (
-        audit.loading ? <Spinner /> : audit.error ? <ErrorState error={audit.error} onRetry={audit.reload} /> : audit.data.length === 0 ? <EmptyState icon={ScrollText} title={t('adminExtra.noAuditLogs')} /> : (
+        (audit.loading || !audit.data) ? <Spinner /> : audit.error ? <ErrorState error={audit.error} onRetry={audit.reload} /> : audit.data.length === 0 ? <EmptyState icon={ScrollText} title={t('adminExtra.noAuditLogs')} /> : (
           <div className="space-y-2">
             {audit.data.map((a) => (
               <Card key={a._id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
@@ -1149,7 +1155,7 @@ function LogsAndErrorsTab() {
           </div>
         )
       ) : (
-        errs.loading ? <Spinner /> : errs.error ? <ErrorState error={errs.error} onRetry={errs.reload} /> : (
+        (errs.loading || !errs.data) ? <Spinner /> : errs.error ? <ErrorState error={errs.error} onRetry={errs.reload} /> : (
           <div className="space-y-6">
             <Card className="p-5">
               <h2 className="text-lg font-extrabold">{t('adminExtra.notifFailuresHeading')}</h2>

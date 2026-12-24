@@ -5,11 +5,16 @@ import { readRecentRoutes, pushRecentRoute, clearRecentRoutes } from './plannerS
 
 export { readRecentRoutes, pushRecentRoute, clearRecentRoutes };
 
-export const autocompleteLocations = (q, { limit = 8, external = true } = {}) =>
-  api.get('/locations/autocomplete', { params: { q, limit, ...(external ? {} : { external: 0 }) } });
+const sigCfg = (opts, extra = {}) => ({
+  ...extra,
+  ...(opts?.signal ? { signal: opts.signal } : {}),
+});
 
-export const reverseLocation = (lat, lng) =>
-  api.get('/locations/reverse', { params: { lat, lng } });
+export const autocompleteLocations = (q, { limit = 8, external = true, signal } = {}) =>
+  api.get('/locations/autocomplete', { params: { q, limit, ...(external ? {} : { external: 0 }) }, ...(signal ? { signal } : {}) });
+
+export const reverseLocation = (lat, lng, opts) =>
+  api.get('/locations/reverse', sigCfg(opts, { params: { lat, lng } }));
 
 export const getRouteData = ({ from, to, fromLoc, toLoc, waypoints = [], signal } = {}) => {
   const params = {
@@ -33,15 +38,15 @@ export const getRouteData = ({ from, to, fromLoc, toLoc, waypoints = [], signal 
   return api.get('/locations/route', { params, ...(signal ? { signal } : {}) });
 };
 
-export const getProvidersStatus = () => api.get('/planner/providers');
+export const getProvidersStatus = (opts) => api.get('/planner/providers', sigCfg(opts));
 
-export const getDestinationSeason = ({ q, state = '', days = 4 }) =>
-  api.get('/planner/season', {
+export const getDestinationSeason = ({ q, state = '', days = 4 }, opts) =>
+  api.get('/planner/season', sigCfg(opts, {
     params: { q, ...(state ? { state } : {}), days },
-  });
+  }));
 
-export const explorePlace = ({ q, lat, lng, startDate, endDate, category = 'all', travellers, travellerAges } = {}) =>
-  api.get('/planner/explore', {
+export const explorePlace = ({ q, lat, lng, startDate, endDate, category = 'all', travellers, travellerAges } = {}, opts) =>
+  api.get('/planner/explore', sigCfg(opts, {
     params: {
       ...(q ? { q } : {}),
       ...(lat != null && lng != null ? { lat, lng } : {}),
@@ -51,18 +56,18 @@ export const explorePlace = ({ q, lat, lng, startDate, endDate, category = 'all'
       ...(travellers ? { travellers } : {}),
       ...(Array.isArray(travellerAges) && travellerAges.length ? { travellerAges: travellerAges.join(',') } : {}),
     },
-  });
+  }));
 
-export const compareRoute = (payload) => api.post('/planner/compare', payload);
-export const generateItinerary = (payload) => api.post('/planner/itinerary', payload);
-export const modifyRoadmap = (payload) => api.post('/planner/modify', payload);
-export const buildChecklist = (payload) => api.post('/planner/checklist', payload);
-export const getAddOns = (params) => api.get('/planner/addons', { params });
-export const getPackagePricing = (payload) => api.post('/planner/package-pricing', payload);
-export const optimizeTrip = (payload) => api.post('/planner/optimize', payload);
-export const recalculateBudget = (payload) => api.post('/planner/budget', payload);
-export const convertCurrency = (amount, from = 'INR', to = 'USD') =>
-  api.get('/planner/currency', { params: { amount, from, to } });
+export const compareRoute = (payload, opts) => api.post('/planner/compare', payload, sigCfg(opts));
+export const generateItinerary = (payload, opts) => api.post('/planner/itinerary', payload, sigCfg(opts));
+export const modifyRoadmap = (payload, opts) => api.post('/planner/modify', payload, sigCfg(opts));
+export const buildChecklist = (payload, opts) => api.post('/planner/checklist', payload, sigCfg(opts));
+export const getAddOns = (params, opts) => api.get('/planner/addons', sigCfg(opts, { params }));
+export const getPackagePricing = (payload, opts) => api.post('/planner/package-pricing', payload, sigCfg(opts));
+export const optimizeTrip = (payload, opts) => api.post('/planner/optimize', payload, sigCfg(opts));
+export const recalculateBudget = (payload, opts) => api.post('/planner/budget', payload, sigCfg(opts));
+export const convertCurrency = (amount, from = 'INR', to = 'USD', opts) =>
+  api.get('/planner/currency', sigCfg(opts, { params: { amount, from, to } }));
 
 export const getSavedPlans = () => api.get('/planner/saved');
 export const saveItinerary = (payload) => api.post('/planner/itineraries', payload);

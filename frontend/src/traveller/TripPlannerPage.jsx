@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { Button, Notice, cx } from '../components/ui';
 import LocationAutocomplete from '../components/LocationAutocomplete';
-import DynamicRouteMap from '../components/DynamicRouteMap';
+const DynamicRouteMap = lazy(() => import('../components/DynamicRouteMap'));
 import TravelModeSwitcher from '../components/TravelModeSwitcher';
 import TravellerAgesField from '../components/TravellerAgesField';
 import DestinationSeasonCard from '../components/planner/DestinationSeasonCard';
@@ -245,21 +245,35 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
     onDraftChange?.(nextDraft);
   }, [fromText, toText, startDate, daysInput, travellers, activeAges, budgetLimit, style, accommodationType, interests, selectedMode, checklistState, onDraftChange]);
 
+  const pricingAbortRef = useRef(null);
+  const exploreAbortRef = useRef(null);
+  const fallbackWaypointLocs = useMemo(() => waypoints.map((w) => w.loc).filter(Boolean), [waypoints]);
+
   useEffect(() => {
     if (destQuery.length < 2) return undefined;
     let cancelled = false;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const delay = toLoc ? 0 : 260;
     const timer = setTimeout(() => {
       const safeDays = Math.max(1, Math.min(TRIP_DAYS_MAX, Number(daysInput) || 4));
-      getDestinationSeason({ q: destQuery, state: toLoc?.state || '', days: safeDays })
+      getDestinationSeason({ q: destQuery, state: toLoc?.state || '', days: safeDays }, ctrl ? { signal: ctrl.signal } : undefined)
         .then((res) => { if (!cancelled) setDestSeason(res); })
-        .catch(() => { if (!cancelled) setDestSeason(null); });
+        .catch((err) => {
+          if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
+          if (!cancelled) setDestSeason(null);
+        });
     }, delay);
     return () => {
       cancelled = true;
+      ctrl?.abort();
       clearTimeout(timer);
     };
   }, [destQuery, toLoc, daysInput, i18n.language]);
+
+  useEffect(() => () => {
+    pricingAbortRef.current?.abort();
+    exploreAbortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -538,6 +552,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       pricingDebounceRef.current = null;
     }
     const seq = ++latestPricingRequestSeq;
+    pricingAbortRef.current?.abort();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    pricingAbortRef.current = ctrl;
     const fallbackAlt = selectedRouteIdx > 0 ? plan.route?.alternatives?.[selectedRouteIdx - 1] : null;
     const distanceKm = nextDistanceKm ?? fallbackAlt?.distanceKm ?? plan.route?.distanceKm ?? 0;
     const effTrav = nextTravellers ?? (activeTravellerCount || plan.travellers || 2);
@@ -566,11 +583,12 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         selectedAddOnIds: addOnIds,
         interests,
         totalBudgetLimitInr: nextLimit ? Number(nextLimit) : null,
-      });
+      }, ctrl ? { signal: ctrl.signal } : undefined);
       if (latestPricingRequestSeq === seq) {
         setBudgetSummary(next);
       }
     } catch (err) {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
       if (latestPricingRequestSeq === seq) {
         setPricingError(err?.message || 'Unable to recalculate budget right now. Please try again.');
       }
@@ -595,6 +613,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       pricingDebounceRef.current = null;
     }
     const seq = ++latestPricingRequestSeq;
+    pricingAbortRef.current?.abort();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    pricingAbortRef.current = ctrl;
     const effTrav = nextTravellers ?? (activeTravellerCount || plan.travellers || 2);
     const effDays = nextDays ?? plan.days ?? (Number(daysInput) || 4);
     const effStart = isValidIsoDate(nextStartDate) ? nextStartDate : '';
@@ -620,7 +641,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         selectedAddOnIds: addOnIds,
         budget: nextLimit ? Number(nextLimit) : null,
         preferredTransport: nextPreferredTransport,
-      });
+      }, ctrl ? { signal: ctrl.signal } : undefined);
       if (latestPricingRequestSeq !== seq) return;
       if (out?.packagePricing) {
         setPackagePricing(out.packagePricing);
@@ -639,6 +660,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         setBudgetSummary(out.budgetSummary);
       }
     } catch (err) {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
       if (latestPricingRequestSeq === seq) {
         setPricingError(err?.message || 'Unable to refresh date-based pricing right now. Showing last verified values.');
       }
@@ -831,6 +853,9 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const handleFilterExploreCategory = async (category) => {
     if (!plan?.destination) return;
     setExploreCategory(category);
+    exploreAbortRef.current?.abort();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    exploreAbortRef.current = ctrl;
     try {
       const out = await explorePlace({
         q: plan.destination.name,
@@ -840,9 +865,10 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
         category,
         travellers: activeTravellerCount || plan.travellers,
         travellerAges: liveValidAges || plan.travellerAges || activeAges.map(Number),
-      });
+      }, ctrl ? { signal: ctrl.signal } : undefined);
       setExploreData(out);
-    } catch {
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
       toast.error(t('itinerary:extra.attractionsFailed'));
     }
   };
@@ -1579,20 +1605,22 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
 
       {!loading && !plan && (
         <div className="mt-8 space-y-5">
-          <DynamicRouteMap
-            origin={fromLoc || effectiveLiveRoute.origin}
-            destination={toLoc || effectiveLiveRoute.destination}
-            waypoints={effectiveLiveRoute.waypoints?.length ? effectiveLiveRoute.waypoints : waypoints.map((w) => w.loc).filter(Boolean)}
-            route={effectiveLiveRoute.route}
-            onPickLocation={handleMapPickLocation}
-            onSelectLocation={handleMapSelectLocation}
-            onSwapLocations={swapLocations}
-            onDetectCurrentLocation={handleDetectCurrentLocation}
-            onRetryRoute={() => { lastRouteSigRef.current = ''; setRouteRefreshSeq((n) => n + 1); }}
-            routeLoading={effectiveRouteLoading}
-            routeError={effectiveRouteError}
-            locating={mapLocating}
-          />
+          <Suspense fallback={<div className="h-[340px] animate-pulse rounded-[24px] bg-sand" />}>
+            <DynamicRouteMap
+              origin={fromLoc || effectiveLiveRoute.origin}
+              destination={toLoc || effectiveLiveRoute.destination}
+              waypoints={effectiveLiveRoute.waypoints?.length ? effectiveLiveRoute.waypoints : fallbackWaypointLocs}
+              route={effectiveLiveRoute.route}
+              onPickLocation={handleMapPickLocation}
+              onSelectLocation={handleMapSelectLocation}
+              onSwapLocations={swapLocations}
+              onDetectCurrentLocation={handleDetectCurrentLocation}
+              onRetryRoute={() => { lastRouteSigRef.current = ''; setRouteRefreshSeq((n) => n + 1); }}
+              routeLoading={effectiveRouteLoading}
+              routeError={effectiveRouteError}
+              locating={mapLocating}
+            />
+          </Suspense>
           {!error && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-white px-4 py-4 sm:px-5">
               <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -1768,29 +1796,31 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
             </div>
 
             {(tab === 'compare' || tab === 'itinerary') && (
-              <DynamicRouteMap
-                className="mb-6"
-                origin={displayOrigin}
-                destination={displayDest}
-                waypoints={displayWaypoints}
-                route={displayRoute}
-                selectedRouteIdx={selectedRouteIdx}
-                onSelectRoute={handleSelectRoute}
-                attractions={tab === 'itinerary' ? (exploreData?.attractions || []) : []}
-                stays={tab === 'itinerary' ? (exploreData?.stays || []) : []}
-                restaurants={tab === 'itinerary' ? (exploreData?.restaurants || []) : []}
-                itineraryDays={tab === 'itinerary' ? itineraryDays : []}
-                activeDay={tab === 'itinerary' ? activeMapDay : 0}
-                onSelectDay={tab === 'itinerary' ? setActiveMapDay : undefined}
-                onPickLocation={handleMapPickLocation}
-                onSelectLocation={handleMapSelectLocation}
-                onSwapLocations={swapLocations}
-                onDetectCurrentLocation={handleDetectCurrentLocation}
-                onRetryRoute={() => { lastRouteSigRef.current = ''; setRouteRefreshSeq((n) => n + 1); }}
-                routeLoading={effectiveRouteLoading}
-                routeError={effectiveRouteError}
-                locating={mapLocating}
-              />
+              <Suspense fallback={<div className="mb-6 h-[340px] animate-pulse rounded-[24px] bg-sand" />}>
+                <DynamicRouteMap
+                  className="mb-6"
+                  origin={displayOrigin}
+                  destination={displayDest}
+                  waypoints={displayWaypoints}
+                  route={displayRoute}
+                  selectedRouteIdx={selectedRouteIdx}
+                  onSelectRoute={handleSelectRoute}
+                  attractions={tab === 'itinerary' ? (exploreData?.attractions || []) : []}
+                  stays={tab === 'itinerary' ? (exploreData?.stays || []) : []}
+                  restaurants={tab === 'itinerary' ? (exploreData?.restaurants || []) : []}
+                  itineraryDays={tab === 'itinerary' ? itineraryDays : []}
+                  activeDay={tab === 'itinerary' ? activeMapDay : 0}
+                  onSelectDay={tab === 'itinerary' ? setActiveMapDay : undefined}
+                  onPickLocation={handleMapPickLocation}
+                  onSelectLocation={handleMapSelectLocation}
+                  onSwapLocations={swapLocations}
+                  onDetectCurrentLocation={handleDetectCurrentLocation}
+                  onRetryRoute={() => { lastRouteSigRef.current = ''; setRouteRefreshSeq((n) => n + 1); }}
+                  routeLoading={effectiveRouteLoading}
+                  routeError={effectiveRouteError}
+                  locating={mapLocating}
+                />
+              </Suspense>
             )}
 
             {tab === 'compare' && (

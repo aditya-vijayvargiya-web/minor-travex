@@ -154,7 +154,7 @@ async function searchTrips(prefs, { now = new Date(), limit = 6, lang = 'en' } =
   const code = normalizeLanguage(lang);
   const et = ENGINE_TEXT[code] || ENGINE_TEXT.en;
   const c = constraintsOf(prefs, now);
-  const rows = await listCards({});
+  const rows = await listCards({}, { fields: 'search' });
   const evals = rows.map((row) => ({ row, e: evaluate(row, c, now), rel: relevance(row.card, row.pkg, prefs) }));
 
   const exact = evals.filter(({ e }) => e.city && e.duration && e.exactDep)

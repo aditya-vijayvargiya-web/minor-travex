@@ -98,9 +98,33 @@ export function AssistantProvider({ children }) {
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', sync);
   }, []);
 
+  const capsFetchedRef = useRef(false);
   useEffect(() => {
-    getAssistantStatus().then(setCapabilities).catch(() => {});
-  }, []);
+    if (capsFetchedRef.current) return undefined;
+    if (open) {
+      capsFetchedRef.current = true;
+      getAssistantStatus().then(setCapabilities).catch(() => {});
+      return undefined;
+    }
+    const timer = typeof window !== 'undefined' && 'requestIdleCallback' in window
+      ? window.requestIdleCallback(() => {
+        if (capsFetchedRef.current) return;
+        capsFetchedRef.current = true;
+        getAssistantStatus().then(setCapabilities).catch(() => {});
+      }, { timeout: 2500 })
+      : setTimeout(() => {
+        if (capsFetchedRef.current) return;
+        capsFetchedRef.current = true;
+        getAssistantStatus().then(setCapabilities).catch(() => {});
+      }, 1500);
+    return () => {
+      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window && typeof timer === 'number') {
+        window.cancelIdleCallback(timer);
+      } else {
+        clearTimeout(timer);
+      }
+    };
+  }, [open]);
 
   // Initialize TTS player once
   useEffect(() => {

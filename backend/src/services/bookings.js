@@ -5,6 +5,14 @@ const { emitBookingLifecycleEvent } = require('./notifications/dispatcher');
 const { badRequest, conflict, notFoundErr } = require('../utils/http');
 const { msg } = require('../locales/messages');
 const { invalidatePrefix, delCache } = require('./cache');
+const { onInvalidate } = require('./cache/invalidationHub');
+
+let earliestPendingExpiryMs = 0;
+let lastGlobalSweepAt = 0;
+onInvalidate('bookings', () => {
+  earliestPendingExpiryMs = 0;
+  lastGlobalSweepAt = 0;
+});
 
 const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other'];
 const sessOpt = (session) => (session ? { session } : {});
@@ -25,7 +33,19 @@ function computeBookingExpiresAt(departureStartDate, now = new Date(), env = pro
 
 // Atomically transitions expired 'requested' bookings to 'expired' and releases their held seats
 // exactly once. Safe under concurrent sweeps, confirmations, or cancellations.
-async function expireStaleBookings({ departureId, bookingId, userId, now = new Date() } = {}) {
+async function expireStaleBookings({ departureId, bookingId, userId, maxAgeMs = 0, force = false, now = new Date() } = {}) {
+  const isScoped = Boolean(departureId || bookingId || userId);
+  const nowMs = now.getTime();
+  if (!isScoped && !force) {
+    if (maxAgeMs > 0 && lastGlobalSweepAt > 0 && (nowMs - lastGlobalSweepAt) < maxAgeMs) {
+      return 0;
+    }
+    if (earliestPendingExpiryMs > nowMs) {
+      lastGlobalSweepAt = nowMs;
+      return 0;
+    }
+  }
+
   const query = {
     status: 'requested',
     expiresAt: { $ne: null, $lte: now },
@@ -64,6 +84,14 @@ async function expireStaleBookings({ departureId, bookingId, userId, now = new D
     } catch {
       // Never abort caller endpoints when a single hold expiry encounters transient contention
     }
+  }
+  if (!isScoped) {
+    lastGlobalSweepAt = nowMs;
+    const nextPending = await Booking.findOne(
+      { status: 'requested', expiresAt: { $ne: null } },
+      'expiresAt',
+    ).sort({ expiresAt: 1 }).lean().catch(() => null);
+    earliestPendingExpiryMs = nextPending?.expiresAt ? new Date(nextPending.expiresAt).getTime() : Infinity;
   }
   if (expiredCount > 0) {
     delCache('trips:opt_snapshot').catch(() => {});

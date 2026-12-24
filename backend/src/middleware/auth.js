@@ -10,14 +10,44 @@ function readToken(req) {
   return null;
 }
 
+const { createLocalCache } = require('../services/cache/localCache');
+const { onInvalidate } = require('../services/cache/invalidationHub');
+
+const userCache = createLocalCache({ max: 1500, defaultTtlMs: 5000 });
+
+onInvalidate('users', (docOrFilter) => {
+  if (docOrFilter?._id) {
+    userCache.del(String(docOrFilter._id));
+  } else {
+    userCache.clear();
+  }
+});
+
+function invalidateUserCache(userId) {
+  if (!userId) return;
+  userCache.del(String(userId));
+}
+
+function clearUserCache() {
+  userCache.clear();
+}
+
 async function resolveUser(req) {
   const token = readToken(req);
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).lean();
+    if (!decoded?.id) return null;
+    const key = String(decoded.id);
+    let user = await userCache.wrap(key, () => User.findById(decoded.id).lean());
     if (!user) return null;
-    if ((user.tokenVersion || 0) !== (decoded.tv ?? 0)) return null;
+    if ((user.tokenVersion || 0) !== (decoded.tv ?? 0)) {
+      // Cache may predate a recent logout-all / password change if updated outside HTTP route.
+      userCache.del(key);
+      user = await User.findById(decoded.id).lean();
+      if (user) userCache.set(key, user);
+      if (!user || (user.tokenVersion || 0) !== (decoded.tv ?? 0)) return null;
+    }
     return user;
   } catch {
     return null;
@@ -83,4 +113,11 @@ const optionalAuth = async (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, optionalAuth, isOrganizerBlocked, organizerBlockedPayload };
+module.exports = {
+  verifyToken,
+  optionalAuth,
+  isOrganizerBlocked,
+  organizerBlockedPayload,
+  invalidateUserCache,
+  clearUserCache,
+};

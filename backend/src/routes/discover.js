@@ -27,8 +27,8 @@ const { processAssistantMessage } = require('../services/consultant/assistantEng
 const { clearSession } = require('../services/consultant/sessionStore');
 const { getVoiceProviderCapabilities, transcribeAudioBuffer, synthesizeSpeech } = require('../services/voice/speechProviders');
 
-const aiLimiter = rateLimit({ windowMs: 60000, max: Number(process.env.AI_RATE_LIMIT_PER_MIN) || 20, name: 'ai' });
-const searchLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'search' });
+const aiLimiter = rateLimit({ windowMs: 60000, max: Number(process.env.AI_RATE_LIMIT_PER_MIN) || 20, name: 'ai', store: 'fast' });
+const searchLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'search', store: 'fast' });
 
 async function placeIndex() {
   return wrapCached('india:discover_place_index', {

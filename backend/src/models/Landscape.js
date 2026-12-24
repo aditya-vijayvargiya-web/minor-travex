@@ -22,6 +22,9 @@ const landscapeSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 landscapeSchema.index({ contentStatus: 1, order: 1 });
+attachCacheInvalidation(landscapeSchema, 'public');
 
 module.exports = mongoose.model('Landscape', landscapeSchema);

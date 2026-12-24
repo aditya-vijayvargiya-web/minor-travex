@@ -164,6 +164,10 @@ async function connectDB() {
     await Promise.all(
       [
         models.Operator,
+        models.Place,
+        models.Landscape,
+        models.User,
+        models.UserNotification,
         models.TripPackage,
         models.TripDeparture,
         models.Booking,
@@ -177,11 +181,16 @@ async function connectDB() {
         models.NotificationLog,
         models.AuditLog,
         models.SearchLog,
+        models.ListingView,
         models.TripGroup,
         models.GroupMember,
         models.GroupMessage,
         models.SavedItinerary,
         models.ExternalCache,
+        models.GeoLocation,
+        models.TravelDestination,
+        models.TourismStatistic,
+        models.AttractionPoi,
       ]
         .filter(Boolean)
         .map((M) => M.init().catch(async (err) => {

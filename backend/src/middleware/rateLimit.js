@@ -88,6 +88,11 @@ function rateLimit({ windowMs = 60000, max = 20, name = 'default', key = (req) =
         .catch(() => runMemory(rawKey, now, req, res, next));
     }
 
+    // Explicit 'fast' avoids Atlas round-trips on read/search endpoints when Redis is unconfigured.
+    if (store === 'fast') {
+      return runMemory(rawKey, now, req, res, next);
+    }
+
     const useMongo = mongoose.connection?.readyState === 1
       && (store === 'mongo' || (store !== 'memory' && expressLike));
     if (!useMongo) return runMemory(rawKey, now, req, res, next);

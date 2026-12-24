@@ -27,7 +27,7 @@ const { optimizeTripPlan } = require('../services/optimizer/tripOptimizer');
 const { effectiveLang } = require('../utils/locale');
 const { msg } = require('../locales/messages');
 
-const plannerLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'planner' });
+const plannerLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'planner', store: 'fast' });
 const VALID_STYLES = ['budget', 'balanced', 'comfort', 'luxury'];
 const VALID_ACCOMMODATIONS = ['hostel', 'hotel', 'homestay', 'resort'];
 const VALID_TRANSPORT_MODES = ['auto', 'balanced', 'flight', 'train', 'bus', 'cab', 'self_drive'];
@@ -313,12 +313,17 @@ router.post('/itinerary', plannerLimiter, optionalAuth, asyncHandler(async (req,
   }
 
   const validWaypoints = wps.filter(Boolean);
-  const route = await computeRoute([origin, ...validWaypoints, destination], {
-    includeAlternatives: validWaypoints.length === 0,
-    lang,
-  });
+  const { catalogCache } = require('../services/cache/catalogCache');
+  const normDestKey = destination.name.toLowerCase();
+  const normStateKey = String(destination.state || '').toLowerCase();
+  const templateKeys = [normDestKey, normStateKey].filter(Boolean);
 
-  const [exploreData, comparison, itineraryTemplate, activities] = await Promise.all([
+  // Run route computation, destination exploration, and cached reference loads concurrently.
+  const [route, exploreData, itineraryTemplate, activities] = await Promise.all([
+    computeRoute([origin, ...validWaypoints, destination], {
+      includeAlternatives: validWaypoints.length === 0,
+      lang,
+    }),
     exploreDestination({
       query: destination.name,
       state: destination.state || '',
@@ -332,21 +337,24 @@ router.post('/itinerary', plannerLimiter, optionalAuth, asyncHandler(async (req,
       travellerProfile,
       lang,
     }),
-    compareRouteModes({
-      origin,
-      destination,
-      route,
-      startDate,
-      travellers: nTrav,
-      travellerProfile,
-      preference: style,
-      lang,
-    }),
-    ItineraryTemplate.findOne({
-      normalizedCity: { $in: [destination.name.toLowerCase(), String(destination.state || '').toLowerCase()].filter(Boolean) },
-    }).lean().catch(() => null),
-    TravelActivity.find({}).lean().catch(() => []),
+    templateKeys.length
+      ? catalogCache.wrap(`planner:tpl:${templateKeys.join('|')}`, () => ItineraryTemplate.findOne({
+        normalizedCity: { $in: templateKeys },
+      }).lean().catch(() => null), { ttlMs: 180_000 })
+      : Promise.resolve(null),
+    catalogCache.wrap('planner:activities', () => TravelActivity.find({}).lean().catch(() => []), { ttlMs: 180_000 }),
   ]);
+
+  const comparison = await compareRouteModes({
+    origin,
+    destination,
+    route,
+    startDate,
+    travellers: nTrav,
+    travellerProfile,
+    preference: style,
+    lang,
+  });
 
   const addOns = await getDynamicAddOns({
     location: destination,

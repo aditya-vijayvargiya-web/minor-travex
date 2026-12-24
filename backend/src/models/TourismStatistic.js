@@ -32,6 +32,9 @@ const tourismStatisticSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 tourismStatisticSchema.index({ scope: 1, year: -1, totalVisits: -1 });
+attachCacheInvalidation(tourismStatisticSchema, 'public');
 
 module.exports = mongoose.model('TourismStatistic', tourismStatisticSchema);

@@ -52,7 +52,10 @@ departureSchema.virtual('isBookable').get(function isBookable() {
   return this.status === 'open' && this.seatsAvailable > 0 && deadline >= now && this.startDate >= now;
 });
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 departureSchema.set('toJSON', { virtuals: true });
 departureSchema.set('toObject', { virtuals: true });
+attachCacheInvalidation(departureSchema, 'public');
 
 module.exports = mongoose.model('TripDeparture', departureSchema);

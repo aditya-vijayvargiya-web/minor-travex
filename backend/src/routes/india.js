@@ -2,7 +2,7 @@
 // published packages linked to them. Related packages are derived at request time from
 // TripPackage.destinationRefs / departureCityRefs, so they can never point at a stale listing.
 const router = require('express').Router();
-const { Landscape, Place } = require('../models');
+const { Landscape, Place, Operator, TripPackage } = require('../models');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { notFoundErr } = require('../utils/http');
 const { listCards } = require('../services/trips');
@@ -107,17 +107,32 @@ router.get('/places', asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 }));
 
+async function loadPublishedPackageRefs(extraFilter = {}, projection = '_id destinationRefs departureCityRefs') {
+  const approvedOps = await Operator.find({ status: 'approved' }, '_id').lean();
+  const opIds = approvedOps.map((o) => o._id);
+  if (!opIds.length) return [];
+  return TripPackage.find(
+    {
+      status: 'published',
+      approvalStatus: { $ne: 'rejected' },
+      operator: { $in: opIds },
+      ...extraFilter,
+    },
+    projection,
+  ).lean();
+}
+
 // GET /api/india/landscapes: the six themes with honest counts (derived live to prevent stale trip counts).
 router.get('/landscapes', asyncHandler(async (req, res) => {
   const compute = async () => {
-    const [landscapes, places, rows] = await Promise.all([
+    const [landscapes, places, pkgs] = await Promise.all([
       Landscape.find(PUBLISHED).sort({ order: 1 }).lean(),
       Place.find(PUBLISHED, '_id landscapes').lean(),
-      listCards({ 'destinationRefs.0': { $exists: true } }),
+      loadPublishedPackageRefs({ 'destinationRefs.0': { $exists: true } }, '_id destinationRefs'),
     ]);
     return landscapes.map((l) => {
       const ids = new Set(places.filter((p) => hasAny(p.landscapes, new Set([String(l._id)]))).map((p) => String(p._id)));
-      return { ...landscapeOut(l), placeCount: ids.size, tripCount: rows.filter((r) => hasAny(r.pkg.destinationRefs, ids)).length };
+      return { ...landscapeOut(l), placeCount: ids.size, tripCount: pkgs.filter((p) => hasAny(p.destinationRefs, ids)).length };
     });
   };
   const data = process.env.NODE_ENV === 'test'
@@ -146,12 +161,15 @@ router.get('/landscapes/:slug', asyncHandler(async (req, res) => {
 router.get('/cities', asyncHandler(async (req, res) => {
   const compute = async () => {
     const cities = await Place.find({ kind: 'city', featured: true, ...PUBLISHED }, PLACE_SUMMARY).sort({ order: 1 }).lean();
-    const [toRows, fromRows] = await Promise.all([
-      listCards({ destinationRefs: { $in: cities.map((c) => c._id) } }),
-      listCards({ departureCityRefs: { $in: cities.map((c) => c._id) } }),
-    ]);
-    const count = (rows, field, id) => rows.filter((r) => hasAny(r.pkg[field], new Set([String(id)]))).length;
-    return cities.map((c) => ({ ...placeOut(c), tripCounts: { to: count(toRows, 'destinationRefs', c._id), from: count(fromRows, 'departureCityRefs', c._id) } }));
+    const cityIds = cities.map((c) => c._id);
+    const pkgs = cityIds.length
+      ? await loadPublishedPackageRefs(
+        { $or: [{ destinationRefs: { $in: cityIds } }, { departureCityRefs: { $in: cityIds } }] },
+        'destinationRefs departureCityRefs',
+      )
+      : [];
+    const count = (field, id) => pkgs.filter((p) => hasAny(p[field], new Set([String(id)]))).length;
+    return cities.map((c) => ({ ...placeOut(c), tripCounts: { to: count('destinationRefs', c._id), from: count('departureCityRefs', c._id) } }));
   };
   const data = process.env.NODE_ENV === 'test'
     ? await compute()

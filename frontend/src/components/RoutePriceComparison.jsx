@@ -20,7 +20,7 @@ export default function RoutePriceComparison({ from: initialFrom = 'Delhi', to, 
   const [origin, setOrigin] = useState(initialFrom || 'Delhi');
 
   const { data, loading, error } = useAsync(
-    () => (to ? getRoutePrices(origin, to) : Promise.resolve(null)),
+    ({ signal } = {}) => (to ? getRoutePrices(origin, to, { signal }) : Promise.resolve(null)),
     [origin, to],
   );
 

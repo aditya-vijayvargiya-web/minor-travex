@@ -8,7 +8,7 @@ import { cx } from './ui';
 export default function DestinationWeatherCard({ place, className }) {
   const { t } = useTranslation('explore');
   const { data, loading } = useAsync(
-    () => (place ? getPlaceWeather(place) : Promise.resolve(null)),
+    ({ signal }) => (place ? getPlaceWeather(place, { signal }) : Promise.resolve(null)),
     [place],
   );
 

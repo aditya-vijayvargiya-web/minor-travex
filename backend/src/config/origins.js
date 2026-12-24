@@ -62,7 +62,7 @@ function resolveAllowedOrigins(env = process.env) {
     if (!field) continue;
     for (const part of String(field).split(',')) {
       const cleaned = part.trim();
-      if (/^https?:\/\//i.test(cleaned)) addOrigin(cleaned);
+      if (cleaned) addOrigin(cleaned);
     }
   }
 

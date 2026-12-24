@@ -1,7 +1,12 @@
 const Operator = require('../models/Operator');
+const { createLocalCache } = require('../services/cache/localCache');
+const { onInvalidate } = require('../services/cache/invalidationHub');
 const { isOrganizerBlocked, organizerBlockedPayload } = require('./auth');
 const { msg } = require('../locales/messages');
 const { resolveRequestLang } = require('../utils/locale');
+
+const operatorCache = createLocalCache({ max: 500, defaultTtlMs: 10_000 });
+onInvalidate('operators', () => operatorCache.clear());
 
 const reqLang = (req) => req?.lang || resolveRequestLang(req);
 
@@ -20,8 +25,10 @@ const requireRole = (...roles) => (req, res, next) => {
 
 // Loads all operator profiles owned by the logged-in user.
 const loadOperator = ({ required = true, lean = true } = {}) => async (req, res, next) => {
-  const q = Operator.find({ owner: req.user._id }).sort({ isDemo: -1, createdAt: 1 });
-  const ops = await (lean ? q.lean() : q);
+  const ownerId = String(req.user._id);
+  const ops = lean
+    ? await operatorCache.wrap(ownerId, () => Operator.find({ owner: req.user._id }).sort({ isDemo: -1, createdAt: 1 }).lean())
+    : await Operator.find({ owner: req.user._id }).sort({ isDemo: -1, createdAt: 1 });
   const op = ops.find((o) => o.contactEmail === req.user.email) || ops[0] || null;
   if (!op && required) {
     return res.status(409).json({ success: false, code: 'ONBOARDING_REQUIRED', message: msg(reqLang(req), 'http.onboardingRequired') });

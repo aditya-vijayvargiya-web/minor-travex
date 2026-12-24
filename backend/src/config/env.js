@@ -48,7 +48,8 @@ function validateEnv(env = process.env, { log = console.log, warn = console.warn
       ? (/^rzp_live_/i.test(env.RAZORPAY_KEY_ID) ? (env.RAZORPAY_LIVE_ENABLED === 'true' ? 'razorpay:live' : 'razorpay:live-blocked') : 'razorpay:sandbox')
       : 'offline-only';
     const dbLabel = isSet(env.MONGODB_URI) ? 'external' : (!isProd && env.ALLOW_EMBEDDED_DB !== 'false' ? 'embedded' : 'unconfigured');
-    log(`[env] TraveX startup capabilities -> db:${dbLabel} ai:${aiLabel} mail:${mailLabel} sms:${smsLabel} map:${(env.MAP_PROVIDER || 'leaflet').toLowerCase()} payments:${rzpLabel} sentry:${sentryLabel}`);
+    const cacheLabel = isSet(env.REDIS_URL) ? 'redis' : 'memory';
+    log(`[env] TraveX startup capabilities -> db:${dbLabel} cache:${cacheLabel} ai:${aiLabel} mail:${mailLabel} sms:${smsLabel} map:${(env.MAP_PROVIDER || 'leaflet').toLowerCase()} payments:${rzpLabel} sentry:${sentryLabel}`);
   }
 
   const obsEnabled = String(env.OBSERVABILITY_ENABLED || 'true').trim().toLowerCase() !== 'false';
@@ -63,6 +64,7 @@ function validateEnv(env = process.env, { log = console.log, warn = console.warn
       sms: hasSms,
       razorpay: rzpConfigured,
       mapProvider: (env.MAP_PROVIDER || 'leaflet').toLowerCase(),
+      redis: isSet(env.REDIS_URL),
       sentry: obsEnabled && isSet(env.SENTRY_DSN),
       otel: obsEnabled && (String(env.OTEL_ENABLED || '').toLowerCase() === 'true' || isSet(env.SENTRY_DSN)),
     },

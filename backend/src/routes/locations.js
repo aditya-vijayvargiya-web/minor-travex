@@ -65,7 +65,7 @@ async function fetchWikimediaImageWithCache(safeUrl, attempt = 0) {
 }
 const { msg } = require('../locales/messages');
 
-const geoLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'locations' });
+const geoLimiter = rateLimit({ windowMs: 60000, max: 60, name: 'locations', store: 'fast' });
 
 router.get('/', asyncHandler(async (req, res) => {
   const q = String(req.query.q || '').trim();

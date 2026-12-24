@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const {
   TravelDestination, PreferenceSignal, TourismStatistic, DatasetSource, AttractionPoi, GeoLocation, TravelActivity,
 } = require('../../models');
+const { catalogCache } = require('../cache/catalogCache');
 const { INDIA_DESTINATIONS_CATALOG } = require('../../datasets/indiaCatalog');
 const { normalizeLanguage } = require('../../utils/locale');
 const { loadPlatformRegistry } = require('../providers/mediaRegistry');
@@ -107,15 +108,16 @@ function normTokens(list) {
 
 async function loadRecommendationInputs() {
   if (mongoose.connection.readyState === 1) {
-    const [dests, signals, stateStats, activities] = await Promise.all([
-      TravelDestination.find({}).lean(),
-      PreferenceSignal.find({}).lean(),
-      TourismStatistic.find({ scope: 'state_ut', year: '2025' }).lean(),
-      TravelActivity.find({}).lean(),
-    ]);
-    if (dests.length) {
-      return { dests, signals, stateStats, activities };
-    }
+    const cached = await catalogCache.wrap('discover:recInputs', async () => {
+      const [dests, signals, stateStats, activities] = await Promise.all([
+        TravelDestination.find({}).lean(),
+        PreferenceSignal.find({}).lean(),
+        TourismStatistic.find({ scope: 'state_ut', year: '2025' }).lean(),
+        TravelActivity.find({}).lean(),
+      ]);
+      return dests.length ? { dests, signals, stateStats, activities } : null;
+    }, { ttlMs: 180_000 });
+    if (cached) return cached;
   }
   // Safe deterministic in-memory fallback if DB hasn't seeded yet
   return {
@@ -493,66 +495,68 @@ async function getTourismStatsDashboard({ lang = 'en' } = {}) {
   if (mongoose.connection.readyState !== 1) {
     return { available: false, topStates2025: [], topMonuments: [], sources: [] };
   }
-  const [states2025, states2024, monuments, sources, geoCount, destCount, verifiedPoiCount, syntheticPoiCount] = await Promise.all([
-    TourismStatistic.find({ scope: 'state_ut', year: '2025' }).sort({ domesticVisits: -1 }).limit(36).lean(),
-    TourismStatistic.find({ scope: 'state_ut', year: '2024' }).lean(),
-    TourismStatistic.find({ scope: 'asi_monument', sourceTable: '4.2.2' }).sort({ totalVisits: -1 }).limit(15).lean(),
-    DatasetSource.find({}).sort({ sourceId: 1 }).lean(),
-    GeoLocation.estimatedDocumentCount(),
-    TravelDestination.estimatedDocumentCount(),
-    AttractionPoi.countDocuments({ verificationStatus: { $in: ['verified_factual', 'official_monument'] } }),
-    AttractionPoi.countDocuments({ verificationStatus: 'unverified_synthetic' }),
-  ]);
+  return catalogCache.wrap(`discover:tourismStats:${code}`, async () => {
+    const [states2025, states2024, monuments, sources, geoCount, destCount, verifiedPoiCount, syntheticPoiCount] = await Promise.all([
+      TourismStatistic.find({ scope: 'state_ut', year: '2025' }).sort({ domesticVisits: -1 }).limit(36).lean(),
+      TourismStatistic.find({ scope: 'state_ut', year: '2024' }).lean(),
+      TourismStatistic.find({ scope: 'asi_monument', sourceTable: '4.2.2' }).sort({ totalVisits: -1 }).limit(15).lean(),
+      DatasetSource.find({}).sort({ sourceId: 1 }).lean(),
+      GeoLocation.estimatedDocumentCount(),
+      TravelDestination.estimatedDocumentCount(),
+      AttractionPoi.countDocuments({ verificationStatus: { $in: ['verified_factual', 'official_monument'] } }),
+      AttractionPoi.countDocuments({ verificationStatus: 'unverified_synthetic' }),
+    ]);
 
-  const map2024 = new Map(states2024.map((s) => [s.normalizedState, s]));
-  const topStates = states2025.map((s) => {
-    const prev = map2024.get(s.normalizedState);
-    const yoyDomesticPct = prev?.domesticVisits
-      ? Number((((s.domesticVisits - prev.domesticVisits) / prev.domesticVisits) * 100).toFixed(1))
-      : null;
+    const map2024 = new Map(states2024.map((s) => [s.normalizedState, s]));
+    const topStates = states2025.map((s) => {
+      const prev = map2024.get(s.normalizedState);
+      const yoyDomesticPct = prev?.domesticVisits
+        ? Number((((s.domesticVisits - prev.domesticVisits) / prev.domesticVisits) * 100).toFixed(1))
+        : null;
+      return {
+        state: s.state,
+        year: s.year,
+        domesticVisits: s.domesticVisits,
+        foreignVisits: s.foreignVisits,
+        totalVisits: s.totalVisits,
+        yoyDomesticPct,
+        sourceTable: s.sourceTable,
+        sourceTitle: s.sourceTitle,
+      };
+    });
+
     return {
-      state: s.state,
-      year: s.year,
-      domesticVisits: s.domesticVisits,
-      foreignVisits: s.foreignVisits,
-      totalVisits: s.totalVisits,
-      yoyDomesticPct,
-      sourceTable: s.sourceTable,
-      sourceTitle: s.sourceTitle,
+      available: true,
+      disclaimer: rt.statsDisclaimer,
+      license: rt.statsLicense,
+      counts: {
+        geoLocations: geoCount,
+        destinations: destCount,
+        verifiedPois: verifiedPoiCount,
+        quarantinedSyntheticPois: syntheticPoiCount,
+      },
+      topStates2025: topStates,
+      topMonuments: monuments.map((m) => ({
+        name: m.monumentName,
+        year: m.year,
+        domesticVisits: m.domesticVisits,
+        foreignVisits: m.foreignVisits,
+        totalVisits: m.totalVisits,
+        rankDomestic: m.rankDomestic,
+        rankForeign: m.rankForeign,
+      })),
+      sources: sources.map((src) => ({
+        sourceId: src.sourceId,
+        name: src.name,
+        url: src.url,
+        license: src.license,
+        attributionText: src.attributionText,
+        verificationPolicy: src.verificationPolicy,
+        recordCount: src.recordCount,
+        lastIngestedAt: src.lastIngestedAt,
+      })),
     };
-  });
-
-  return {
-    available: true,
-    disclaimer: rt.statsDisclaimer,
-    license: rt.statsLicense,
-    counts: {
-      geoLocations: geoCount,
-      destinations: destCount,
-      verifiedPois: verifiedPoiCount,
-      quarantinedSyntheticPois: syntheticPoiCount,
-    },
-    topStates2025: topStates,
-    topMonuments: monuments.map((m) => ({
-      name: m.monumentName,
-      year: m.year,
-      domesticVisits: m.domesticVisits,
-      foreignVisits: m.foreignVisits,
-      totalVisits: m.totalVisits,
-      rankDomestic: m.rankDomestic,
-      rankForeign: m.rankForeign,
-    })),
-    sources: sources.map((src) => ({
-      sourceId: src.sourceId,
-      name: src.name,
-      url: src.url,
-      license: src.license,
-      attributionText: src.attributionText,
-      verificationPolicy: src.verificationPolicy,
-      recordCount: src.recordCount,
-      lastIngestedAt: src.lastIngestedAt,
-    })),
-  };
+  }, { ttlMs: 180_000 });
 }
 
 module.exports = {

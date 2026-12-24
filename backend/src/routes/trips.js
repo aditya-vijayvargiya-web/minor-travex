@@ -16,24 +16,21 @@ function parseTripDaysParam(raw, label, lang = 'en') {
 }
 const { escapeRegex } = require('../utils/text');
 const { isValidIsoDate, parseIsoDateToIstStart, parseIsoDateToIstEnd } = require('../utils/dateValidation');
-const { queryTripCards, listCards, loadCatalogRowsLight, presentCard, presentDeparture, publicOperator, ratingSummary, placeLookup, withPlaces } = require('../services/trips');
+const { queryTripCards, listCards, loadCatalogRowsLight, presentCard, presentDeparture, publicOperator, ratingSummary, placeLookup, resolveDirectorySlugs, withPlaces } = require('../services/trips');
 const { expireStaleBookings } = require('../services/bookings');
-const { wrapCached } = require('../services/cache');
+const { wrapCached, getJson } = require('../services/cache');
 const { normalizeLimit } = require('../utils/pagination');
 const { analyzePackageDepartures } = require('../services/optimizer/availabilityOptimizer');
 const { optimizeFilterResults } = require('../services/optimizer/filterOptimizer');
 
-let lastPublicSweepAt = 0;
 let publicSweepPromise = null;
+
 async function expireStaleBookingsThrottled() {
-  const now = Date.now();
-  if (now - lastPublicSweepAt < 30000) return;
   if (publicSweepPromise) {
     await publicSweepPromise;
     return;
   }
-  lastPublicSweepAt = now;
-  publicSweepPromise = expireStaleBookings().catch(() => {}).finally(() => {
+  publicSweepPromise = expireStaleBookings({ maxAgeMs: 30000 }).catch(() => {}).finally(() => {
     publicSweepPromise = null;
   });
   await publicSweepPromise;
@@ -64,20 +61,8 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   if (maxDays !== null) pkgQuery.durationDays = { ...(pkgQuery.durationDays || {}), $lte: maxDays };
   // Directory filters by slug
   const slugs = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
-  const [placeIds, depCityIds, landscapePlaceIds] = await Promise.all([
-    req.query.place ? Place.find({ slug: { $in: slugs(req.query.place) } }, '_id').lean().then((rows) => rows.map((p) => p._id)) : Promise.resolve(null),
-    req.query.departureCity ? Place.find({ slug: { $in: slugs(req.query.departureCity) }, kind: 'city' }, '_id').lean().then((rows) => rows.map((p) => p._id)) : Promise.resolve(null),
-    req.query.landscape
-      ? Landscape.find({ slug: { $in: slugs(req.query.landscape) } }, '_id').lean()
-        .then((lids) => Place.find({ landscapes: { $in: lids.map((l) => l._id) } }, '_id').lean())
-        .then((rows) => rows.map((p) => p._id))
-      : Promise.resolve(null),
-  ]);
-  if (placeIds) and.push({ $or: [{ destinationRefs: { $in: placeIds } }, { departureCityRefs: { $in: placeIds } }] });
-  if (depCityIds) and.push({ departureCityRefs: { $in: depCityIds } });
-  if (landscapePlaceIds) and.push({ destinationRefs: { $in: landscapePlaceIds } });
+  const hasSlugFilters = Boolean(req.query.place || req.query.departureCity || req.query.landscape);
   if (req.query.slugs) and.push({ slug: { $in: slugs(req.query.slugs).slice(0, 10) } });
-  if (and.length) pkgQuery.$and = and;
 
   const fromRaw = req.query.from ? String(req.query.from).trim() : '';
   const toRaw = req.query.to ? String(req.query.to).trim() : '';
@@ -119,8 +104,22 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
 
   const wantsOptimization = req.query.optimize !== 'false';
   const fetchPayload = async () => {
+    const resolvedQuery = { ...pkgQuery };
+    const resolvedAnd = [...and];
+    if (hasSlugFilters) {
+      const { placeIds, depCityIds, landscapePlaceIds } = await resolveDirectorySlugs({
+        place: req.query.place,
+        departureCity: req.query.departureCity,
+        landscape: req.query.landscape,
+      });
+      if (placeIds) resolvedAnd.push({ $or: [{ destinationRefs: { $in: placeIds } }, { departureCityRefs: { $in: placeIds } }] });
+      if (depCityIds) resolvedAnd.push({ departureCityRefs: { $in: depCityIds } });
+      if (landscapePlaceIds) resolvedAnd.push({ destinationRefs: { $in: landscapePlaceIds } });
+    }
+    if (resolvedAnd.length) resolvedQuery.$and = resolvedAnd;
+
     const [result, optimization] = await Promise.all([
-      queryTripCards(pkgQuery, {
+      queryTripCards(resolvedQuery, {
         from,
         to,
         returnDate,
@@ -171,7 +170,7 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
     ? Object.keys(req.query).sort().map((k) => `${k}=${String(req.query[k])}`).join('&')
     : '';
   const data = canUseServerCache
-    ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 25, fetcher: fetchPayload })
+    ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 60, fetcher: fetchPayload })
     : await fetchPayload();
 
   if (q || destination || req.query.place || city || req.query.departureCity) {
@@ -243,6 +242,39 @@ router.get('/meta', asyncHandler(async (req, res) => {
 // GET /api/trips/:slug — full detail. Owners and admins can preview unpublished packages.
 router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
   const lang = effectiveLang(req);
+  const reqSeats = Number.isInteger(Number(req.query.travellers)) && Number(req.query.travellers) >= 1 && Number(req.query.travellers) <= 20
+    ? Number(req.query.travellers)
+    : 1;
+  const isPrivilegedRole = Boolean(req.user && (req.user.role === 'admin' || req.user.role === 'operator'));
+  const cacheKey = `trips:slug:${req.params.slug}:seats${reqSeats}`;
+  const isBotUa = /bot|crawl|spider|slurp|preview|monitor|lighthouse/i.test(req.get('user-agent') || '');
+
+  const recordSideEffects = (pkgId, operatorId, isPublic) => {
+    if (isPublic && !isPrivilegedRole && !isBotUa && pkgId && operatorId) {
+      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      ListingView.updateOne({ package: pkgId, day }, { $inc: { count: 1 }, $setOnInsert: { operator: operatorId } }, { upsert: true }).catch(() => { });
+    }
+    if (isPublic && req.user && pkgId) {
+      User.updateOne({ _id: req.user._id }, { $pull: { recentlyViewed: { package: pkgId } } })
+        .then(() => User.updateOne(
+          { _id: req.user._id },
+          { $push: { recentlyViewed: { $each: [{ package: pkgId, viewedAt: new Date() }], $position: 0, $slice: 20 } } },
+        ))
+        .catch(() => { });
+    }
+  };
+
+  if (process.env.NODE_ENV !== 'test' && !isPrivilegedRole) {
+    const cached = await getJson(cacheKey);
+    if (cached) {
+      recordSideEffects(cached._id, cached.operator?._id, true);
+      if (!req.user) {
+        res.set('Cache-Control', 'public, max-age=30');
+      }
+      return res.json({ success: true, data: cached });
+    }
+  }
+
   const pkg = await TripPackage.findOne({ slug: req.params.slug }).lean();
   if (!pkg) throw notFoundErr(msg(lang, 'discover.tripNotFound'));
   const operator = await Operator.findById(pkg.operator).lean();
@@ -253,7 +285,7 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
 
   // Organiser insights: one public page view. Owners, admins and obvious bots aren't counted.
   // Fire-and-forget so a counting problem never breaks the page.
-  if (isPublic && !isOwner && !isAdmin && !/bot|crawl|spider|slurp|preview|monitor|lighthouse/i.test(req.get('user-agent') || '')) {
+  if (isPublic && !isOwner && !isAdmin && !isBotUa) {
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     ListingView.updateOne({ package: pkg._id, day }, { $inc: { count: 1 }, $setOnInsert: { operator: pkg.operator } }, { upsert: true }).catch(() => { });
   }
@@ -267,10 +299,6 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
       .catch(() => { });
   }
 
-  const reqSeats = Number.isInteger(Number(req.query.travellers)) && Number(req.query.travellers) >= 1 && Number(req.query.travellers) <= 20
-    ? Number(req.query.travellers)
-    : 1;
-
   const buildPayload = async () => {
     const [, deps, reviews, placesMap, similarRows] = await Promise.all([
       expireStaleBookingsThrottled(),
@@ -278,7 +306,7 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
       ratingSummary(pkg._id),
       placeLookup([pkg]),
       isPublic
-        ? listCards({ _id: { $ne: pkg._id }, $or: [{ categories: { $in: pkg.categories || [] } }, { region: pkg.region || '__none__' }] }, { limit: 12 })
+        ? listCards({ _id: { $ne: pkg._id }, $or: [{ categories: { $in: pkg.categories || [] } }, { region: pkg.region || '__none__' }] }, { limit: 4 })
         : Promise.resolve([]),
     ]);
 
@@ -309,11 +337,11 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
 
   const canCacheDetail = process.env.NODE_ENV !== 'test' && isPublic && !isOwner && !isAdmin;
   const payload = canCacheDetail
-    ? await wrapCached(`trips:slug:${req.params.slug}:seats${reqSeats}`, { ttlSec: 25, fetcher: buildPayload })
+    ? await wrapCached(cacheKey, { ttlSec: 30, fetcher: buildPayload })
     : await buildPayload();
 
   if (isPublic && !req.user) {
-    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=240');
+    res.set('Cache-Control', 'public, max-age=30');
   }
   res.json({
     success: true,

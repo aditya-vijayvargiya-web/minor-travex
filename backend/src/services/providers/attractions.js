@@ -301,26 +301,27 @@ out center 90;`;
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
       ];
-      async function tryOverpass(idx) {
-        if (idx >= endpoints.length) return null;
-        const r = await fetchJson(endpoints[idx], {
-          method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-          body: `data=${encodeURIComponent(query)}`,
-          timeoutMs: 8000,
-          retries: 0,
-        });
-        if (r.ok && Array.isArray(r.data?.elements)) return r.data.elements;
-        return tryOverpass(idx + 1);
-      }
-      const elements = await tryOverpass(0);
+      // Race Overpass mirrors in parallel with a tight timeout so one slow mirror never adds 8s+ wait.
+      const elements = await Promise.any(
+        endpoints.map(async (endpoint) => {
+          const r = await fetchJson(endpoint, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: `data=${encodeURIComponent(query)}`,
+            timeoutMs: 4500,
+            retries: 0,
+          });
+          if (!r.ok || !Array.isArray(r.data?.elements)) throw new Error('Overpass empty');
+          return r.data.elements;
+        }),
+      ).catch(() => null);
 
       if (!elements) {
         // Fast real-landmark fallback via Wikipedia GeoSearch when Overpass servers are busy
         // MediaWiki list=geosearch enforces gsradius <= 10000 meters.
         const wikiGeo = await fetchJson(
           `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lng}&gsradius=10000&gslimit=30&format=json`,
-          { timeoutMs: 5000, retries: 0 },
+          { timeoutMs: 3500, retries: 0 },
         );
         const geoHits = wikiGeo.ok ? wikiGeo.data?.query?.geosearch || [] : [];
         if (geoHits.length) {

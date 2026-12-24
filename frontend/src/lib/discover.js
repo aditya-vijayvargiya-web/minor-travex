@@ -4,17 +4,22 @@ import api from './api.js';
 import { getFormatLocale, money as formatMoney } from './format.js';
 import { summarizeTravellerAges } from './validation.js';
 
-export const getDiscoverStatus = () => api.get('/discover/status');
-export const interpretRequest = (text) => api.post('/discover/interpret', { text });
-export const searchDiscovery = (prefs) => api.post('/discover/search', { prefs });
-export const askTripQuestion = (slug, question) => api.post(`/discover/trips/${encodeURIComponent(slug)}/ask`, { question });
-export const getPersonalSuggestions = (payload) => api.post('/discover/personal-suggestions', payload);
-export const recommendDestinationsApi = (payload) => api.post('/discover/recommend', payload);
-export const discoverDestinations = (params) => api.get('/discover/destinations', { params });
-export const getTourismStatsDashboard = () => api.get('/discover/tourism-stats');
-export const saveRecommendation = (payload) => api.post('/discover/recommendations/save', payload);
-export const getRoutePrices = (from, to) => api.get('/discover/route-prices', { params: { from, to } });
-export const getPlaceWeather = (place) => api.get('/discover/weather', { params: { place } });
+const withSignal = (opts, extra = {}) => ({
+  ...extra,
+  ...(opts?.signal ? { signal: opts.signal } : {}),
+});
+
+export const getDiscoverStatus = (opts) => api.get('/discover/status', withSignal(opts));
+export const interpretRequest = (text, opts) => api.post('/discover/interpret', { text }, withSignal(opts));
+export const searchDiscovery = (prefs, opts) => api.post('/discover/search', { prefs }, withSignal(opts));
+export const askTripQuestion = (slug, question, opts) => api.post(`/discover/trips/${encodeURIComponent(slug)}/ask`, { question }, withSignal(opts));
+export const getPersonalSuggestions = (payload, opts) => api.post('/discover/personal-suggestions', payload, withSignal(opts));
+export const recommendDestinationsApi = (payload, opts) => api.post('/discover/recommend', payload, withSignal(opts));
+export const discoverDestinations = (params, opts) => api.get('/discover/destinations', withSignal(opts, { params }));
+export const getTourismStatsDashboard = (opts) => api.get('/discover/tourism-stats', withSignal(opts));
+export const saveRecommendation = (payload, opts) => api.post('/discover/recommendations/save', payload, withSignal(opts));
+export const getRoutePrices = (from, to, opts) => api.get('/discover/route-prices', withSignal(opts, { params: { from, to } }));
+export const getPlaceWeather = (place, opts) => api.get('/discover/weather', withSignal(opts, { params: { place } }));
 
 export const getAssistantStatus = () => api.get('/discover/assistant/status');
 export const sendAssistantChat = (payload) => api.post('/discover/assistant/chat', payload);

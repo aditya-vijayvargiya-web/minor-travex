@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown, ArrowUp, BedDouble, BookmarkCheck, CloudSun, Download, Plus, RefreshCw, Share2, Trash2, Utensils,
@@ -6,7 +6,7 @@ import {
 import { Button, SafeImage, cx } from '../ui';
 import { money } from '../../lib/format';
 import { activityTextError } from '../../lib/validation';
-import DynamicRouteMap from '../DynamicRouteMap';
+const DynamicRouteMap = lazy(() => import('../DynamicRouteMap'));
 
 let stopSeq = 1;
 const nextStopId = (prefix) => `${prefix}-${stopSeq += 1}`;
@@ -190,18 +190,20 @@ export default function PlannerItineraryTab({
       )}
 
       {!hideMap && (
-        <DynamicRouteMap
-          origin={origin}
-          destination={destination}
-          waypoints={waypoints}
-          route={route}
-          attractions={explore?.attractions || []}
-          stays={explore?.stays || []}
-          restaurants={explore?.restaurants || []}
-          itineraryDays={days}
-          activeDay={currentMapDay}
-          onSelectDay={setCurrentMapDay}
-        />
+        <Suspense fallback={<div className="h-[340px] animate-pulse rounded-[24px] bg-sand" />}>
+          <DynamicRouteMap
+            origin={origin}
+            destination={destination}
+            waypoints={waypoints}
+            route={route}
+            attractions={explore?.attractions || []}
+            stays={explore?.stays || []}
+            restaurants={explore?.restaurants || []}
+            itineraryDays={days}
+            activeDay={currentMapDay}
+            onSelectDay={setCurrentMapDay}
+          />
+        </Suspense>
       )}
 
       <div className="space-y-5">

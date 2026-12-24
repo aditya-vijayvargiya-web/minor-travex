@@ -6,6 +6,8 @@
 const Redis = require('ioredis');
 const { cleanEnv } = require('../../config/sentinel');
 const { recordCacheFailure } = require('../observability');
+const { onInvalidate } = require('./invalidationHub');
+const { clearCatalogCache } = require('./catalogCache');
 
 const KEY_PREFIX = cleanEnv(process.env.CACHE_PREFIX) || 'travex:';
 const MAX_L1_ENTRIES = Math.max(100, Number(process.env.CACHE_MAX_MEMORY_ITEMS) || 1000);
@@ -95,7 +97,12 @@ async function initRedis({ url, client = null, env = process.env } = {}) {
         connectTimeout: 1500,
         maxRetriesPerRequest: 1,
         enableOfflineQueue: false,
-        retryStrategy: (times) => (times > 5 ? null : Math.min(2000, times * 250)),
+        retryStrategy: (times) => {
+          if (env.VERCEL || env.NODE_ENV === 'test') {
+            return times > 3 ? null : Math.min(1500, times * 250);
+          }
+          return Math.min(30_000, times * 1000);
+        },
         ...(tls ? { tls } : {}),
       });
 
@@ -248,11 +255,29 @@ async function invalidatePrefix(prefix) {
 }
 
 async function invalidatePublicTravelCache() {
+  clearCatalogCache();
   await Promise.all([
     invalidatePrefix('trips:'),
     invalidatePrefix('india:'),
+    invalidatePrefix('discover:'),
   ]).catch(() => {});
 }
+
+onInvalidate('public', () => {
+  // Synchronously clear L1 maps on DB mutation; schedule Redis prefix cleanup cleanly when ready.
+  for (const key of l1Store.keys()) {
+    const raw = KEY_PREFIX && key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : key;
+    if (raw.startsWith('trips:') || raw.startsWith('india:') || raw.startsWith('discover:')) {
+      l1Store.delete(key);
+    }
+  }
+  clearCatalogCache();
+  if (isRedisReady()) {
+    invalidatePrefix('trips:').catch(() => {});
+    invalidatePrefix('india:').catch(() => {});
+    invalidatePrefix('discover:').catch(() => {});
+  }
+});
 
 async function wrapCached(key, { ttlSec = 180, fetcher } = {}) {
   const existing = await getJson(key);
@@ -314,6 +339,7 @@ async function incrRateBucket(bucketKey, windowMs) {
 
 function clearL1Cache() {
   l1Store.clear();
+  clearCatalogCache();
 }
 
 function resetCacheStats() {

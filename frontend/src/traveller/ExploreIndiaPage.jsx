@@ -213,13 +213,23 @@ export default function ExploreIndiaPage() {
   const [destQuery, setDestQuery] = useState('');
   const [destObj, setDestObj] = useState(null);
   const [expQ, setExpQ] = useState('');
+  const [debouncedExpQ, setDebouncedExpQ] = useState('');
   const [expType, setExpType] = useState('all');
   const [expBudget, setExpBudget] = useState('');
   const [expSeason, setExpSeason] = useState('all');
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedExpQ(expQ), 250);
+    return () => clearTimeout(id);
+  }, [expQ]);
+
   const { data, error, loading, reload } = useAsync(loadExplore, []);
   const { data: catalogDests } = useAsync(
-    () => discoverDestinations({ q: expQ.trim(), type: expType, budget: expBudget, season: expSeason, limit: 16 }),
-    [expQ, expType, expBudget, expSeason],
+    ({ signal } = {}) => discoverDestinations(
+      { q: debouncedExpQ.trim(), type: expType, budget: expBudget, season: expSeason, limit: 16 },
+      { signal },
+    ),
+    [debouncedExpQ, expType, expBudget, expSeason],
   );
 
   const openDynamicPlace = (e) => {

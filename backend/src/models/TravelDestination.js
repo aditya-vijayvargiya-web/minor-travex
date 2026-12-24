@@ -80,7 +80,10 @@ const travelDestinationSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const { attachCacheInvalidation } = require('../services/cache/invalidationHub');
+
 travelDestinationSchema.index({ destinationTypes: 1, budgetTier: 1 });
 travelDestinationSchema.index({ bestSeasons: 1 });
+attachCacheInvalidation(travelDestinationSchema, 'public');
 
 module.exports = mongoose.model('TravelDestination', travelDestinationSchema);

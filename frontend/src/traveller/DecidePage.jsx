@@ -373,7 +373,13 @@ export default function DecidePage() {
   const resultsRef = useRef(null);
   const ranInitial = useRef('');
 
+  const searchAbortRef = useRef(null);
+  useEffect(() => () => { searchAbortRef.current?.abort(); }, []);
+
   const run = async (p, interpretation) => {
+    searchAbortRef.current?.abort();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    searchAbortRef.current = ctrl;
     const cleanPrefs = { ...p };
     delete cleanPrefs._showAgeErrors;
     if (cleanPrefs.travellers && Array.isArray(cleanPrefs.travellerAges)) {
@@ -386,11 +392,12 @@ export default function DecidePage() {
     }
     setState({ status: 'loading' });
     try {
-      const data = await searchDiscovery(cleanPrefs);
+      const data = await searchDiscovery(cleanPrefs, ctrl ? { signal: ctrl.signal } : undefined);
       setPrefsState(data.prefs);
       setState({ status: 'done', data, interpretation });
       requestAnimationFrame(() => resultsRef.current?.focus());
     } catch (error) {
+      if (error?.name === 'CanceledError' || error?.name === 'AbortError' || error?.code === 'ERR_CANCELED') return;
       setState({ status: 'error', error, retry: () => run(cleanPrefs, interpretation) });
     }
   };
@@ -398,12 +405,16 @@ export default function DecidePage() {
   const setPrefs = (next, search) => { setPrefsState(next); if (search) run(next, state.interpretation && { ...state.interpretation, notice: undefined }); };
 
   const onInterpret = async (text) => {
+    searchAbortRef.current?.abort();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    searchAbortRef.current = ctrl;
     setState({ status: 'loading', phase: 'interpret' });
     try {
-      const interpretation = await interpretRequest(text);
+      const interpretation = await interpretRequest(text, ctrl ? { signal: ctrl.signal } : undefined);
       setEditing(false);
       await run(interpretation.prefs, interpretation);
     } catch (error) {
+      if (error?.name === 'CanceledError' || error?.name === 'AbortError' || error?.code === 'ERR_CANCELED') return;
       setState({ status: 'error', error, retry: () => onInterpret(text) });
     }
   };

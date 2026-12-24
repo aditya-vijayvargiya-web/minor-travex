@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -12,7 +12,7 @@ import useAsync from '../lib/useAsync';
 import { useAuth } from '../lib/auth';
 import { Button, Badge, SafeImage, Spinner, EmptyState, Notice, Modal, Select, Textarea, cx } from '../components/ui';
 import ShareTripModal from '../components/ShareTripModal';
-import TripMap from '../components/TripMap';
+const TripMap = lazy(() => import('../components/TripMap'));
 import DestinationWeatherCard from '../components/DestinationWeatherCard';
 import RoutePriceComparison from '../components/RoutePriceComparison';
 import TravellerAgesField from '../components/TravellerAgesField';
@@ -696,14 +696,16 @@ function TripDetailView({ trip }) {
                 )}
               </div>
               {(trip.coordinates || trip.pickupCoordinates || trip.routeStops?.length > 0) && (
-                <TripMap
-                  className="mt-6"
-                  destination={trip.destination}
-                  destinationCoords={trip.coordinates}
-                  pickupLabel={trip.startLocation || t('common:map.pickup')}
-                  pickupCoords={trip.pickupCoordinates}
-                  stops={trip.routeStops}
-                />
+                <Suspense fallback={<div className="mt-6 h-[280px] animate-pulse rounded-2xl bg-sand" />}>
+                  <TripMap
+                    className="mt-6"
+                    destination={trip.destination}
+                    destinationCoords={trip.coordinates}
+                    pickupLabel={trip.startLocation || t('common:map.pickup')}
+                    pickupCoords={trip.pickupCoordinates}
+                    stops={trip.routeStops}
+                  />
+                </Suspense>
               )}
               {trip.departures.length > 0 && (
                 <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">

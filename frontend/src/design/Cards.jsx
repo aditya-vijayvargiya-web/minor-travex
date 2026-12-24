@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -67,7 +68,7 @@ const cityNames = (trip) => (trip.places?.departureCities?.length ? trip.places.
 
 /* TripCard: the information needed to decide is always visible: where, who runs it, from
    where and when, how long, price, and seats from the real inventory. */
-export function TripCard({ trip, className, showCompare = true, reason, caveats, difference, lowestPriceLabel = false }) {
+function TripCardBase({ trip, className, showCompare = true, reason, caveats, difference, lowestPriceLabel = false }) {
   const { t } = useTranslation(['trips', 'common']);
   const paths = usePaths();
   const next = trip.nextDeparture;
@@ -149,6 +150,8 @@ export function TripCard({ trip, className, showCompare = true, reason, caveats,
     </article>
   );
 }
+
+export const TripCard = memo(TripCardBase);
 
 /* DestinationCard: a city or destination with its colour mood. */
 export function DestinationCard({ place, className, tripCount, size = 'md' }) {
