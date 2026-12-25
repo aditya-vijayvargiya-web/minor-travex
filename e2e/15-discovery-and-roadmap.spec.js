@@ -31,7 +31,7 @@ test('Explore Group Trips <-> Plan My Own Trip preserves criteria, AI modifies r
   });
   page.on('pageerror', (err) => consoleErrors.push(String(err)));
 
-  // Verify Explore Ready-Made Trips sidebar & main content area scroll independently without interfering with each other
+  // Verify Explore Ready-Made Trips uses single natural page scroll for results while keeping sticky filter sidebar scrollable when taller than viewport
   await page.goto('/plan?mode=packages');
   await expect(page.locator('article').first()).toBeVisible({ timeout: 15000 });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -42,21 +42,19 @@ test('Explore Group Trips <-> Plan My Own Trip preserves criteria, AI modifies r
   await expect(filterScrollEl).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await filterScrollEl.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true);
-  expect(await mainPanelEl.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true);
+  expect(await mainPanelEl.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
   expect(filterPanelBox).toBeTruthy();
   expect(mainPanelBox).toBeTruthy();
   await page.mouse.move(filterPanelBox.x + 80, filterPanelBox.y + 140);
   await page.mouse.wheel(0, 280);
   await expect.poll(() => filterScrollEl.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  expect(await mainPanelEl.evaluate((el) => el.scrollTop)).toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   const savedFilterScroll = await filterScrollEl.evaluate((el) => el.scrollTop);
   await page.mouse.move(mainPanelBox.x + 180, mainPanelBox.y + 180);
   await page.mouse.wheel(0, 320);
-  await expect.poll(() => mainPanelEl.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   expect(await filterScrollEl.evaluate((el) => el.scrollTop)).toBe(savedFilterScroll);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   // 1. Start at Explore Group Trips (/trips) with real filter criteria
   await page.goto('/trips?city=Indore&q=Manali&maxPrice=25000&maxDays=5&travellers=2');

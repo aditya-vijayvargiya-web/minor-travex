@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Info, MessageSquareText, Mic, RotateCcw, SearchX, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Button, cx } from '../components/ui';
 import TravellerAgesField from '../components/TravellerAgesField';
-import FilterOptimizationPanel from '../components/FilterOptimizationPanel';
 import usePageTitle from '../lib/usePageTitle';
 import { useAssistant } from '../lib/assistantContext';
 import { interpretRequest, searchDiscovery, getMoodOptions, getBudgetOptions, getDurationOptions, prefChips } from '../lib/discover';
@@ -248,15 +247,6 @@ function ResultsBlock({ state, onEdit, onReset, setPrefs }) {
   if (state.status !== 'done') return null;
   const { data, interpretation } = state;
   const chips = prefChips(data.prefs, t, lang);
-  const applyOptimizationPatch = (patch) => {
-    if (!patch || typeof patch !== 'object') return;
-    const merged = Object.fromEntries(
-      Object.entries({ ...data.prefs, ...patch }).filter(
-        ([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0),
-      ),
-    );
-    setPrefs(merged, true);
-  };
   return (
     <div>
       <section aria-labelledby="understood-h" className="rounded-[24px] bg-white p-5 ring-1 ring-line sm:p-6">
@@ -319,13 +309,6 @@ function ResultsBlock({ state, onEdit, onReset, setPrefs }) {
           </form>
         )}
       </section>
-
-      <FilterOptimizationPanel
-        optimization={data.optimization}
-        loading={false}
-        onApplyPatch={applyOptimizationPatch}
-        className="mt-5"
-      />
 
       <section aria-labelledby="results-h" className="mt-8">
         {data.results.length > 0 ? (

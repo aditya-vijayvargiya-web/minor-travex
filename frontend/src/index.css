@@ -176,4 +176,75 @@
   html.flight-cursor [data-cursor-passthrough] {
     cursor: none;
   }
+
+  /* Budget range slider thumbs (shared dual-handle track inside BudgetRangeControl) */
+  .budget-range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+    margin: 0;
+  }
+
+  .budget-range-input::-webkit-slider-runnable-track {
+    height: 8px;
+    background: transparent;
+  }
+
+  .budget-range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    background: #FF6B2B;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 2px 8px rgba(36, 31, 27, 0.24);
+    cursor: grab;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .budget-range-input:hover::-webkit-slider-thumb,
+  .budget-range-input:focus-visible::-webkit-slider-thumb {
+    background: #EA5315;
+    transform: scale(1.08);
+  }
+
+  .budget-range-input:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    background: #CC430B;
+  }
+
+  .budget-range-input::-moz-range-track {
+    height: 8px;
+    background: transparent;
+  }
+
+  .budget-range-input::-moz-range-thumb {
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #FF6B2B;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 2px 8px rgba(36, 31, 27, 0.24);
+    cursor: grab;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .filters-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #E2CBB2 transparent;
+  }
+
+  .filters-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .filters-scroll::-webkit-scrollbar-thumb {
+    background: #E2CBB2;
+    border-radius: 9999px;
+  }
 }

@@ -20,7 +20,7 @@ export function PreferenceSelector({ legend, hint, options, value, onChange, mul
         {options.map((o) => {
           const on = selected(o.value);
           return (
-            <label key={o.value} className={cx('relative inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full font-bold ring-1 transition', size === 'sm' ? 'min-h-11 px-3 py-1.5 text-[13px] sm:min-h-10' : 'min-h-11 px-4 py-1.5 text-sm',
+            <label key={o.value} className={cx('relative inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full font-bold ring-1 transition', size === 'sm' ? 'min-h-9 px-3 py-1.5 text-[13px]' : 'min-h-11 px-4 py-1.5 text-sm',
               'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand',
               on ? 'bg-ink text-white ring-ink' : 'bg-white text-ink ring-line hover:ring-brand-soft')}>
               <input
@@ -96,9 +96,9 @@ export function FilterSelect({ label, value, onChange, children }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-extrabold">{label}</label>
+      <label htmlFor={id} className="block text-sm font-extrabold text-ink">{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3 text-base font-semibold focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10 sm:text-[15px]">
+        className="mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10">
         {children}
       </select>
     </div>

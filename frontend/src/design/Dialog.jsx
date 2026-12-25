@@ -86,7 +86,7 @@ export function Drawer({ open, onClose, title, children, footer, side = 'right' 
         tabIndex={-1}
         className={cx(
           'absolute flex flex-col bg-ivory shadow-lift outline-none',
-          'inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[28px] animate-fade-up',
+          'inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[28px]',
           'sm:inset-y-0 sm:bottom-auto sm:h-full sm:max-h-none sm:w-[400px] sm:rounded-none',
           side === 'right' ? 'sm:left-auto sm:right-0' : 'sm:left-0 sm:right-auto'
         )}
