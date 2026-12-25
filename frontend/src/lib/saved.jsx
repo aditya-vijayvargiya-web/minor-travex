@@ -7,6 +7,37 @@ import { useTranslation } from 'react-i18next';
 import api from './api';
 import { useAuth } from './auth';
 
+let savedCache = null;
+let savedExpiresAt = 0;
+let savedInFlight = null;
+
+export function clearSavedCache() {
+  savedCache = null;
+  savedExpiresAt = 0;
+  savedInFlight = null;
+}
+
+export function getSavedTrips({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && savedCache && savedExpiresAt > now) {
+    return Promise.resolve(savedCache);
+  }
+  if (!force && savedInFlight) {
+    return savedInFlight;
+  }
+  const p = api.get('/saved')
+    .then((data) => {
+      savedCache = data;
+      savedExpiresAt = Date.now() + 8000;
+      return data;
+    })
+    .finally(() => {
+      savedInFlight = null;
+    });
+  savedInFlight = p;
+  return p;
+}
+
 export function useSavedTrips() {
   const { t } = useTranslation('common');
   const { user } = useAuth();
@@ -24,7 +55,7 @@ export function useSavedTrips() {
   useEffect(() => {
     if (!traveller || !userId) return undefined;
     let live = true;
-    api.get('/saved').then((d) => {
+    getSavedTrips().then((d) => {
       if (live) setSavedState({ userId, slugs: new Set(d.slugs || []) });
     }).catch(() => { });
     return () => { live = false; };
@@ -53,6 +84,7 @@ export function useSavedTrips() {
       return { userId, slugs: next };
     });
     try {
+      clearSavedCache();
       if (on) await api.delete(`/saved/${slug}`);
       else await api.put(`/saved/${slug}`);
       toast.success(on ? t('saved.removed') : t('saved.savedFound'));

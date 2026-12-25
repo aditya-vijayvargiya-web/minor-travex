@@ -222,14 +222,14 @@ async function revokeDepartureMembership(departureId, userId, reason = 'Group me
 }
 
 async function setupRedisAdapterIfConfigured(io, env = process.env) {
-  const redisUrl = cleanEnv(env.REDIS_URL || '');
+  const redisUrl = cleanEnv(env.REDIS_URL || env.VALKEY_URL || '');
   if (!redisUrl) {
     adapterMode = 'memory';
     return 'memory';
   }
   try {
     const tls = redisUrl.startsWith('rediss://') ? { rejectUnauthorized: env.REDIS_TLS_REJECT_UNAUTHORIZED !== 'false' } : undefined;
-    const opts = { lazyConnect: true, connectTimeout: 4000, maxRetriesPerRequest: 1, enableOfflineQueue: false, ...(tls ? { tls } : {}) };
+    const opts = { lazyConnect: true, connectTimeout: 4000, commandTimeout: 2000, maxRetriesPerRequest: 1, enableOfflineQueue: false, ...(tls ? { tls } : {}) };
     redisPubClient = new Redis(redisUrl, opts);
     redisSubClient = redisPubClient.duplicate();
     redisPubClient.on('error', () => {});

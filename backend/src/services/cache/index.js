@@ -70,7 +70,7 @@ function scopeUserKey(userId, suffix) {
 }
 
 function resolveRedisUrl(env = process.env) {
-  return cleanEnv(env.REDIS_URL || '');
+  return cleanEnv(env.REDIS_URL || env.VALKEY_URL || '');
 }
 
 async function initRedis({ url, client = null, env = process.env } = {}) {
@@ -95,6 +95,8 @@ async function initRedis({ url, client = null, env = process.env } = {}) {
       const instance = new Redis(targetUrl, {
         lazyConnect: true,
         connectTimeout: 1500,
+        commandTimeout: 1200,
+        keepAlive: 10000,
         maxRetriesPerRequest: 1,
         enableOfflineQueue: false,
         retryStrategy: (times) => {
@@ -150,7 +152,11 @@ async function closeRedis() {
 }
 
 function isRedisReady() {
-  return Boolean(redisClient && (redisReady || redisClient.status === 'ready'));
+  if (!redisClient) return false;
+  if (typeof redisClient.status === 'string') {
+    return redisClient.status === 'ready';
+  }
+  return Boolean(redisReady || redisClient.isReady);
 }
 
 function getRedisClient() {
@@ -172,7 +178,7 @@ async function getJson(key) {
       const raw = await client.get(fullKey);
       if (raw != null) {
         const parsed = JSON.parse(raw);
-        setL1(fullKey, parsed, 30);
+        setL1(fullKey, parsed, 10);
         stats.hits += 1;
         stats.l2Hits += 1;
         return parsed;

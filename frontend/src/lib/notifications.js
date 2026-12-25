@@ -185,6 +185,9 @@ export function subscribeNotificationsFeed(userId, listener, { getRealtimeSocket
         socketHandlers = null;
         customSyncBound = false;
       }
+      boundUserId = '';
+      feedState = { userId: '', items: [], unreadCount: 0 };
+      seenToastIds.clear();
     }
   };
 }

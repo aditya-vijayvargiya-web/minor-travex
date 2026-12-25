@@ -27,6 +27,7 @@ async function start() {
     DB_NAME: 'travex',
     ALLOW_EMBEDDED_DB: '',
     SEED_ON_EMPTY: 'true',
+    AUTO_MIGRATE: 'true',
     JWT_SECRET: 'e2e-only-secret-long-enough-for-production-mode',
     OTP_REQUESTS_PER_15_MIN: process.env.OTP_REQUESTS_PER_15_MIN || '100',
     LOGIN_FAILURES_PER_15_MIN: process.env.LOGIN_FAILURES_PER_15_MIN || '100',

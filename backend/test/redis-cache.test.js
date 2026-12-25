@@ -217,7 +217,7 @@ test('Distributed Redis L2 caching, cross-instance cache reads, prefix invalidat
   const blocked = await runMiddleware();
   assert.equal(blocked.code, 429);
 
-  // Simulated Redis failure must fall back cleanly to L1/fetcher without throwing 500
+  // Simulated Redis failure must fall back cleanly to L1/fetcher/memory rate-limit without throwing 500
   const brokenRedis = createMockRedisClient({ failMode: true });
   await cache.closeRedis();
   cache.clearL1Cache();
@@ -225,4 +225,27 @@ test('Distributed Redis L2 caching, cross-instance cache reads, prefix invalidat
   const fallbackRes = await (await fetch(`${base}/api/india/places`)).json();
   assert.equal(fallbackRes.success, true);
   assert.ok(cache.getCacheStats().errors >= 1);
+
+  const rlFallback = rateLimit({ windowMs: 60000, max: 2, name: 'redis-fallback-test' });
+  const runRlFallback = () => new Promise((resolve) => {
+    const hdr = {};
+    const req = { app: {}, ip: '10.0.0.9' };
+    const res = {
+      statusCode: 200,
+      set(k, v) { hdr[k] = v; },
+      on() {},
+      status(code) { this.statusCode = code; return this; },
+      json(body) { resolve({ code: this.statusCode, hdr, body }); },
+    };
+    rlFallback(req, res, () => resolve({ code: 200, hdr }));
+  });
+  assert.equal((await runRlFallback()).code, 200);
+  assert.equal((await runRlFallback()).code, 200);
+  assert.equal((await runRlFallback()).code, 429);
+
+  // Mid-flight disconnect drops status back to L1 memory without crashing
+  brokenRedis.status = 'end';
+  brokenRedis.isReady = false;
+  assert.equal(cache.isRedisReady(), false);
+  assert.equal(cache.getCacheStats().backend, 'memory');
 });

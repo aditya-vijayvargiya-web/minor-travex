@@ -243,10 +243,12 @@ export async function bootstrapEnvironment({
   if (merged.MONGODB_URI === undefined) merged.MONGODB_URI = '';
   if (merged.ALLOW_EMBEDDED_DB === undefined) merged.ALLOW_EMBEDDED_DB = '';
   setIfUnset('UPLOAD_STORAGE', 'gridfs');
+  setIfUnset('AUTO_MIGRATE', 'false');
+  setIfUnset('FORCE_MIGRATE', 'false');
   setIfUnset('JWT_EXPIRES_IN', '7d');
 
   // Secrets: generate once using crypto.randomBytes, never replace valid existing secrets
-  for (const secretKey of ['JWT_SECRET', 'EMAIL_WEBHOOK_SECRET', 'APP_ENCRYPTION_KEY']) {
+  for (const secretKey of ['JWT_SECRET', 'EMAIL_WEBHOOK_SECRET', 'APP_ENCRYPTION_KEY', 'CSRF_SECRET']) {
     if (!isStrongSecret(merged[secretKey], 32)) {
       merged[secretKey] = generateHexSecret(32);
       changes.push(`generated ${secretKey}`);

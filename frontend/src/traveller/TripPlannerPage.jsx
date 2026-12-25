@@ -243,7 +243,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       checklistState,
     };
     onDraftChange?.(nextDraft);
-  }, [fromText, toText, startDate, daysInput, travellers, activeAges, budgetLimit, style, accommodationType, interests, selectedMode, checklistState, onDraftChange]);
+  }, [fromText, toText, startDate, daysInput, travellers, activeTravellerCount, activeAges, budgetLimit, style, accommodationType, interests, selectedMode, checklistState, onDraftChange]);
 
   const pricingAbortRef = useRef(null);
   const exploreAbortRef = useRef(null);

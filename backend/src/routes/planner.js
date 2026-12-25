@@ -345,30 +345,31 @@ router.post('/itinerary', plannerLimiter, optionalAuth, asyncHandler(async (req,
     catalogCache.wrap('planner:activities', () => TravelActivity.find({}).lean().catch(() => []), { ttlMs: 180_000 }),
   ]);
 
-  const comparison = await compareRouteModes({
-    origin,
-    destination,
-    route,
-    startDate,
-    travellers: nTrav,
-    travellerProfile,
-    preference: style,
-    lang,
-  });
-
-  const addOns = await getDynamicAddOns({
-    location: destination,
-    exploreData,
-    days: nDays,
-    travellers: nTrav,
-    travellerProfile,
-    style,
-    accommodationType,
-    interests,
-    startDate,
-    endDate,
-    lang,
-  });
+  const [comparison, addOns] = await Promise.all([
+    compareRouteModes({
+      origin,
+      destination,
+      route,
+      startDate,
+      travellers: nTrav,
+      travellerProfile,
+      preference: style,
+      lang,
+    }),
+    getDynamicAddOns({
+      location: destination,
+      exploreData,
+      days: nDays,
+      travellers: nTrav,
+      travellerProfile,
+      style,
+      accommodationType,
+      interests,
+      startDate,
+      endDate,
+      lang,
+    }),
+  ]);
 
   const hasExplicitMode = ['flight', 'train', 'bus', 'cab', 'self_drive'].includes(preferredTransport);
   const cheapestModeKey = comparison.recommendations?.cheapest?.mode;

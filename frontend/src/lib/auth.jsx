@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import toast from 'react-hot-toast';
 import i18n, { ensureLanguageResources } from '../i18n';
 import api from './api';
+import { clearCatalogCache } from './catalog';
+import { clearGroupsCache } from './groups';
+import { clearSavedCache } from './saved';
 import { usePreferences } from './preferences';
 
 const AuthContext = createContext(null);
@@ -93,24 +96,36 @@ export function AuthProvider({ children }) {
     refresh,
     updateUser,
     login: async (identifier, password) => {
+      clearGroupsCache();
+      clearCatalogCache();
+      clearSavedCache();
       const u = await api.post('/auth/login', { identifier, password });
       const resolved = applyLoginLanguage(u);
       setUser(resolved);
       return resolved;
     },
     loginWithPhoneOtp: async (phone, otp) => {
+      clearGroupsCache();
+      clearCatalogCache();
+      clearSavedCache();
       const u = await api.post('/auth/login/phone/verify-otp', { phone, otp });
       const resolved = applyLoginLanguage(u);
       setUser(resolved);
       return resolved;
     },
     loginWithEmailOtp: async (email, otp) => {
+      clearGroupsCache();
+      clearCatalogCache();
+      clearSavedCache();
       const u = await api.post('/auth/login/email/verify-otp', { email, otp });
       const resolved = applyLoginLanguage(u);
       setUser(resolved);
       return resolved;
     },
     loginWithGoogle: async (tokenOrPayload, role, preferredLanguage, approvalToken) => {
+      clearGroupsCache();
+      clearCatalogCache();
+      clearSavedCache();
       const tokenBody = typeof tokenOrPayload === 'string'
         ? { credential: tokenOrPayload }
         : {
@@ -128,6 +143,9 @@ export function AuthProvider({ children }) {
       return resolved;
     },
     register: async (data) => {
+      clearGroupsCache();
+      clearCatalogCache();
+      clearSavedCache();
       const payload = {
         ...data,
         preferences: {
@@ -144,6 +162,9 @@ export function AuthProvider({ children }) {
       try {
         await api.post('/auth/logout');
       } finally {
+        clearGroupsCache();
+        clearCatalogCache();
+        clearSavedCache();
         setUser(null);
         try {
           window.google?.accounts?.id?.disableAutoSelect?.();
@@ -159,6 +180,9 @@ export function AuthProvider({ children }) {
       try {
         await api.post('/auth/logout-all');
       } finally {
+        clearGroupsCache();
+        clearCatalogCache();
+        clearSavedCache();
         setUser(null);
         try {
           window.google?.accounts?.id?.disableAutoSelect?.();

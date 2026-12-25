@@ -15,6 +15,7 @@ import { money, dateRange, daysUntil, dateTime } from '../lib/format';
 import { nameError, optionalPhoneError, safeEmailError, PHONE_MAX_LENGTH } from '../lib/validation';
 import { NEXT_STEP } from '../design/BookingProgress';
 import { getMyGroups } from '../lib/groups';
+import { getSavedTrips } from '../lib/saved';
 import { TripCard } from '../design/Cards';
 import { GridSkeleton } from '../design/Feedback';
 import ShareTripModal from '../components/ShareTripModal';
@@ -392,7 +393,7 @@ export default function MyTripsPage() {
   };
 
   const { data, loading, error, reload } = useAsync(() => api.get('/bookings/mine'), []);
-  const saved = useAsync(() => api.get('/saved'), []);
+  const saved = useAsync(getSavedTrips, []);
   const planned = useAsync(getSavedPlans, []);
   const dashboard = useAsync(() => api.get('/auth/dashboard'), []);
   const chats = useAsync(getMyGroups, []);

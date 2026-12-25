@@ -166,8 +166,17 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
 
   const canUseServerCache = process.env.NODE_ENV !== 'test';
   const isAnonymousRequest = !req.user && !req.headers.cookie?.includes('token=') && !req.headers.authorization;
+  const canonicalKeys = [
+    'available', 'category', 'city', 'cursor', 'departureCity', 'destination',
+    'from', 'landscape', 'limit', 'maxDays', 'maxPrice', 'minDays', 'minPrice',
+    'optimize', 'page', 'place', 'q', 'returnDate', 'slugs', 'sort', 'to', 'travellers',
+  ];
   const cacheSig = canUseServerCache
-    ? Object.keys(req.query).sort().map((k) => `${k}=${String(req.query[k])}`).join('&')
+    ? canonicalKeys
+      .map((k) => [k, String(req.query[k] ?? '').trim()])
+      .filter(([, v]) => v !== '')
+      .map(([k, v]) => `${k}=${v}`)
+      .join('&')
     : '';
   const data = canUseServerCache
     ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 60, fetcher: fetchPayload })

@@ -42,9 +42,11 @@ function compression({ threshold = 1024, level = 4 } = {}) {
 
     let state = 'pending'; // 'pending' | 'pass' | 'compress'
     let stream = null;
+    let needDrain = false;
     let firstArg = null;
 
     const shouldBypass = (singleChunk) => {
+      if (res.headersSent) return true;
       if (res.statusCode === 204 || res.statusCode === 304) return true;
       if (res.getHeader('Content-Encoding')) return true;
       const cacheCtrl = String(res.getHeader('Cache-Control') || '').toLowerCase();
@@ -77,8 +79,20 @@ function compression({ threshold = 1024, level = 4 } = {}) {
           stream.pause();
         }
       });
+      stream.on('drain', () => {
+        if (needDrain) {
+          needDrain = false;
+          res.emit('drain');
+        }
+      });
       res.on('drain', () => {
         if (stream && !stream.destroyed) stream.resume();
+      });
+      res.on('close', () => {
+        if (stream && !stream.destroyed) stream.destroy();
+      });
+      stream.on('error', () => {
+        if (!res.writableEnded) origEnd();
       });
       stream.on('end', () => {
         origEnd();
@@ -101,7 +115,9 @@ function compression({ threshold = 1024, level = 4 } = {}) {
       const buf = Buffer.isBuffer(chunk)
         ? chunk
         : Buffer.from(String(chunk), typeof enc === 'string' ? enc : 'utf8');
-      return stream.write(buf, cb);
+      const ok = stream.write(buf, cb);
+      if (!ok) needDrain = true;
+      return ok;
     };
 
     res.end = (chunk, enc, cb) => {
