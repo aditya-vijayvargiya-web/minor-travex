@@ -5,6 +5,7 @@ const { cleanEnv } = require('./sentinel');
 
 let memoryServer = null;
 let connectInFlight = null;
+let indexesSyncedOnce = false;
 let dbTopology = {
   mode: null,
   topology: 'unknown',
@@ -13,6 +14,61 @@ let dbTopology = {
   maxWireVersion: null,
 };
 let warnedStandaloneTx = false;
+
+async function syncModelIndexes({ force = false } = {}) {
+  if (indexesSyncedOnce && !force) return;
+  const models = require('../models');
+  await Promise.all(
+    [
+      models.Operator,
+      models.Place,
+      models.Landscape,
+      models.User,
+      models.UserNotification,
+      models.TripPackage,
+      models.TripDeparture,
+      models.Booking,
+      models.PaymentRecord,
+      models.PaymentOrder,
+      models.RefundRecord,
+      models.Review,
+      models.RateLimitBucket,
+      models.TrustedContact,
+      models.SharedTrip,
+      models.NotificationLog,
+      models.AuditLog,
+      models.SearchLog,
+      models.ListingView,
+      models.TripGroup,
+      models.GroupMember,
+      models.GroupMessage,
+      models.SavedItinerary,
+      models.ExternalCache,
+      models.GeoLocation,
+      models.TravelDestination,
+      models.TourismStatistic,
+      models.AttractionPoi,
+    ]
+      .filter(Boolean)
+      .map((M) => M.init().catch(async (err) => {
+        if (err?.code === 85 || /existing index has the same name/i.test(String(err?.message))) {
+          const match = String(err.message).match(/name:\s*"([^"]+)"/);
+          if (match?.[1]) {
+            try {
+              await M.collection.dropIndex(match[1]);
+              await M.init();
+              return;
+            } catch (retryErr) {
+              console.warn(`[db] ${M.modelName} indexes not built: ${retryErr.message}`);
+              return;
+            }
+          }
+        }
+        console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`);
+      }))
+  );
+  indexesSyncedOnce = true;
+}
 
 const { execFileSync } = require('child_process');
 
@@ -123,14 +179,15 @@ async function connectDB() {
   }
 
   const isServerless = Boolean(process.env.VERCEL);
+  const isProd = process.env.NODE_ENV === 'production';
   const baseOpts = {
-    serverSelectionTimeoutMS: isServerless ? 8000 : 30000,
-    connectTimeoutMS: isServerless ? 10000 : 30000,
+    serverSelectionTimeoutMS: isServerless ? 8000 : 15000,
+    connectTimeoutMS: isServerless ? 10000 : 15000,
     socketTimeoutMS: isServerless ? 45000 : 60000,
     heartbeatFrequencyMS: isServerless ? 10000 : 30000,
     serverMonitoringMode: 'poll',
     maxPoolSize: isServerless ? 5 : 15,
-    minPoolSize: isServerless ? 0 : 2,
+    minPoolSize: isServerless ? 0 : 1,
     maxIdleTimeMS: isServerless ? 30000 : 120000,
     family: 4,
     retryReads: true,
@@ -157,59 +214,10 @@ async function connectDB() {
     }
   }
   console.log(`[db] connected (${mode}) → ${mongoose.connection.name}`);
-  // Build critical indexes on startup (skipped during Vercel cold starts unless SYNC_INDEXES_ON_COLD_START=true;
-  // indexes already exist in Atlas and are verified by server boot / `npm run migrate`).
-  if (!process.env.VERCEL || process.env.SYNC_INDEXES_ON_COLD_START === 'true') {
-    const models = require('../models');
-    await Promise.all(
-      [
-        models.Operator,
-        models.Place,
-        models.Landscape,
-        models.User,
-        models.UserNotification,
-        models.TripPackage,
-        models.TripDeparture,
-        models.Booking,
-        models.PaymentRecord,
-        models.PaymentOrder,
-        models.RefundRecord,
-        models.Review,
-        models.RateLimitBucket,
-        models.TrustedContact,
-        models.SharedTrip,
-        models.NotificationLog,
-        models.AuditLog,
-        models.SearchLog,
-        models.ListingView,
-        models.TripGroup,
-        models.GroupMember,
-        models.GroupMessage,
-        models.SavedItinerary,
-        models.ExternalCache,
-        models.GeoLocation,
-        models.TravelDestination,
-        models.TourismStatistic,
-        models.AttractionPoi,
-      ]
-        .filter(Boolean)
-        .map((M) => M.init().catch(async (err) => {
-          if (err?.code === 85 || /existing index has the same name/i.test(String(err?.message))) {
-            const match = String(err.message).match(/name:\s*"([^"]+)"/);
-            if (match?.[1]) {
-              try {
-                await M.collection.dropIndex(match[1]);
-                await M.init();
-                return;
-              } catch (retryErr) {
-                console.warn(`[db] ${M.modelName} indexes not built: ${retryErr.message}`);
-                return;
-              }
-            }
-          }
-          console.warn(`[db] ${M.modelName} indexes not built: ${err.message}`);
-        }))
-    );
+  // Build critical indexes synchronously in dev/test; in production (Render/Vercel) run in background
+  // unless SYNC_INDEXES_ON_COLD_START=true so initial requests are never blocked on 28 index checks.
+  if (process.env.SYNC_INDEXES_ON_COLD_START === 'true' || (!isServerless && !isProd)) {
+    await syncModelIndexes();
   }
   try {
     const hello = await mongoose.connection.db.admin().command({ hello: 1 });
@@ -277,6 +285,7 @@ async function runInTransaction(fn, { session: outerSession = null, requireTrans
 
 async function disconnectDB() {
   await mongoose.disconnect();
+  indexesSyncedOnce = false;
   dbTopology = { mode: null, topology: 'unknown', supportsTransactions: false, memberCount: 0, maxWireVersion: null };
   warnedStandaloneTx = false;
   if (memoryServer) {
@@ -297,4 +306,4 @@ async function ensureDbConnected() {
   return connectInFlight;
 }
 
-module.exports = { connectDB, ensureDbConnected, disconnectDB, embeddedAllowed, getDbTopology, supportsTransactions, runInTransaction };
+module.exports = { connectDB, ensureDbConnected, disconnectDB, syncModelIndexes, embeddedAllowed, getDbTopology, supportsTransactions, runInTransaction };

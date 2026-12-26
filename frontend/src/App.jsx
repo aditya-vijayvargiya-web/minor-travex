@@ -11,7 +11,8 @@ import { useSavedTrips } from './lib/saved';
 import { RequireRole } from './components/Guards';
 import { Button, Spinner } from './components/ui';
 import { AssistantProvider } from './lib/assistantContext';
-import { CLIENT_VERSION_META } from './lib/api';
+import { CLIENT_VERSION_META, resolveApiOrigin } from './lib/api';
+import ServerWakeupBanner from './components/ServerWakeupBanner';
 
 const FlightCursor = lazy(() => import('./components/FlightCursor'));
 const VoiceAssistantWidget = lazy(() => import('./components/assistant/VoiceAssistantWidget'));
@@ -138,9 +139,21 @@ class RouteChunkErrorBoundary extends Component {
 }
 
 export default function App() {
+  useEffect(() => {
+    const origin = resolveApiOrigin();
+    if (!origin || typeof document === 'undefined') return;
+    if (document.querySelector(`link[rel="preconnect"][href="${origin}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'preconnect';
+    link.href = origin;
+    link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+  }, []);
+
   return (
     <AssistantProvider>
       <ScrollToTop />
+      <ServerWakeupBanner />
       <RouteChunkErrorBoundary>
         <Suspense fallback={<div className="pt-32"><Spinner /></div>}>
           <Routes>

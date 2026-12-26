@@ -12,9 +12,33 @@ function isCompressibleType(contentType) {
 function chooseEncoding(header = '') {
   const raw = String(header || '').toLowerCase();
   if (!raw) return '';
+  if (/\bbr\b/.test(raw)) return 'br';
   if (/\bgzip\b/.test(raw)) return 'gzip';
   if (/\bdeflate\b/.test(raw)) return 'deflate';
   return '';
+}
+
+function createCompressStream(encoding, level) {
+  if (encoding === 'br') {
+    return zlib.createBrotliCompress({
+      params: { [zlib.constants.BROTLI_PARAM_QUALITY]: Math.min(6, Math.max(1, level)) },
+    });
+  }
+  return encoding === 'gzip'
+    ? zlib.createGzip({ level })
+    : zlib.createDeflate({ level });
+}
+
+function compressBuffer(encoding, buf, level, cb) {
+  if (encoding === 'br') {
+    return zlib.brotliCompress(
+      buf,
+      { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: Math.min(6, Math.max(1, level)) } },
+      cb,
+    );
+  }
+  const fn = encoding === 'gzip' ? zlib.gzip : zlib.deflate;
+  return fn(buf, { level }, cb);
 }
 
 function appendVary(res) {
@@ -71,9 +95,7 @@ function compression({ threshold = 1024, level = 4 } = {}) {
       appendVary(res);
       res.removeHeader('Content-Length');
       res.setHeader('Content-Encoding', encoding);
-      stream = encoding === 'gzip'
-        ? zlib.createGzip({ level })
-        : zlib.createDeflate({ level });
+      stream = createCompressStream(encoding, level);
       stream.on('data', (chunk) => {
         if (!origWrite(chunk)) {
           stream.pause();
@@ -155,9 +177,8 @@ function compression({ threshold = 1024, level = 4 } = {}) {
         appendVary(res);
         res.removeHeader('Content-Length');
         res.setHeader('Content-Encoding', encoding);
-        const fn = encoding === 'gzip' ? zlib.gzip : zlib.deflate;
         state = 'compress';
-        fn(buf, { level }, (err, compressed) => {
+        compressBuffer(encoding, buf, level, (err, compressed) => {
           if (err) {
             res.removeHeader('Content-Encoding');
             origEnd(buf, undefined, callback);

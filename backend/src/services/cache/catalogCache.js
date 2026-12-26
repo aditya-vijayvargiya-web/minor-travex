@@ -8,6 +8,11 @@ onInvalidate('public', () => {
   catalogCache.clear();
 });
 
+onInvalidate('departures', () => {
+  catalogCache.clearByPrefix('trips:catalogLight');
+  catalogCache.clearByPrefix('trips:listAll:');
+});
+
 module.exports = {
   catalogCache,
   clearCatalogCache: () => catalogCache.clear(),

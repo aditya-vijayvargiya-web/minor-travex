@@ -86,8 +86,8 @@ async function tripsFor(placeIds, field = 'destinationRefs') {
 }
 
 // GET /api/india/places: every published place (summary), for search suggestions.
-router.get('/places', asyncHandler(async (req, res) => {
-  const data = await wrapCached('india:places', {
+async function getPlacesSummaryData() {
+  return wrapCached('india:places', {
     ttlSec: indiaTtl(),
     fetcher: async () => {
       const places = await Place.find(PUBLISHED, 'slug name kind placeType state featured aliases theme landscapes').sort({ featured: -1, order: 1, name: 1 }).populate('landscapes', 'slug').lean();
@@ -104,6 +104,10 @@ router.get('/places', asyncHandler(async (req, res) => {
       }));
     },
   });
+}
+
+router.get('/places', asyncHandler(async (req, res) => {
+  const data = await getPlacesSummaryData();
   res.json({ success: true, data });
 }));
 
@@ -123,7 +127,7 @@ async function loadPublishedPackageRefs(extraFilter = {}, projection = '_id dest
 }
 
 // GET /api/india/landscapes: the six themes with honest counts (derived live to prevent stale trip counts).
-router.get('/landscapes', asyncHandler(async (req, res) => {
+async function getLandscapesData() {
   const compute = async () => {
     const [landscapes, places, pkgs] = await Promise.all([
       Landscape.find(PUBLISHED).sort({ order: 1 }).lean(),
@@ -135,9 +139,13 @@ router.get('/landscapes', asyncHandler(async (req, res) => {
       return { ...landscapeOut(l), placeCount: ids.size, tripCount: pkgs.filter((p) => hasAny(p.destinationRefs, ids)).length };
     });
   };
-  const data = process.env.NODE_ENV === 'test'
-    ? await compute()
-    : await wrapCached('india:landscapes', { ttlSec: indiaTtl(), fetcher: compute });
+  return process.env.NODE_ENV === 'test'
+    ? compute()
+    : wrapCached('india:landscapes', { ttlSec: indiaTtl(), fetcher: compute });
+}
+
+router.get('/landscapes', asyncHandler(async (req, res) => {
+  const data = await getLandscapesData();
   res.json({ success: true, data });
 }));
 
@@ -158,7 +166,7 @@ router.get('/landscapes/:slug', asyncHandler(async (req, res) => {
 }));
 
 // GET /api/india/cities: the curated city directory with live trip counts.
-router.get('/cities', asyncHandler(async (req, res) => {
+async function getCitiesData() {
   const compute = async () => {
     const cities = await Place.find({ kind: 'city', featured: true, ...PUBLISHED }, PLACE_SUMMARY).sort({ order: 1 }).lean();
     const cityIds = cities.map((c) => c._id);
@@ -171,9 +179,101 @@ router.get('/cities', asyncHandler(async (req, res) => {
     const count = (field, id) => pkgs.filter((p) => hasAny(p[field], new Set([String(id)]))).length;
     return cities.map((c) => ({ ...placeOut(c), tripCounts: { to: count('destinationRefs', c._id), from: count('departureCityRefs', c._id) } }));
   };
-  const data = process.env.NODE_ENV === 'test'
-    ? await compute()
-    : await wrapCached('india:cities', { ttlSec: indiaTtl(), fetcher: compute });
+  return process.env.NODE_ENV === 'test'
+    ? compute()
+    : wrapCached('india:cities', { ttlSec: indiaTtl(), fetcher: compute });
+}
+
+router.get('/cities', asyncHandler(async (req, res) => {
+  const data = await getCitiesData();
+  res.json({ success: true, data });
+}));
+
+const FEATURED_STORY_SLUGS = ['jaipur', 'varanasi', 'delhi', 'mumbai'];
+
+// GET /api/india/explore-bundle: single cached payload for Explore India page (avoids 13+ round-trips).
+async function getExploreBundleData() {
+  const compute = async () => {
+    const [rawLandscapes, allPlaces, allCards] = await Promise.all([
+      Landscape.find(PUBLISHED).sort({ order: 1 }).lean(),
+      Place.find(PUBLISHED, `${PLACE_SUMMARY} aliases highlights nearby order`).sort({ featured: -1, order: 1, name: 1 }).lean(),
+      listCards({}),
+    ]);
+
+    const landscapeById = new Map(rawLandscapes.map((l) => [String(l._id), l]));
+    const placeById = new Map(allPlaces.map((p) => [String(p._id), p]));
+    const placeBySlug = new Map(allPlaces.map((p) => [p.slug, p]));
+
+    const cardsForPlaceIds = (idSet, field = 'destinationRefs') => (
+      allCards
+        .filter((r) => (r.pkg?.[field] || []).some((id) => idSet.has(String(id))))
+        .map((r) => r.card)
+    );
+
+    const landscapes = [];
+    const chapters = [];
+    for (const l of rawLandscapes) {
+      const lid = String(l._id);
+      const lPlaces = allPlaces.filter((p) => (p.landscapes || []).some((id) => String(id) === lid));
+      const lPlaceIds = new Set(lPlaces.map((p) => String(p._id)));
+      const trips = cardsForPlaceIds(lPlaceIds, 'destinationRefs');
+      const base = landscapeOut(l);
+      landscapes.push({ ...base, placeCount: lPlaceIds.size, tripCount: trips.length });
+      chapters.push({ ...base, places: lPlaces.map(placeOut), trips });
+    }
+
+    const cities = allPlaces
+      .filter((p) => p.kind === 'city' && p.featured)
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map((c) => {
+        const cid = new Set([String(c._id)]);
+        return {
+          ...placeOut(c),
+          tripCounts: {
+            to: cardsForPlaceIds(cid, 'destinationRefs').length,
+            from: cardsForPlaceIds(cid, 'departureCityRefs').length,
+          },
+        };
+      });
+
+    const stories = FEATURED_STORY_SLUGS
+      .map((slug) => placeBySlug.get(slug))
+      .filter(Boolean)
+      .map((p) => {
+        const nearbyDocs = (p.nearby || []).map((id) => placeById.get(String(id))).filter(Boolean);
+        const to = cardsForPlaceIds(new Set([String(p._id)]), 'destinationRefs');
+        const from = p.kind === 'city' ? cardsForPlaceIds(new Set([String(p._id)]), 'departureCityRefs') : [];
+        const nearbyTrips = nearbyDocs.length
+          ? cardsForPlaceIds(new Set(nearbyDocs.map((n) => String(n._id))), 'destinationRefs')
+          : [];
+        const seen = new Set(to.map((tr) => String(tr._id)));
+        return {
+          ...placeOut(p),
+          aliases: p.aliases,
+          highlights: p.highlights,
+          landscapes: (p.landscapes || [])
+            .map((id) => landscapeById.get(String(id)))
+            .filter(Boolean)
+            .map((l) => ({ slug: l.slug, name: l.name, palette: l.palette })),
+          nearby: nearbyDocs.map(placeOut),
+          relatedPackages: {
+            to,
+            from,
+            nearby: nearbyTrips.filter((tr) => !seen.has(String(tr._id))),
+          },
+        };
+      });
+
+    return { landscapes, chapters, cities, stories };
+  };
+
+  return process.env.NODE_ENV === 'test'
+    ? compute()
+    : wrapCached('india:explore_bundle', { ttlSec: indiaTtl(), fetcher: compute });
+}
+
+router.get('/explore-bundle', asyncHandler(async (req, res) => {
+  const data = await getExploreBundleData();
   res.json({ success: true, data });
 }));
 
@@ -211,5 +311,10 @@ router.get('/places/:slug', asyncHandler(async (req, res) => {
     : await wrapCached(`india:place:${slug}`, { ttlSec: indiaTtl(), fetcher: compute });
   res.json({ success: true, data });
 }));
+
+router.getPlacesSummaryData = getPlacesSummaryData;
+router.getLandscapesData = getLandscapesData;
+router.getCitiesData = getCitiesData;
+router.getExploreBundleData = getExploreBundleData;
 
 module.exports = router;

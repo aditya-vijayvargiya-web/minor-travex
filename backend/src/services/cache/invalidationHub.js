@@ -3,6 +3,7 @@
 
 const listeners = {
   public: new Set(),
+  departures: new Set(),
   users: new Set(),
   operators: new Set(),
   bookings: new Set(),

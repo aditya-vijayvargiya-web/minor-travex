@@ -6,7 +6,7 @@ const { listCards, publicOperator } = require('../services/trips');
 const { wrapCached } = require('../services/cache');
 const { reqMsg } = require('../locales/messages');
 
-router.get('/', asyncHandler(async (req, res) => {
+async function getOrganisersListData() {
   const compute = async () => {
     const ops = await Operator.find({ status: 'approved' }).sort({ verifiedAt: -1, createdAt: 1 }).limit(24).lean();
     const counts = await TripPackage.aggregate([
@@ -21,9 +21,13 @@ router.get('/', asyncHandler(async (req, res) => {
       tripCount: cm.get(String(op._id)) || 0,
     }));
   };
-  const data = process.env.NODE_ENV === 'test'
-    ? await compute()
-    : await wrapCached('trips:organisers_list', { ttlSec: 120, fetcher: compute });
+  return process.env.NODE_ENV === 'test'
+    ? compute()
+    : wrapCached('trips:organisers_list', { ttlSec: 120, fetcher: compute });
+}
+
+router.get('/', asyncHandler(async (req, res) => {
+  const data = await getOrganisersListData();
   res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
   res.json({ success: true, data });
 }));
@@ -62,4 +66,5 @@ router.get('/:slug', asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 }));
 
+router.getOrganisersListData = getOrganisersListData;
 module.exports = router;

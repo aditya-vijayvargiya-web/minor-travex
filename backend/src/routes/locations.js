@@ -15,6 +15,7 @@ const { reqMsg } = require('../locales/messages');
 
 const ALLOWED_WIKI_IMAGE_HOSTS = new Set(['thumb.wikimedia.org', 'upload.wikimedia.org']);
 const WIKI_IMAGE_CACHE = new Map();
+const WIKI_IMAGE_INFLIGHT = new Map();
 const MAX_WIKI_CACHE_ENTRIES = 180;
 const WIKI_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -32,23 +33,14 @@ function parseSafeWikimediaImageUrl(rawUrl) {
   }
 }
 
-async function fetchWikimediaImageWithCache(safeUrl, attempt = 0) {
-  const cached = WIKI_IMAGE_CACHE.get(safeUrl);
-  if (cached && cached.expiresAt > Date.now()) {
-    // Refresh insertion order for lightweight LRU behavior
-    WIKI_IMAGE_CACHE.delete(safeUrl);
-    WIKI_IMAGE_CACHE.set(safeUrl, cached);
-    return cached;
-  }
-  WIKI_IMAGE_CACHE.delete(safeUrl);
-
+async function fetchWikimediaImageUncached(safeUrl, attempt = 0) {
   const res = await fetch(safeUrl, {
     headers: { 'User-Agent': DEFAULT_USER_AGENT },
     signal: AbortSignal.timeout(8000),
   });
   if ((res.status === 429 || res.status === 503) && attempt === 0) {
     await new Promise((r) => setTimeout(r, 650));
-    return fetchWikimediaImageWithCache(safeUrl, 1);
+    return fetchWikimediaImageUncached(safeUrl, 1);
   }
   if (!res.ok) return null;
   const contentType = res.headers.get('content-type') || 'image/jpeg';
@@ -62,6 +54,26 @@ async function fetchWikimediaImageWithCache(safeUrl, attempt = 0) {
   }
   WIKI_IMAGE_CACHE.set(safeUrl, entry);
   return entry;
+}
+
+async function fetchWikimediaImageWithCache(safeUrl) {
+  const cached = WIKI_IMAGE_CACHE.get(safeUrl);
+  if (cached && cached.expiresAt > Date.now()) {
+    // Refresh insertion order for lightweight LRU behavior
+    WIKI_IMAGE_CACHE.delete(safeUrl);
+    WIKI_IMAGE_CACHE.set(safeUrl, cached);
+    return cached;
+  }
+  WIKI_IMAGE_CACHE.delete(safeUrl);
+
+  if (WIKI_IMAGE_INFLIGHT.has(safeUrl)) {
+    return WIKI_IMAGE_INFLIGHT.get(safeUrl);
+  }
+  const p = fetchWikimediaImageUncached(safeUrl).finally(() => {
+    WIKI_IMAGE_INFLIGHT.delete(safeUrl);
+  });
+  WIKI_IMAGE_INFLIGHT.set(safeUrl, p);
+  return p;
 }
 const { msg } = require('../locales/messages');
 

@@ -11,7 +11,7 @@ import TravellerAgesField from '../components/TravellerAgesField';
 import useAsync from '../lib/useAsync';
 import usePageTitle from '../lib/usePageTitle';
 import { clampFutureDate, todayInputDate } from '../lib/format';
-import { listTrips, getLandscapes, getCities, getOrganisers } from '../lib/catalog';
+import { getHomeBundle } from '../lib/catalog';
 import { TripCard, DestinationCard, LandscapeTile } from '../design/Cards';
 import { GridSkeleton, ErrorState, EmptyState, Bone, DemoBadge } from '../design/Feedback';
 import { usePaths } from '../design/context';
@@ -407,14 +407,15 @@ export default function HomePage() {
   const paths = usePaths();
   const hero = useRef(null);
   useSceneMotion(hero);
-  const trips = useAsync(() => listTrips({ available: true, limit: 6, optimize: false }), []);
-  const landscapes = useAsync(getLandscapes, []);
-  const cities = useAsync(getCities, []);
-  const organisers = useAsync(getOrganisers, []);
-  const hasDemo = trips.data?.items.some((tr) => tr.isDemo);
-  const failed = [trips, landscapes, cities].filter((x) => x.error);
-  const outage = failed.length > 1;
-  const retryAll = () => failed.forEach((x) => x.reload());
+  const home = useAsync(getHomeBundle, []);
+  const trips = { loading: home.loading, error: home.error, data: home.data?.trips, reload: home.reload };
+  const landscapes = { loading: home.loading, error: home.error, data: home.data?.landscapes, reload: home.reload };
+  const cities = { loading: home.loading, error: home.error, data: home.data?.cities, reload: home.reload };
+  const organisers = { loading: home.loading, error: home.error, data: home.data?.organisers, reload: home.reload };
+  const hasDemo = trips.data?.items?.some((tr) => tr.isDemo);
+  const failed = home.error ? [home] : [];
+  const outage = Boolean(home.error);
+  const retryAll = home.reload;
 
   return (
     <>

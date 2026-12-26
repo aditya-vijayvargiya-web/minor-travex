@@ -207,9 +207,9 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
 }));
 
 // GET /api/trips/meta — facets for filters and the destinations page (Redis/L1 cached).
-router.get('/meta', asyncHandler(async (req, res) => {
+async function getTripsMetaData() {
   const ttlSec = Math.max(10, Number(process.env.CACHE_TTL_TRIPS_META_SEC) || 300);
-  const data = await wrapCached('trips:meta', {
+  return wrapCached('trips:meta', {
     ttlSec,
     fetcher: async () => {
       const rows = await loadCatalogRowsLight({});
@@ -244,7 +244,40 @@ router.get('/meta', asyncHandler(async (req, res) => {
       };
     },
   });
+}
+
+router.get('/meta', asyncHandler(async (req, res) => {
+  const data = await getTripsMetaData();
   res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.json({ success: true, data });
+}));
+
+// GET /api/trips/home — single cached bootstrap payload for HomePage (avoids 5 cold-start requests).
+async function getHomeBundleData(lang = 'en') {
+  const compute = async () => {
+    const indiaRouter = require('./india');
+    const organisersRouter = require('./organisers');
+    const [trips, landscapes, cities, organisers, places] = await Promise.all([
+      wrapCached(`trips:list:${lang}:available=true&limit=6&optimize=false`, {
+        ttlSec: 60,
+        fetcher: () => queryTripCards({}, { availableOnly: true, sort: 'departure', page: 1, limit: 6, lang }),
+      }),
+      indiaRouter.getLandscapesData(),
+      indiaRouter.getCitiesData(),
+      organisersRouter.getOrganisersListData(),
+      indiaRouter.getPlacesSummaryData(),
+    ]);
+    return { trips, landscapes, cities, organisers, places };
+  };
+  return process.env.NODE_ENV === 'test'
+    ? compute()
+    : wrapCached(`trips:home:${lang}`, { ttlSec: 60, fetcher: compute });
+}
+
+router.get('/home', asyncHandler(async (req, res) => {
+  const lang = effectiveLang(req);
+  const data = await getHomeBundleData(lang);
+  res.set('Cache-Control', 'public, max-age=20, s-maxage=60, stale-while-revalidate=180');
   res.json({ success: true, data });
 }));
 
@@ -357,5 +390,8 @@ router.get('/:slug', optionalAuth, asyncHandler(async (req, res) => {
     data: payload,
   });
 }));
+
+router.getTripsMetaData = getTripsMetaData;
+router.getHomeBundleData = getHomeBundleData;
 
 module.exports = router;

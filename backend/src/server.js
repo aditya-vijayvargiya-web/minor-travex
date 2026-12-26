@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const { validateEnv } = require('./config/env');
 const { watchDevEnvFile } = require('./utils/envFile');
 const { verifyEmailTransport, flushPendingEmails, smsStatus, verifySmsTransport } = require('./services/brevo');
-const { connectDB, disconnectDB } = require('./config/db');
+const { connectDB, disconnectDB, syncModelIndexes } = require('./config/db');
 const { resolveJwtSecret } = require('./config/secrets');
 const { seedIfEmpty, rotatePublicDemoPasswords } = require('./seedData');
 const { bootstrapAdminFromEnv } = require('./bootstrapAdmin');
@@ -15,7 +15,9 @@ const { runFoundation } = require('./migrations/v0_1');
 const { expireStaleBookings } = require('./services/bookings');
 const { completeFinishedTrips } = require('./services/notifications/dispatcher');
 const { initRedis, closeRedis } = require('./services/cache');
+const { warmPublicCatalogCache } = require('./services/cache/warmup');
 const { attachRealtime, closeRealtime } = require('./realtime');
+const { TripPackage } = require('./models');
 
 validateEnv();
 
@@ -48,32 +50,51 @@ function explain(err) {
   return msg;
 }
 
-// Connect in the background and keep retrying, so the API answers with a clear 503
-// instead of the process exiting and the host restarting it in a loop.
-async function connectWithRetry() {
+// Connect in the background and keep retrying, so the API answers cleanly instead of crash-looping.
+// Existing production databases mark ready immediately after connectDB() and run maintenance
+// and cache pre-warming in the background so cold Render boots serve traffic right away.
+async function connectWithRetry(resolveInitialWait = () => {}) {
+  let settledInitialWait = false;
+  const finishInitialWait = () => {
+    if (!settledInitialWait) {
+      settledInitialWait = true;
+      app.locals.waitForDbReady = null;
+      resolveInitialWait();
+    }
+  };
+
   for (;;) {
     try {
       // eslint-disable-next-line no-await-in-loop -- sequential database connection in retry loop
       const { mode } = await connectDB();
-      app.locals.db = { ready: false, mode, error: null, state: 'seeding' };
-      if (process.env.SEED_ON_EMPTY !== 'false' && (mode === 'embedded' || process.env.SEED_ON_EMPTY === 'true')) {
-        // eslint-disable-next-line no-await-in-loop -- sequential seed check after connection
+
+      const mayNeedInitialSeed = process.env.SEED_ON_EMPTY !== 'false'
+        && (mode === 'embedded' || process.env.SEED_ON_EMPTY === 'true');
+      // eslint-disable-next-line no-await-in-loop -- fast existence check before exposing readiness on empty DBs
+      const hasTrips = mayNeedInitialSeed ? await TripPackage.exists({}).catch(() => null) : true;
+      const mustBlockForSeed = Boolean(mayNeedInitialSeed && !hasTrips);
+
+      if (mustBlockForSeed) {
+        app.locals.db = { ready: false, mode, error: null, state: 'seeding' };
+        if (process.env.NODE_ENV === 'production' && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
+          // eslint-disable-next-line no-await-in-loop -- ensure indexes before seeding a brand-new DB
+          await syncModelIndexes().catch(() => {});
+        }
+        // eslint-disable-next-line no-await-in-loop -- sequential seed on empty database
         await seedIfEmpty();
+        // eslint-disable-next-line no-await-in-loop -- sequential rotation after seed
+        await rotatePublicDemoPasswords();
+        // eslint-disable-next-line no-await-in-loop -- sequential admin bootstrap
+        await bootstrapAdminFromEnv();
+        if (process.env.AUTO_MIGRATE !== 'false') {
+          // eslint-disable-next-line no-await-in-loop -- sequential migration after initial seed
+          await runFoundation({ log: console.log, fastPath: mode === 'external' });
+        }
       }
-      // Deployments seeded before v0.3.0 gave demo accounts the README password; enforce rotation flag.
-      // eslint-disable-next-line no-await-in-loop -- sequential step after database connection
-      await rotatePublicDemoPasswords();
-      // Optional env-driven admin bootstrap (never a public demo account).
-      // eslint-disable-next-line no-await-in-loop -- sequential step after database connection
-      await bootstrapAdminFromEnv();
-      // Content directory + package links + confirmed-seat counters (idempotent, non-destructive).
-      if (process.env.AUTO_MIGRATE !== 'false') {
-        // eslint-disable-next-line no-await-in-loop -- sequential migration after database connection
-        await runFoundation({ log: console.log, fastPath: mode === 'external' });
-      }
-      // eslint-disable-next-line no-await-in-loop -- release expired holds & complete finished trips on startup
-      await Promise.all([expireStaleBookings().catch(() => {}), completeFinishedTrips().catch(() => {})]);
+
       app.locals.db = { ready: true, mode, error: null, state: 'ready' };
+      finishInitialWait();
+
       const markReady = () => {
         if (!app.locals.db?.ready) {
           app.locals.db = { ready: true, mode, error: null, state: 'ready' };
@@ -97,12 +118,35 @@ async function connectWithRetry() {
         recordDbError(connErr, { subsystem: 'mongoose_runtime' });
         console.warn('[db] runtime connection warning:', explain(connErr));
       });
+
+      const backgroundTasks = [
+        expireStaleBookings().catch(() => {}),
+        completeFinishedTrips().catch(() => {}),
+        warmPublicCatalogCache({ log: console.log }).catch(() => {}),
+      ];
+      if (!mustBlockForSeed) {
+        if (process.env.NODE_ENV === 'production' && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
+          backgroundTasks.push(syncModelIndexes().catch(() => {}));
+        }
+        backgroundTasks.push(
+          rotatePublicDemoPasswords().catch(() => {}),
+          bootstrapAdminFromEnv().catch(() => {}),
+        );
+        if (process.env.AUTO_MIGRATE !== 'false') {
+          backgroundTasks.push(runFoundation({ log: console.log, fastPath: mode === 'external' }).catch((err) => {
+            console.warn('[migrate] background foundation check warning:', err?.message || err);
+          }));
+        }
+      }
+      Promise.allSettled(backgroundTasks).catch(() => {});
+
       console.log('[travex] database ready');
       return;
     } catch (err) {
       recordDbError(err, { subsystem: 'startup_connect' });
       const reason = explain(err);
       app.locals.db = { ready: false, error: reason, state: 'error' };
+      finishInitialWait();
       console.error(`[db] ${reason} Retrying in ${RETRY_MS / 1000}s.`);
       // eslint-disable-next-line no-await-in-loop -- backoff delay before reconnect attempt
       await new Promise((r) => setTimeout(r, RETRY_MS));
@@ -132,7 +176,15 @@ function listenServer(server, port, onListening) {
 }
 
 function start() {
+  let resolveInitialWait;
+  const initialDbPromise = new Promise((resolve) => {
+    resolveInitialWait = resolve;
+  });
   app.locals.db = { ready: false, error: null, state: 'starting' };
+  app.locals.waitForDbReady = (timeoutMs = 12000) => Promise.race([
+    initialDbPromise,
+    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
   const server = http.createServer(app);
   // Keep backend keep-alive above typical reverse/Vite proxy pool timeouts (60s) to prevent spurious ECONNRESET.
   server.keepAliveTimeout = 65000;
@@ -174,7 +226,7 @@ function start() {
       console.warn(`[sms] Brevo Transactional SMS unavailable: ${initialSms.reason}`);
     }
   }
-  connectWithRetry();
+  connectWithRetry(resolveInitialWait);
   const stopWatchingEnv = watchDevEnvFile({
     onChange: (changed) => {
       if (changed.some((k) => /^BREVO_(API_KEY|SENDER_|API_BASE_URL)/i.test(k))) {

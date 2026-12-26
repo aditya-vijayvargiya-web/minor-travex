@@ -5,14 +5,14 @@ const { getStorage, getFallbackStorages } = require('../services/storage');
 const { createLocalCache } = require('../services/cache/localCache');
 
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-const MAX_CACHED_FILE_BYTES = 512 * 1024;
-const fileBufferCache = createLocalCache({ max: 64, defaultTtlMs: 300_000 });
+const MAX_CACHED_FILE_BYTES = 2 * 1024 * 1024;
+const fileBufferCache = createLocalCache({ max: 48, defaultTtlMs: 600_000 });
 
 function sendFileHeaders(res, { contentType, size, etag }) {
   res.set({
     'Content-Type': contentType,
     'Content-Length': String(size),
-    'Cache-Control': 'public, max-age=604800',
+    'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
     ETag: etag,
     'Cross-Origin-Resource-Policy': 'cross-origin',
     'X-Content-Type-Options': 'nosniff',

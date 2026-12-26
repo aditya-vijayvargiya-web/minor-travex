@@ -13,7 +13,7 @@ function readToken(req) {
 const { createLocalCache } = require('../services/cache/localCache');
 const { onInvalidate } = require('../services/cache/invalidationHub');
 
-const userCache = createLocalCache({ max: 1500, defaultTtlMs: 5000 });
+const userCache = createLocalCache({ max: 1500, defaultTtlMs: 30_000 });
 
 onInvalidate('users', (docOrFilter) => {
   if (docOrFilter?._id) {
@@ -105,7 +105,8 @@ const verifyToken = async (req, res, next) => {
 
 // Attaches req.user when a valid token is present, but never blocks.
 const optionalAuth = async (req, res, next) => {
-  const user = await resolveUser(req);
+  const db = req.app?.locals?.db;
+  const user = (!db || db.ready) ? await resolveUser(req) : null;
   req.user = user && user.status !== 'suspended' && !isOrganizerBlocked(user) ? user : null;
   const resolvedLang = effectiveLang(req);
   req.lang = resolvedLang;

@@ -4,7 +4,7 @@
    travellers/seats, availability, sort) and returns actionable optimization options with exact
    original vs optimized price comparisons and 1-click apply patches. */
 
-const { loadCatalogRowsLight, isBookable } = require('../trips');
+const { loadCatalogRowsLight, isBookableAt } = require('../trips');
 const { wrapCached } = require('../cache');
 const { FIXED_SPECIAL_DATES_IN } = require('../planner/datePricing');
 const {
@@ -332,7 +332,7 @@ async function optimizeFilterResults({
     const okCat = matchesCategoryOrMood(row, { category, moods, interests });
     const okDur = matchesDuration(row, { minDays, maxDays });
 
-    const allOpenAnySeats = (row.deps || []).filter((d) => isBookable(d) && new Date(d.startDate) >= now && Number.isFinite(Number(d.price)) && Number(d.price) >= 0);
+    const allOpenAnySeats = (row.deps || []).filter((d) => isBookableAt(d, now) && new Date(d.startDate) >= now && Number.isFinite(Number(d.price)) && Number(d.price) >= 0);
     const openFitSeats = allOpenAnySeats.filter((d) => Number(d.seatsAvailable) >= travellers);
     const openInDates = openFitSeats.filter((d) => matchesDateWindow(d, { fromKey, toKey, returnKey }));
     const openInPrice = openFitSeats.filter((d) => matchesPrice(d, { minPrice, maxPrice }));

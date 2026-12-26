@@ -7,7 +7,7 @@ services:
     name: travex-api
     runtime: node
     plan: free
-    buildCommand: npm install --prefix backend --omit=dev && npm install --include=dev --prefix frontend && npm run build
+    buildCommand: npm install --prefix backend --omit=dev --no-audit --no-fund && npm install --include=dev --prefix frontend --no-audit --no-fund && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

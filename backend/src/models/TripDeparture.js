@@ -45,6 +45,7 @@ departureSchema.index({ package: 1, status: 1, startDate: 1, seatsAvailable: 1, 
 departureSchema.index({ operator: 1, status: 1, startDate: 1 });
 departureSchema.index({ status: 1, endDate: 1 });
 departureSchema.index({ status: 1, startDate: 1, seatsAvailable: 1 });
+departureSchema.index({ status: 1, seatsAvailable: 1, startDate: 1, package: 1, price: 1 });
 
 departureSchema.virtual('isBookable').get(function isBookable() {
   const now = new Date();
@@ -56,6 +57,6 @@ const { attachCacheInvalidation } = require('../services/cache/invalidationHub')
 
 departureSchema.set('toJSON', { virtuals: true });
 departureSchema.set('toObject', { virtuals: true });
-attachCacheInvalidation(departureSchema, 'public');
+attachCacheInvalidation(departureSchema, 'departures');
 
 module.exports = mongoose.model('TripDeparture', departureSchema);

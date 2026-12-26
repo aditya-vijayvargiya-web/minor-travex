@@ -149,11 +149,27 @@ app.get('/api/health/ready', (req, res) => {
   });
 });
 
-// Until the database is connected, answer API calls immediately with a readable 503
-// rather than letting them hang. (Tests attach the DB before creating the app, so no state = ready.)
-app.use('/api', (req, res, next) => {
-  const db = req.app.locals.db;
+// Endpoints that do not depend on MongoDB remain fast and reachable even while DB connects.
+const DB_OPTIONAL_API_PATHS = new Set([
+  '/auth/csrf',
+  '/auth/capabilities',
+  '/locations/config',
+  '/discover/status',
+  '/discover/assistant/status',
+  '/planner/providers',
+]);
+
+// Until the database is connected, wait briefly during initial boot if a cold-start connection
+// is actively completing; otherwise answer immediately with a readable 503.
+app.use('/api', async (req, res, next) => {
+  if (DB_OPTIONAL_API_PATHS.has(req.path)) return next();
+  let db = req.app.locals.db;
   if (!db || db.ready) return next();
+  if (db.state === 'starting' && typeof req.app.locals.waitForDbReady === 'function') {
+    await req.app.locals.waitForDbReady(12000).catch(() => {});
+    db = req.app.locals.db;
+    if (!db || db.ready) return next();
+  }
   let message = msg(req.lang, 'http.dbStarting');
   if (db.error) message = hideDbError() ? msg(req.lang, 'http.dbUnavailable') : `${msg(req.lang, 'http.dbUnavailable')} ${db.error}`;
   return res.status(503).json({ success: false, code: 'DB_UNAVAILABLE', message });

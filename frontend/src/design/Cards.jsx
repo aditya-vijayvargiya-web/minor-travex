@@ -10,6 +10,7 @@ import { PriceLabel, AvailabilityBadge } from './Booking';
 import { DataBadge } from './Feedback';
 import { CompareToggle } from './Compare';
 import { usePaths, useSaved } from './context';
+import { prefetchTrip } from '../lib/catalog';
 
 /* Save toggle: shown only where saving is supported (live app). */
 export function SaveToggle({ trip, className, onImage }) {
@@ -74,8 +75,13 @@ function TripCardBase({ trip, className, showCompare = true, reason, caveats, di
   const next = trip.nextDeparture;
   const firstPlace = trip.places?.destinations?.[0];
   const from = cityNames(trip);
+  const warmTrip = () => { if (trip?.slug) prefetchTrip(trip.slug); };
   return (
-    <article className={cx('group relative flex flex-col overflow-hidden rounded-[24px] bg-white ring-1 ring-line transition duration-300 hover:-translate-y-0.5 hover:shadow-lift motion-reduce:hover:translate-y-0', className)}>
+    <article
+      onMouseEnter={warmTrip}
+      onFocus={warmTrip}
+      className={cx('group relative flex flex-col overflow-hidden rounded-[24px] bg-white ring-1 ring-line transition duration-300 hover:-translate-y-0.5 hover:shadow-lift motion-reduce:hover:translate-y-0', className)}
+    >
       <div className="relative aspect-[16/9] overflow-hidden bg-sand sm:aspect-[4/3]">
         <SafeImage
           src={trip.coverImage}

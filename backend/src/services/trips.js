@@ -20,11 +20,12 @@ const publicOperator = (op) => op && ({
 
 const upcomingFilter = () => ({ status: { $ne: 'cancelled' }, startDate: { $gte: new Date() } });
 
-const isBookable = (d) => {
-  const now = new Date();
+const isBookableAt = (d, now = new Date()) => {
   const deadline = d.bookingDeadline || d.startDate;
   return d.status === 'open' && d.seatsAvailable > 0 && new Date(deadline) >= now && new Date(d.startDate) >= now;
 };
+
+const isBookable = (d) => isBookableAt(d);
 
 // Public availability state of a departure, derived from stored fields only.
 function availabilityOf(d, now = new Date()) {
@@ -363,29 +364,12 @@ async function queryTripCards(pkgQuery = {}, {
   };
 
   const hasDepFilter = Boolean(from || to || returnDate || travellers > 1);
-  const pkgProjection = {
+  const lightPkgProjection = {
     slug: 1,
     title: 1,
-    destination: 1,
-    region: 1,
-    country: 1,
-    startLocation: 1,
-    destinationRefs: 1,
-    departureCityRefs: 1,
-    categories: 1,
-    activities: 1,
     durationDays: 1,
-    durationNights: 1,
-    coverImage: 1,
-    media: 1,
-    summary: 1,
-    currency: 1,
     basePrice: 1,
-    coordinates: 1,
-    pickupCoordinates: 1,
     operator: 1,
-    isDemo: 1,
-    createdAt: 1,
   };
 
   const appendSortAndFacetStages = (targetPipeline) => {
@@ -427,8 +411,8 @@ async function queryTripCards(pkgQuery = {}, {
         $addFields: {
           _sortVal: {
             $cond: [
-              { $ne: ['$nextDep', null] },
-              { $toLong: '$nextDep.startDate' },
+              { $ne: ['$nextStartDate', null] },
+              { $toLong: '$nextStartDate' },
               32503680000000,
             ],
           },
@@ -457,7 +441,7 @@ async function queryTripCards(pkgQuery = {}, {
 
   let facetRes;
   if ((hasDepFilter || availableOnly) && sortKey !== 'duration') {
-    // Fast path: 1 indexed TripDeparture aggregation + $lookup TripPackage ONLY on paginated winners.
+    // Fast path: 1 indexed TripDeparture aggregation; hydrate TripPackage + TripDeparture ONLY for paginated winners.
     const candidateIds = (await TripPackage.find(basePkgMatch, '_id').lean()).map((d) => d._id);
     if (!candidateIds.length) {
       return { items: [], total: 0, page: parsedCursor ? null : page, limit, totalPages: 1, hasMore: false, nextCursor: null, priceStats: null };
@@ -468,14 +452,16 @@ async function queryTripCards(pkgQuery = {}, {
       {
         $group: {
           _id: '$package',
-          nextDep: { $first: '$$ROOT' },
+          nextDepId: { $first: '$_id' },
+          nextStartDate: { $first: '$startDate' },
+          nextSeatsAvailable: { $first: '$seatsAvailable' },
           departureCount: { $sum: 1 },
           priceFrom: { $min: '$price' },
         },
       },
       {
         $addFields: {
-          seatsLeftNext: '$nextDep.seatsAvailable',
+          seatsLeftNext: '$nextSeatsAvailable',
         },
       },
     ];
@@ -487,22 +473,16 @@ async function queryTripCards(pkgQuery = {}, {
       : [];
     const pageStages = appendSortAndFacetStages(depPipeline);
     pageStages.push({
-      $lookup: {
-        from: TripPackage.collection.name,
-        localField: '_id',
-        foreignField: '_id',
-        pipeline: [{ $project: pkgProjection }],
-        as: '_pkgArr',
+      $project: {
+        _id: 1,
+        nextDepId: 1,
+        departureCount: 1,
+        priceFrom: 1,
+        seatsLeftNext: 1,
+        _sortVal: 1,
+        _ratingDoc: 1,
       },
     });
-    pageStages.push({
-      $replaceRoot: {
-        newRoot: {
-          $mergeObjects: [{ $arrayElemAt: ['$_pkgArr', 0] }, '$$ROOT'],
-        },
-      },
-    });
-    pageStages.push({ $project: { _pkgArr: 0 } });
     depPipeline.push({
       $facet: {
         total: [...priceFilterStages, { $count: 'count' }],
@@ -526,7 +506,7 @@ async function queryTripCards(pkgQuery = {}, {
   } else {
     const pipeline = [
       { $match: basePkgMatch },
-      { $project: pkgProjection },
+      { $project: lightPkgProjection },
       {
         $lookup: {
           from: TripDeparture.collection.name,
@@ -538,7 +518,9 @@ async function queryTripCards(pkgQuery = {}, {
             {
               $group: {
                 _id: null,
-                nextDep: { $first: '$$ROOT' },
+                nextDepId: { $first: '$_id' },
+                nextStartDate: { $first: '$startDate' },
+                nextSeatsAvailable: { $first: '$seatsAvailable' },
                 departureCount: { $sum: 1 },
                 computedMinDepPrice: { $min: '$price' },
               },
@@ -561,7 +543,8 @@ async function queryTripCards(pkgQuery = {}, {
 
     pipeline.push({
       $addFields: {
-        nextDep: { $ifNull: ['$_depSum.nextDep', null] },
+        nextDepId: { $ifNull: ['$_depSum.nextDepId', null] },
+        nextStartDate: { $ifNull: ['$_depSum.nextStartDate', null] },
         departureCount: { $ifNull: ['$_depSum.departureCount', 0] },
         priceFrom: {
           $cond: [
@@ -570,7 +553,7 @@ async function queryTripCards(pkgQuery = {}, {
             '$basePrice',
           ],
         },
-        seatsLeftNext: { $ifNull: ['$_depSum.nextDep.seatsAvailable', null] },
+        seatsLeftNext: { $ifNull: ['$_depSum.nextSeatsAvailable', null] },
       },
     });
 
@@ -582,13 +565,24 @@ async function queryTripCards(pkgQuery = {}, {
       postMatch.push({ priceFrom: { $ne: null, $lte: maxPrice } });
     }
     if (availableOnly) {
-      postMatch.push({ nextDep: { $ne: null } });
+      postMatch.push({ nextDepId: { $ne: null } });
     }
     const postFilterStages = postMatch.length
       ? [{ $match: postMatch.length === 1 ? postMatch[0] : { $and: postMatch } }]
       : [];
 
     const pageStages = appendSortAndFacetStages(pipeline);
+    pageStages.push({
+      $project: {
+        _id: 1,
+        nextDepId: 1,
+        departureCount: 1,
+        priceFrom: 1,
+        seatsLeftNext: 1,
+        _sortVal: 1,
+        _ratingDoc: 1,
+      },
+    });
     pipeline.push({
       $facet: {
         total: [...postFilterStages, { $count: 'count' }],
@@ -616,15 +610,43 @@ async function queryTripCards(pkgQuery = {}, {
   const total = facetRes?.total?.[0]?.count || 0;
   const rawRows = facetRes?.items || [];
   const rawBounds = facetRes?.priceBounds?.[0] || null;
+  const hasMore = rawRows.length > limit;
+  const rows = hasMore ? rawRows.slice(0, limit) : rawRows;
+
+  const rowIds = rows.map((r) => r._id);
+  const nextDepIds = rows.map((r) => r.nextDepId).filter(Boolean);
+  const [hydratedPkgs, hydratedDeps, deferredRatings] = rows.length
+    ? await Promise.all([
+      TripPackage.find({ _id: { $in: rowIds } }, CARD_PKG_PROJECTION).lean(),
+      nextDepIds.length
+        ? TripDeparture.find(
+          { _id: { $in: nextDepIds } },
+          'package startDate endDate price totalCapacity seatsAvailable bookingDeadline pickupPoint reportingTime status completedAt driverName driverPhone vehicleModel vehicleNumber',
+        ).lean()
+        : Promise.resolve([]),
+      sortKey === 'rating_desc' ? Promise.resolve(null) : ratingsByPackage(rowIds),
+    ])
+    : [[], [], null];
+
+  const pkgById = new Map(hydratedPkgs.map((p) => [String(p._id), p]));
+  const depById = new Map(hydratedDeps.map((d) => [String(d._id), d]));
+  const lookup = hydratedPkgs.length ? await placeLookup(hydratedPkgs) : { places: new Map(), landscapes: new Map() };
+
   let priceStats = null;
   if (rawBounds && rawBounds.minAvailablePrice != null) {
     let cheapestSlug = rawBounds.cheapestSlug || '';
     let cheapestTitle = rawBounds.cheapestTitle || '';
     if ((!cheapestSlug || !cheapestTitle) && rawBounds.cheapestPkgId) {
-      const cPkg = await TripPackage.findById(rawBounds.cheapestPkgId, 'slug title').lean();
-      if (cPkg) {
-        cheapestSlug = cPkg.slug;
-        cheapestTitle = cPkg.title;
+      const hit = pkgById.get(String(rawBounds.cheapestPkgId));
+      if (hit) {
+        cheapestSlug = hit.slug;
+        cheapestTitle = hit.title;
+      } else {
+        const cPkg = await TripPackage.findById(rawBounds.cheapestPkgId, 'slug title').lean();
+        if (cPkg) {
+          cheapestSlug = cPkg.slug;
+          cheapestTitle = cPkg.title;
+        }
       }
     }
     priceStats = {
@@ -635,49 +657,43 @@ async function queryTripCards(pkgQuery = {}, {
       availableCount: rawBounds.availableCount || 0,
     };
   }
-  const hasMore = rawRows.length > limit;
-  const rows = hasMore ? rawRows.slice(0, limit) : rawRows;
-
-  const rowIds = rows.map((r) => r._id);
-  const [lookup, deferredRatings] = await Promise.all([
-    placeLookup(rows),
-    sortKey === 'rating_desc' ? Promise.resolve(null) : ratingsByPackage(rowIds),
-  ]);
 
   const items = rows.map((row) => {
+    const pkg = pkgById.get(String(row._id)) || row;
+    const nextDep = row.nextDepId ? depById.get(String(row.nextDepId)) || null : null;
     const rating = sortKey === 'rating_desc'
       ? (row._ratingDoc
         ? { average: Math.round(row._ratingDoc.average * 10) / 10, count: row._ratingDoc.count }
         : { average: null, count: 0 })
-      : (deferredRatings.get(String(row._id)) || { average: null, count: 0 });
+      : (deferredRatings?.get(String(row._id)) || { average: null, count: 0 });
     const card = {
-      _id: row._id,
-      slug: row.slug,
-      title: row.title,
-      destination: row.destination,
-      region: row.region,
-      country: row.country,
-      startLocation: row.startLocation,
-      categories: row.categories,
-      activities: row.activities || [],
-      durationDays: row.durationDays,
-      durationNights: row.durationNights,
-      coverImage: row.coverImage,
-      coverAlt: row.media?.[0]?.caption || row.media?.[0]?.attractionName || '',
-      coverMedia: row.media?.[0] || null,
-      summary: row.summary,
-      currency: row.currency,
+      _id: pkg._id,
+      slug: pkg.slug,
+      title: pkg.title,
+      destination: pkg.destination,
+      region: pkg.region,
+      country: pkg.country,
+      startLocation: pkg.startLocation,
+      categories: pkg.categories,
+      activities: pkg.activities || [],
+      durationDays: pkg.durationDays,
+      durationNights: pkg.durationNights,
+      coverImage: pkg.coverImage,
+      coverAlt: pkg.media?.[0]?.caption || pkg.media?.[0]?.attractionName || '',
+      coverMedia: pkg.media?.[0] || null,
+      summary: pkg.summary,
+      currency: pkg.currency,
       priceFrom: row.priceFrom,
-      nextDeparture: row.nextDep ? presentDeparture(row.nextDep) : null,
+      nextDeparture: nextDep ? presentDeparture(nextDep) : null,
       departureCount: row.departureCount,
       seatsLeftNext: row.seatsLeftNext,
       rating,
-      coordinates: row.coordinates || null,
-      pickupCoordinates: row.pickupCoordinates || null,
-      operator: publicOperator(opMap.get(String(row.operator))),
-      isDemo: row.isDemo,
+      coordinates: pkg.coordinates || null,
+      pickupCoordinates: pkg.pickupCoordinates || null,
+      operator: publicOperator(opMap.get(String(pkg.operator))),
+      isDemo: pkg.isDemo,
     };
-    return withPlaces(card, row, lookup);
+    return withPlaces(card, pkg, lookup);
   });
 
   const last = rows.length ? rows[rows.length - 1] : null;
@@ -718,6 +734,7 @@ module.exports = {
   presentCard,
   presentDeparture,
   isBookable,
+  isBookableAt,
   listCards,
   loadCatalogRowsLight,
   queryTripCards,

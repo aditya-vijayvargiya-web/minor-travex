@@ -69,11 +69,50 @@ export function resolveAssetUrl(src) {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
-const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504]);
+const RETRYABLE_GATEWAY_STATUSES = new Set([502, 503, 504]);
+const COLD_START_RETRY_DELAYS_MS = [600, 1200, 2200, 3500];
 const api = axios.create({ baseURL: resolveApiBase(), withCredentials: true, timeout: 90000 });
 
 let csrfToken = '';
 let csrfPending = null;
+const mutationHooks = new Set();
+let pendingSlowCount = 0;
+let serverWakingVisible = false;
+
+export function registerMutationHook(fn) {
+  if (typeof fn !== 'function') return () => {};
+  mutationHooks.add(fn);
+  return () => mutationHooks.delete(fn);
+}
+
+function emitServerStatus(state) {
+  if (typeof window === 'undefined') return;
+  if (state === 'waking') {
+    if (serverWakingVisible) return;
+    serverWakingVisible = true;
+    window.dispatchEvent(new CustomEvent('travex:server-status', { detail: { state: 'waking' } }));
+  } else if (serverWakingVisible) {
+    serverWakingVisible = false;
+    window.dispatchEvent(new CustomEvent('travex:server-status', { detail: { state: 'ready' } }));
+  }
+}
+
+function isCatalogInvalidatingMutation(method, url = '') {
+  if (!MUTATING_METHODS.has(method)) return false;
+  const clean = String(url || '');
+  return /^\/?(?:bookings|operator|admin|saved|auth\/(?:login|register|logout|google))/.test(clean);
+}
+
+function clearSlowTimer(config) {
+  if (config?._slowWakeTimer) {
+    clearTimeout(config._slowWakeTimer);
+    config._slowWakeTimer = null;
+  }
+  if (config?._countedSlow) {
+    config._countedSlow = false;
+    pendingSlowCount = Math.max(0, pendingSlowCount - 1);
+  }
+}
 
 function readHeader(headers, name) {
   if (!headers) return '';
@@ -151,6 +190,13 @@ api.interceptors.request.use(async (config) => {
     config.headers = setHeader(config.headers, 'x-deployment-id', CLIENT_VERSION_META.deploymentId);
   }
   const method = String(config.method || 'get').toLowerCase();
+  if (method === 'get' && typeof window !== 'undefined' && !config._slowWakeTimer && !String(config.url || '').includes('/health')) {
+    config._countedSlow = true;
+    pendingSlowCount += 1;
+    config._slowWakeTimer = setTimeout(() => {
+      if (pendingSlowCount > 0) emitServerStatus('waking');
+    }, 2200);
+  }
   if (!MUTATING_METHODS.has(method)) return config;
   const token = await ensureCsrfToken();
   if (token) {
@@ -161,12 +207,21 @@ api.interceptors.request.use(async (config) => {
 
 api.interceptors.response.use(
   (res) => {
+    clearSlowTimer(res.config);
+    emitServerStatus('ready');
     inspectServerSyncHeaders(res.headers);
     const fresh = readHeader(res.headers, 'x-csrf-token');
     if (fresh) csrfToken = fresh;
+    const method = String(res.config?.method || 'get').toLowerCase();
+    if (isCatalogInvalidatingMutation(method, res.config?.url)) {
+      for (const fn of mutationHooks) {
+        try { fn(); } catch { /* ignore */ }
+      }
+    }
     return (res.data && typeof res.data === 'object' && 'data' in res.data ? res.data.data : res.data);
   },
   async (err) => {
+    clearSlowTimer(err.config);
     if (axios.isCancel(err) || err.code === 'ERR_CANCELED') {
       return Promise.reject(err);
     }
@@ -191,15 +246,20 @@ api.interceptors.response.use(
     const isTransientNetwork = !err.response && err.code !== 'ECONNABORTED';
     if (method === 'get' && cfg && !cfg.signal?.aborted) {
       const retryCount = Number(cfg._getRetryCount || 0);
-      const maxRetries = isDbStarting ? 2 : (isTransientGateway || isTransientNetwork ? 1 : 0);
+      const maxRetries = (isDbStarting || isTransientGateway || isTransientNetwork)
+        ? COLD_START_RETRY_DELAYS_MS.length
+        : 0;
       if (retryCount < maxRetries) {
         cfg._getRetryCount = retryCount + 1;
-        await new Promise((resolve) => setTimeout(resolve, retryCount === 0 ? 600 : 1200));
+        emitServerStatus('waking');
+        const delayMs = COLD_START_RETRY_DELAYS_MS[retryCount] || 3000;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
         if (!cfg.signal?.aborted) {
           return api.request(cfg);
         }
       }
     }
+    emitServerStatus('ready');
     const fallbackMsg = err.code === 'ECONNABORTED'
       ? i18n.t('common:states.requestTimeout', { defaultValue: 'The request timed out' })
       : i18n.t('common:states.serverUnreachable', { defaultValue: 'Could not reach the server' });

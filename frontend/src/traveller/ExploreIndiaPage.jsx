@@ -6,7 +6,7 @@ import { Button, SafeImage, cx } from '../components/ui';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import useAsync from '../lib/useAsync';
 import usePageTitle from '../lib/usePageTitle';
-import { getLandscapes, getLandscape, getCities, getPlace, listTrips } from '../lib/catalog';
+import { getExploreBundle, listTrips } from '../lib/catalog';
 import { discoverDestinations } from '../lib/discover';
 import { TripCard, DestinationCard } from '../design/Cards';
 import { GuideLabel, ErrorState, Bone, GridSkeleton } from '../design/Feedback';
@@ -14,15 +14,12 @@ import { usePaths } from '../design/context';
 import { LANDSCAPE_SCENES, CITY_SCENES, LandscapeArt, PlaceArt } from '../scenes';
 import { useSceneMotion, useReveal, refreshScroll } from '../motion/useSceneMotion';
 
-const FEATURED = ['jaipur', 'varanasi', 'delhi', 'mumbai'];
-
 async function loadExplore() {
-  const [landscapes, cities, soon] = await Promise.all([getLandscapes(), getCities(), listTrips({ available: true, limit: 3 })]);
-  const [chapters, stories] = await Promise.all([
-    Promise.all(landscapes.map((l) => getLandscape(l.slug))),
-    Promise.all(FEATURED.map((s) => getPlace(s))),
+  const [bundle, soon] = await Promise.all([
+    getExploreBundle(),
+    listTrips({ available: true, limit: 3, optimize: false }),
   ]);
-  return { landscapes, chapters, cities, stories, soon: soon.items };
+  return { ...bundle, soon: soon.items };
 }
 
 function LandscapeChapter({ landscape, index, total }) {

@@ -285,6 +285,20 @@ onInvalidate('public', () => {
   }
 });
 
+onInvalidate('departures', () => {
+  // Seat/departure changes only affect trip listings, details, facets, and snapshots — keep
+  // static Place/Landscape/Geo directory and planner caches warm.
+  for (const key of l1Store.keys()) {
+    const raw = KEY_PREFIX && key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : key;
+    if (raw.startsWith('trips:')) {
+      l1Store.delete(key);
+    }
+  }
+  if (isRedisReady()) {
+    invalidatePrefix('trips:').catch(() => {});
+  }
+});
+
 async function wrapCached(key, { ttlSec = 180, fetcher } = {}) {
   const existing = await getJson(key);
   if (existing !== null) return existing;

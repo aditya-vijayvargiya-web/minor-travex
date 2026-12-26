@@ -13,6 +13,7 @@ import SearchBox from './SearchBox';
 import { usePaths } from './context';
 import { getMyGroups } from '../lib/groups';
 import { getRealtimeSocket, disconnectRealtimeSocket } from '../lib/socket';
+import { prefetchExploreBundle, prefetchTripMeta } from '../lib/catalog';
 
 /* Navbar: sticky and always usable, with search one tap away. `showAuth` adds sign-in and
    account links (live app); the prototype leaves them out. */
@@ -74,11 +75,20 @@ export default function Navbar({ showAuth = false }) {
       <div className="mx-auto flex h-16 w-full items-center gap-1.5 px-3 sm:px-6 lg:gap-1.5 lg:px-4 xl:gap-2.5 xl:px-8 2xl:gap-4 2xl:px-14">
         <span className="shrink-0"><Logo to={paths.home} /></span>
         <nav aria-label={t('nav.mainLabel')} className="ml-1 hidden min-w-0 items-center gap-0.5 lg:flex xl:ml-3 xl:gap-1">
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} className={({ isActive }) => cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12.5px] font-bold transition xl:px-2.5 xl:text-[13.5px] 2xl:px-3.5 2xl:text-[15px]', (isActive || n.matchPaths?.includes(pathname)) ? 'bg-peach text-brand-ink' : 'text-ink/80 hover:bg-sand hover:text-ink')}>
-              {n.icon && <n.icon className="size-3.5 shrink-0 text-brand xl:size-4" aria-hidden />}{n.label}
-            </NavLink>
-          ))}
+          {nav.map((n) => {
+            const warmNav = n.to === paths.india() ? prefetchExploreBundle : n.to === '/plan' ? prefetchTripMeta : undefined;
+            return (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                onMouseEnter={warmNav}
+                onFocus={warmNav}
+                className={({ isActive }) => cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12.5px] font-bold transition xl:px-2.5 xl:text-[13.5px] 2xl:px-3.5 2xl:text-[15px]', (isActive || n.matchPaths?.includes(pathname)) ? 'bg-peach text-brand-ink' : 'text-ink/80 hover:bg-sand hover:text-ink')}
+              >
+                {n.icon && <n.icon className="size-3.5 shrink-0 text-brand xl:size-4" aria-hidden />}{n.label}
+              </NavLink>
+            );
+          })}
         </nav>
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 xl:gap-2">
           <a

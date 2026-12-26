@@ -506,7 +506,7 @@ export default function TripsPage({ embedded = false, onDraftChange } = {}) {
   };
   const facets = useAsync(async () => { const [meta, landscapes] = await Promise.all([getTripMeta(), getLandscapes()]); return { meta, landscapes }; }, []);
   const { data, error, loading, reload } = useAsync(
-    () => listTrips({ ...f, available: f.available === '1', limit: PAGE_LIMIT }),
+    () => listTrips({ ...f, available: f.available === '1', limit: PAGE_LIMIT, optimize: false }),
     [params.toString()]
   );
 
