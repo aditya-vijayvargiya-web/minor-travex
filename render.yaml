@@ -12,7 +12,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "26"
       - key: NODE_ENV
         value: production
       - key: DB_NAME
@@ -61,7 +61,7 @@ services:
       - key: AI_API_KEY
         sync: false
       - key: AI_API_VERSION
-        value: ""
+        sync: false
       - key: AI_REQUEST_TIMEOUT
         value: "30000"
       # Optional Cloud Speech-to-Text / Text-to-Speech (defaults to browser Web Speech API)

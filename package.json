@@ -8,7 +8,8 @@
     "setup": "npm install --include=dev && npm install --prefix backend && npm install --include=dev --prefix frontend",
     "bootstrap": "node scripts/bootstrap-env.mjs",
     "dev": "concurrently -n api,web -c auto \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
-    "build": "npm run build --prefix frontend",
+    "build": "node scripts/build.mjs",
+    "postinstall": "node scripts/build.mjs --postinstall",
     "start": "node backend/src/server.js",
     "seed": "npm run seed --prefix backend --",
     "test": "npm test --prefix backend && npm test --prefix frontend",
@@ -20,7 +21,7 @@
     "run:all:fast": "node scripts/run-all.mjs --skip-e2e"
   },
   "engines": {
-    "node": "22.x"
+    "node": "26.x"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.1",

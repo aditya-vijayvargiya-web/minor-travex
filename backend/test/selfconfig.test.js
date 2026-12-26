@@ -340,3 +340,30 @@ test('Version metadata, preview-safe public URL resolution, and sync headers wor
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('build.mjs detects missing backend/frontend dependencies and skips postinstall outside Render', async () => {
+  const {
+    hasPackageInstalled,
+    needsBackendInstall,
+    needsFrontendInstall,
+    buildProject,
+  } = await import('../../scripts/build.mjs');
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'travex-build-check-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'backend'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'frontend'), { recursive: true });
+    assert.equal(needsBackendInstall(tmpRoot), true);
+    assert.equal(needsFrontendInstall(tmpRoot), true);
+
+    const skipped = buildProject({ rootDir: tmpRoot, postinstall: true, env: {} });
+    assert.equal(skipped.skipped, true);
+
+    const realRoot = path.join(__dirname, '..', '..');
+    assert.equal(hasPackageInstalled(path.join(realRoot, 'frontend'), 'vite'), true);
+    assert.equal(needsBackendInstall(realRoot), false);
+    assert.equal(needsFrontendInstall(realRoot), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
