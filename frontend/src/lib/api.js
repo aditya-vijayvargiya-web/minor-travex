@@ -1,5 +1,19 @@
 import axios from 'axios';
 import i18n from '../i18n/index.js';
+import {
+  checkInitialBackendHealth,
+  dismissServerWakeError,
+  ensureBackendReady,
+  getServerWakeState,
+  isActivelyWaking,
+  isServerWaking,
+  notifyBackendHealthy,
+  retryBackendConnection,
+  setHealthProbe,
+  subscribeServerWake,
+  waitForActiveWake,
+  __resetServerWakeForTests,
+} from './serverWakeup.js';
 
 function isLocalHostname(hostname = '') {
   return /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|::1)$/i.test(String(hostname || '').trim());
@@ -69,15 +83,23 @@ export function resolveAssetUrl(src) {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
-const RETRYABLE_GATEWAY_STATUSES = new Set([502, 503, 504]);
-const COLD_START_RETRY_DELAYS_MS = [600, 1200, 2200, 3500];
+const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504]);
+const MAX_GET_WAKE_RETRIES = 2;
+const DB_OPTIONAL_API_PATH_RE = /^\/(?:health(?:\/ready)?|version|auth\/(?:csrf|capabilities)|locations\/config|discover\/(?:status|assistant\/status)|planner\/providers)(?:[/?]|$)/i;
 const api = axios.create({ baseURL: resolveApiBase(), withCredentials: true, timeout: 90000 });
 
 let csrfToken = '';
 let csrfPending = null;
 const mutationHooks = new Set();
-let pendingSlowCount = 0;
-let serverWakingVisible = false;
+
+export {
+  checkInitialBackendHealth,
+  dismissServerWakeError,
+  getServerWakeState,
+  isServerWaking,
+  retryBackendConnection,
+  subscribeServerWake,
+};
 
 export function registerMutationHook(fn) {
   if (typeof fn !== 'function') return () => {};
@@ -85,16 +107,20 @@ export function registerMutationHook(fn) {
   return () => mutationHooks.delete(fn);
 }
 
-function emitServerStatus(state) {
-  if (typeof window === 'undefined') return;
-  if (state === 'waking') {
-    if (serverWakingVisible) return;
-    serverWakingVisible = true;
-    window.dispatchEvent(new CustomEvent('travex:server-status', { detail: { state: 'waking' } }));
-  } else if (serverWakingVisible) {
-    serverWakingVisible = false;
-    window.dispatchEvent(new CustomEvent('travex:server-status', { detail: { state: 'ready' } }));
+export function __resetServerWakeStateForTests() {
+  __resetServerWakeForTests();
+}
+
+function normalizeApiPath(rawUrl = '') {
+  let s = String(rawUrl || '').trim();
+  if (/^https?:\/\//i.test(s)) {
+    try { s = new URL(s).pathname; } catch { /* ignore */ }
   }
+  s = s.split('?')[0];
+  if (!s.startsWith('/')) s = `/${s}`;
+  if (s === '/api') return '/';
+  if (s.startsWith('/api/')) return s.slice(4);
+  return s;
 }
 
 function isCatalogInvalidatingMutation(method, url = '') {
@@ -103,16 +129,31 @@ function isCatalogInvalidatingMutation(method, url = '') {
   return /^\/?(?:bookings|operator|admin|saved|auth\/(?:login|register|logout|google))/.test(clean);
 }
 
-function clearSlowTimer(config) {
-  if (config?._slowWakeTimer) {
-    clearTimeout(config._slowWakeTimer);
-    config._slowWakeTimer = null;
-  }
-  if (config?._countedSlow) {
-    config._countedSlow = false;
-    pendingSlowCount = Math.max(0, pendingSlowCount - 1);
-  }
+function isLocalProxyGatewayError(err) {
+  if (err?.response?.status !== 500) return false;
+  if (typeof window === 'undefined' || !isLocalHostname(window.location.hostname)) return false;
+  const body = err.response?.data;
+  return body == null || typeof body !== 'object';
 }
+
+function isWakeRetryableError(err) {
+  const status = err?.response?.status;
+  const code = err?.response?.data?.code;
+  if (status === 503) {
+    if (code === 'DB_UNAVAILABLE') return true;
+    const body = err?.response?.data;
+    return !code && (body == null || typeof body !== 'object');
+  }
+  if (RETRYABLE_GATEWAY_STATUSES.has(status)) return true;
+  if (isLocalProxyGatewayError(err)) return true;
+  return !err?.response && err?.code !== 'ECONNABORTED';
+}
+
+setHealthProbe(({ signal, timeout }) => api.get('/health', {
+  signal,
+  timeout,
+  _isHealthProbe: true,
+}));
 
 function readHeader(headers, name) {
   if (!headers) return '';
@@ -190,12 +231,12 @@ api.interceptors.request.use(async (config) => {
     config.headers = setHeader(config.headers, 'x-deployment-id', CLIENT_VERSION_META.deploymentId);
   }
   const method = String(config.method || 'get').toLowerCase();
-  if (method === 'get' && typeof window !== 'undefined' && !config._slowWakeTimer && !String(config.url || '').includes('/health')) {
-    config._countedSlow = true;
-    pendingSlowCount += 1;
-    config._slowWakeTimer = setTimeout(() => {
-      if (pendingSlowCount > 0) emitServerStatus('waking');
-    }, 2200);
+  if (method === 'get' && !config._isHealthProbe && !config._getRetryCount) {
+    const reqPath = normalizeApiPath(config.url);
+    if (!DB_OPTIONAL_API_PATH_RE.test(reqPath) && isActivelyWaking()) {
+      const ok = await waitForActiveWake(config.signal);
+      if (!ok) config._skipWakeRetry = true;
+    }
   }
   if (!MUTATING_METHODS.has(method)) return config;
   const token = await ensureCsrfToken();
@@ -207,8 +248,10 @@ api.interceptors.request.use(async (config) => {
 
 api.interceptors.response.use(
   (res) => {
-    clearSlowTimer(res.config);
-    emitServerStatus('ready');
+    const payload = res.data && typeof res.data === 'object' && 'data' in res.data ? res.data.data : res.data;
+    if (!res.config?._isHealthProbe && !DB_OPTIONAL_API_PATH_RE.test(normalizeApiPath(res.config?.url))) {
+      notifyBackendHealthy();
+    }
     inspectServerSyncHeaders(res.headers);
     const fresh = readHeader(res.headers, 'x-csrf-token');
     if (fresh) csrfToken = fresh;
@@ -218,19 +261,25 @@ api.interceptors.response.use(
         try { fn(); } catch { /* ignore */ }
       }
     }
-    return (res.data && typeof res.data === 'object' && 'data' in res.data ? res.data.data : res.data);
+    return payload;
   },
   async (err) => {
-    clearSlowTimer(err.config);
-    if (axios.isCancel(err) || err.code === 'ERR_CANCELED') {
+    const cfg = err?.config;
+    if (axios.isCancel(err) || err?.code === 'ERR_CANCELED') {
       return Promise.reject(err);
     }
-    if (err.response?.headers) {
+    if (err?.response?.headers) {
       inspectServerSyncHeaders(err.response.headers);
     }
-    const code = err.response?.data?.code;
-    const cfg = err.config;
-    if (err.response?.status === 403 && typeof code === 'string' && code.startsWith('CSRF_') && cfg && !cfg._csrfRetried) {
+    const code = err?.response?.data?.code;
+    const status = err?.response?.status;
+    if (cfg?._isHealthProbe) {
+      const probeErr = new Error(err?.response?.data?.message || err?.message || 'Health probe failed');
+      probeErr.status = status;
+      probeErr.code = code || err?.code;
+      return Promise.reject(probeErr);
+    }
+    if (status === 403 && typeof code === 'string' && code.startsWith('CSRF_') && cfg && !cfg._csrfRetried) {
       cfg._csrfRetried = true;
       clearCsrfToken();
       const fresh = await ensureCsrfToken(true);
@@ -240,33 +289,31 @@ api.interceptors.response.use(
       }
     }
     const method = String(cfg?.method || 'get').toLowerCase();
-    const status = err.response?.status;
-    const isDbStarting = status === 503 && code === 'DB_UNAVAILABLE';
-    const isTransientGateway = RETRYABLE_GATEWAY_STATUSES.has(status);
-    const isTransientNetwork = !err.response && err.code !== 'ECONNABORTED';
-    if (method === 'get' && cfg && !cfg.signal?.aborted) {
+    if (method === 'get' && cfg && !cfg.signal?.aborted && !cfg._skipWakeRetry && isWakeRetryableError(err)) {
       const retryCount = Number(cfg._getRetryCount || 0);
-      const maxRetries = (isDbStarting || isTransientGateway || isTransientNetwork)
-        ? COLD_START_RETRY_DELAYS_MS.length
-        : 0;
-      if (retryCount < maxRetries) {
+      if (retryCount < MAX_GET_WAKE_RETRIES) {
         cfg._getRetryCount = retryCount + 1;
-        emitServerStatus('waking');
-        const delayMs = COLD_START_RETRY_DELAYS_MS[retryCount] || 3000;
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-        if (!cfg.signal?.aborted) {
+        const ready = await ensureBackendReady({
+          reason: status === 503 ? 'db_starting' : 'sleeping',
+          signal: cfg.signal,
+          forceProbe: true,
+        });
+        if (ready && !cfg.signal?.aborted) {
           return api.request(cfg);
         }
+        cfg._skipWakeRetry = true;
       }
     }
-    emitServerStatus('ready');
-    const fallbackMsg = err.code === 'ECONNABORTED'
+    if (status && status < 500 && !DB_OPTIONAL_API_PATH_RE.test(normalizeApiPath(cfg?.url))) {
+      notifyBackendHealthy();
+    }
+    const fallbackMsg = err?.code === 'ECONNABORTED'
       ? i18n.t('common:states.requestTimeout', { defaultValue: 'The request timed out' })
       : i18n.t('common:states.serverUnreachable', { defaultValue: 'Could not reach the server' });
-    const e = new Error(err.response?.data?.message || fallbackMsg);
+    const e = new Error(err?.response?.data?.message || fallbackMsg);
     e.status = status;
-    e.code = code || err.response?.data?.details?.code;
-    e.details = err.response?.data?.details;
+    e.code = code || err?.response?.data?.details?.code;
+    e.details = err?.response?.data?.details;
     return Promise.reject(e);
   }
 );

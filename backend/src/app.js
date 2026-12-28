@@ -101,8 +101,10 @@ app.get('/api/version', (req, res) => {
 });
 
 app.get('/api/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const db = req.app.locals.db;
   const ok = !db || db.ready;
+  const state = db ? db.state : 'ready';
   const reason = db?.error && hideDbError() ? 'unavailable' : db?.error;
   const c = getCacheStats();
   const dbTopology = getDbTopology();
@@ -111,7 +113,10 @@ app.get('/api/health', (req, res) => {
   res.status(ok ? 200 : 503).json({
     success: ok,
     data: {
-      status: ok ? 'ok' : db.state,
+      status: ok ? 'ok' : state,
+      ready: ok,
+      state,
+      uptimeSec: Math.round(process.uptime()),
       version: ver.version,
       apiVersion: ver.apiVersion,
       deploymentId: ver.deploymentId,
@@ -133,6 +138,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/health/ready', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const db = req.app.locals.db;
   const ready = !db || db.ready;
   const ver = getVersionInfo();
@@ -166,7 +172,7 @@ app.use('/api', async (req, res, next) => {
   let db = req.app.locals.db;
   if (!db || db.ready) return next();
   if (db.state === 'starting' && typeof req.app.locals.waitForDbReady === 'function') {
-    await req.app.locals.waitForDbReady(12000).catch(() => {});
+    await req.app.locals.waitForDbReady(15000).catch(() => {});
     db = req.app.locals.db;
     if (!db || db.ready) return next();
   }

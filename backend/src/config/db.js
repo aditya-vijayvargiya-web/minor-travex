@@ -179,7 +179,6 @@ async function connectDB() {
   }
 
   const isServerless = Boolean(process.env.VERCEL);
-  const isProd = process.env.NODE_ENV === 'production';
   const baseOpts = {
     serverSelectionTimeoutMS: isServerless ? 8000 : 15000,
     connectTimeoutMS: isServerless ? 10000 : 15000,
@@ -214,9 +213,9 @@ async function connectDB() {
     }
   }
   console.log(`[db] connected (${mode}) → ${mongoose.connection.name}`);
-  // Build critical indexes synchronously in dev/test; in production (Render/Vercel) run in background
-  // unless SYNC_INDEXES_ON_COLD_START=true so initial requests are never blocked on 28 index checks.
-  if (process.env.SYNC_INDEXES_ON_COLD_START === 'true' || (!isServerless && !isProd)) {
+  // Build critical indexes synchronously in test/embedded DBs; for external Atlas DBs run in
+  // background (unless SYNC_INDEXES_ON_COLD_START=true) so startup and initial requests never stall.
+  if (process.env.SYNC_INDEXES_ON_COLD_START === 'true' || process.env.NODE_ENV === 'test' || mode !== 'external') {
     await syncModelIndexes();
   }
   try {
@@ -306,4 +305,8 @@ async function ensureDbConnected() {
   return connectInFlight;
 }
 
-module.exports = { connectDB, ensureDbConnected, disconnectDB, syncModelIndexes, embeddedAllowed, getDbTopology, supportsTransactions, runInTransaction };
+function areIndexesSynced() {
+  return indexesSyncedOnce;
+}
+
+module.exports = { connectDB, ensureDbConnected, disconnectDB, syncModelIndexes, areIndexesSynced, embeddedAllowed, getDbTopology, supportsTransactions, runInTransaction };

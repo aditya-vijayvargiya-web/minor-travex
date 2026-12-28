@@ -145,7 +145,20 @@
     "checkingSession": "Checking session…",
     "noData": "Nothing to display yet.",
     "requestTimeout": "The request timed out",
-    "serverUnreachable": "Could not reach the server"
+    "serverUnreachable": "Could not reach the server",
+    "serverWake": {
+      "connectingTitle": "Connecting to TraveX…",
+      "connectingDesc": "Checking live trip availability.",
+      "wakingTitle": "Starting TraveX services…",
+      "wakingDesc": "Our server is waking up after being idle. Trips and data will load automatically.",
+      "dbStartingDesc": "Preparing live trip data. This will load automatically.",
+      "offlineDesc": "You appear to be offline. Waiting to reconnect…",
+      "readyTitle": "Connected — loading trips and data…",
+      "errorTitle": "Could not connect to TraveX",
+      "errorDesc": "The server took too long to respond. Please try again.",
+      "offlineErrorDesc": "No internet connection detected. Check your network and try again.",
+      "dismiss": "Dismiss"
+    }
   },
   "validation": {
     "nameRequired": "Enter your full name (2 to 80 characters)",

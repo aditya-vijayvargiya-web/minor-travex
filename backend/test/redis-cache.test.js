@@ -248,4 +248,50 @@ test('Distributed Redis L2 caching, cross-instance cache reads, prefix invalidat
   brokenRedis.isReady = false;
   assert.equal(cache.isRedisReady(), false);
   assert.equal(cache.getCacheStats().backend, 'memory');
+
+  // Stale-while-revalidate serves warm cached payload immediately and refreshes once in background
+  await cache.closeRedis();
+  cache.clearL1Cache();
+  let swrCount = 0;
+  const firstSwr = await cache.wrapCached('trips:swr_test', {
+    ttlSec: 1,
+    staleTtlSec: 5,
+    fetcher: async () => {
+      swrCount += 1;
+      return { v: swrCount };
+    },
+  });
+  assert.deepEqual(firstSwr, { v: 1 });
+  await new Promise((r) => setTimeout(r, 1080));
+  const staleServed = await cache.wrapCached('trips:swr_test', {
+    ttlSec: 1,
+    staleTtlSec: 5,
+    fetcher: async () => {
+      swrCount += 1;
+      return { v: swrCount };
+    },
+  });
+  assert.deepEqual(staleServed, { v: 1 });
+  await new Promise((r) => setTimeout(r, 30));
+  const refreshedSwr = await cache.wrapCached('trips:swr_test', {
+    ttlSec: 5,
+    staleTtlSec: 5,
+    fetcher: async () => {
+      swrCount += 1;
+      return { v: swrCount };
+    },
+  });
+  assert.deepEqual(refreshedSwr, { v: 2 });
+  assert.equal(swrCount, 2);
+
+  await cache.invalidatePublicTravelCache();
+  const afterInvalidation = await cache.wrapCached('trips:swr_test', {
+    ttlSec: 5,
+    staleTtlSec: 5,
+    fetcher: async () => {
+      swrCount += 1;
+      return { v: swrCount };
+    },
+  });
+  assert.deepEqual(afterInvalidation, { v: 3 });
 });

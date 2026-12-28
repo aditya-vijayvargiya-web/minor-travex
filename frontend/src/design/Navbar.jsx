@@ -49,11 +49,13 @@ export default function Navbar({ showAuth = false }) {
     socket?.on('group:unread', onUnread);
     socket?.on('group:revoked', onUnread);
     window.addEventListener('travex:groups-read', load);
+    window.addEventListener('travex:server-recovered', load);
     return () => {
       live = false;
       socket?.off('group:unread', onUnread);
       socket?.off('group:revoked', onUnread);
       window.removeEventListener('travex:groups-read', load);
+      window.removeEventListener('travex:server-recovered', load);
     };
   }, [traveller]);
   const badge = traveller && unread > 0 ? <span className="ml-1 rounded-full bg-action px-1.5 py-0.5 text-[11px] font-extrabold text-white" aria-label={t('nav.unreadBadge', { count: unread })}>{unread}</span> : null;

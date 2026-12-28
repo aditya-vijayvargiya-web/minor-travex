@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import i18n, { ensureLanguageResources } from '../i18n';
 import api from './api';
@@ -8,10 +8,22 @@ import { clearSavedCache } from './saved';
 import { usePreferences } from './preferences';
 
 const AuthContext = createContext(null);
+let meInFlight = null;
+
+function fetchCurrentUserCoalesced() {
+  if (!meInFlight) {
+    meInFlight = api.get('/auth/me').finally(() => {
+      meInFlight = null;
+    });
+  }
+  return meInFlight;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const userRef = useRef(null);
+  useEffect(() => { userRef.current = user; }, [user]);
   const { lang, applyLocalLang, registerRemoteSync } = usePreferences();
 
   const applyServerLanguage = useCallback((u) => {
@@ -36,8 +48,9 @@ export function AuthProvider({ children }) {
   }, [applyLocalLang, lang]);
 
   const refresh = useCallback(async () => {
+    meInFlight = null;
     try {
-      const u = await api.get('/auth/me');
+      const u = await fetchCurrentUserCoalesced();
       applyServerLanguage(u);
       setUser(u);
       return u;
@@ -59,7 +72,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let ignore = false;
-    api.get('/auth/me')
+    fetchCurrentUserCoalesced()
       .then((u) => {
         if (!ignore) {
           applyServerLanguage(u);
@@ -68,8 +81,21 @@ export function AuthProvider({ children }) {
       })
       .catch(() => { if (!ignore) setUser(null); })
       .finally(() => { if (!ignore) setLoading(false); });
-    return () => { ignore = true; };
-  }, [applyServerLanguage]);
+    const onRecovered = () => {
+      if (!ignore && !userRef.current) {
+        refresh();
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('travex:server-recovered', onRecovered);
+    }
+    return () => {
+      ignore = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('travex:server-recovered', onRecovered);
+      }
+    };
+  }, [applyServerLanguage, refresh]);
 
   useEffect(() => {
     if (!user?._id) {

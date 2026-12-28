@@ -326,10 +326,18 @@ test('Version metadata, preview-safe public URL resolution, and sync headers wor
     assert.equal(verJson.data.apiVersion, API_VERSION);
 
     const healthRes = await fetch(`${base}/api/health`);
+    assert.equal(healthRes.headers.get('cache-control'), 'no-store');
     assert.equal(healthRes.headers.get('x-api-version'), API_VERSION);
     assert.ok(healthRes.headers.get('x-deployment-id'));
     const healthJson = await healthRes.json();
     assert.equal(healthJson.data?.apiVersion, API_VERSION);
+    assert.equal(healthJson.data?.ready, true);
+    assert.equal(healthJson.data?.state, 'ready');
+    assert.equal(typeof healthJson.data?.uptimeSec, 'number');
+
+    const readyRes = await fetch(`${base}/api/health/ready`);
+    assert.equal(readyRes.headers.get('cache-control'), 'no-store');
+    assert.equal(readyRes.status, 200);
 
     const capRes = await fetch(`${base}/api/auth/capabilities`);
     assert.equal(capRes.status, 200);

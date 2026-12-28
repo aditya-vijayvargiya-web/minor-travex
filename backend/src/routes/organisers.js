@@ -23,7 +23,7 @@ async function getOrganisersListData() {
   };
   return process.env.NODE_ENV === 'test'
     ? compute()
-    : wrapCached('trips:organisers_list', { ttlSec: 120, fetcher: compute });
+    : wrapCached('trips:organisers_list', { ttlSec: 120, staleTtlSec: 600, fetcher: compute });
 }
 
 router.get('/', asyncHandler(async (req, res) => {

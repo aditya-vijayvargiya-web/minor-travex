@@ -39,6 +39,20 @@ export default function useAsync(fn, deps = [], { localized = false } = {}) {
     return undefined;
   }, [reload, activeLang, localized]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onRecovered = () => {
+      setState((s) => {
+        if (s.error) {
+          queueMicrotask(() => reload({ silent: s.data !== undefined }));
+        }
+        return s;
+      });
+    };
+    window.addEventListener('travex:server-recovered', onRecovered);
+    return () => window.removeEventListener('travex:server-recovered', onRecovered);
+  }, [reload]);
+
   useEffect(() => () => {
     abortRef.current?.abort();
   }, []);

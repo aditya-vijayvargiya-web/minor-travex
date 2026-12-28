@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const { validateEnv } = require('./config/env');
 const { watchDevEnvFile } = require('./utils/envFile');
 const { verifyEmailTransport, flushPendingEmails, smsStatus, verifySmsTransport } = require('./services/brevo');
-const { connectDB, disconnectDB, syncModelIndexes } = require('./config/db');
+const { connectDB, disconnectDB, syncModelIndexes, areIndexesSynced } = require('./config/db');
 const { resolveJwtSecret } = require('./config/secrets');
 const { seedIfEmpty, rotatePublicDemoPasswords } = require('./seedData');
 const { bootstrapAdminFromEnv } = require('./bootstrapAdmin');
@@ -33,7 +33,7 @@ validateEnv();
 const app = require('./app');
 
 const PORT = process.env.PORT || 5050;
-const RETRY_MS = 15000;
+const RETRY_BACKOFF_MS = [2000, 5000, 10000, 15000];
 
 // Mask credentials before logging a connection string.
 const safeUri = (uri) => String(uri || '').replace(/\/\/[^@/]+@/, '//***@');
@@ -63,6 +63,7 @@ async function connectWithRetry(resolveInitialWait = () => {}) {
     }
   };
 
+  let retryIndex = 0;
   for (;;) {
     try {
       // eslint-disable-next-line no-await-in-loop -- sequential database connection in retry loop
@@ -76,7 +77,7 @@ async function connectWithRetry(resolveInitialWait = () => {}) {
 
       if (mustBlockForSeed) {
         app.locals.db = { ready: false, mode, error: null, state: 'seeding' };
-        if (process.env.NODE_ENV === 'production' && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
+        if (!areIndexesSynced() && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
           // eslint-disable-next-line no-await-in-loop -- ensure indexes before seeding a brand-new DB
           await syncModelIndexes().catch(() => {});
         }
@@ -119,14 +120,15 @@ async function connectWithRetry(resolveInitialWait = () => {}) {
         console.warn('[db] runtime connection warning:', explain(connErr));
       });
 
+      const warmupDone = warmPublicCatalogCache({ log: console.log }).catch(() => {});
       const backgroundTasks = [
         expireStaleBookings().catch(() => {}),
         completeFinishedTrips().catch(() => {}),
-        warmPublicCatalogCache({ log: console.log }).catch(() => {}),
+        warmupDone,
       ];
       if (!mustBlockForSeed) {
-        if (process.env.NODE_ENV === 'production' && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
-          backgroundTasks.push(syncModelIndexes().catch(() => {}));
+        if (!areIndexesSynced() && process.env.SYNC_INDEXES_ON_COLD_START !== 'true') {
+          backgroundTasks.push(warmupDone.then(() => syncModelIndexes()).catch(() => {}));
         }
         backgroundTasks.push(
           rotatePublicDemoPasswords().catch(() => {}),
@@ -147,9 +149,11 @@ async function connectWithRetry(resolveInitialWait = () => {}) {
       const reason = explain(err);
       app.locals.db = { ready: false, error: reason, state: 'error' };
       finishInitialWait();
-      console.error(`[db] ${reason} Retrying in ${RETRY_MS / 1000}s.`);
+      const delayMs = RETRY_BACKOFF_MS[Math.min(retryIndex, RETRY_BACKOFF_MS.length - 1)];
+      retryIndex += 1;
+      console.error(`[db] ${reason} Retrying in ${delayMs / 1000}s.`);
       // eslint-disable-next-line no-await-in-loop -- backoff delay before reconnect attempt
-      await new Promise((r) => setTimeout(r, RETRY_MS));
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
 }
@@ -158,6 +162,10 @@ function listenServer(server, port, onListening) {
   const explicitHost = String(process.env.HOST || '').trim();
   if (explicitHost) {
     server.listen(port, explicitHost, onListening);
+    return;
+  }
+  if (process.env.RENDER === 'true') {
+    server.listen(port, '0.0.0.0', onListening);
     return;
   }
   const onFallback = (err) => {
@@ -181,7 +189,7 @@ function start() {
     resolveInitialWait = resolve;
   });
   app.locals.db = { ready: false, error: null, state: 'starting' };
-  app.locals.waitForDbReady = (timeoutMs = 12000) => Promise.race([
+  app.locals.waitForDbReady = (timeoutMs = 15000) => Promise.race([
     initialDbPromise,
     new Promise((resolve) => setTimeout(resolve, timeoutMs)),
   ]);

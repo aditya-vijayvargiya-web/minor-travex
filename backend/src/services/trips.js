@@ -104,7 +104,20 @@ async function approvedOperatorMap(filter = {}) {
     ).lean();
     return new Map(ops.map((o) => [String(o._id), o]));
   };
-  return isDefault ? catalogCache.wrap('trips:approvedOps', load, { ttlMs: 60_000 }) : load();
+  return isDefault ? catalogCache.wrap('trips:approvedOps', load, { ttlMs: 180_000 }) : load();
+}
+
+async function loadDirectorySummary() {
+  return catalogCache.wrap('trips:directorySummary', async () => {
+    const [places, landscapes] = await Promise.all([
+      Place.find({ contentStatus: 'published' }, 'slug name kind landscapes').lean(),
+      Landscape.find({ contentStatus: 'published' }, 'slug').lean(),
+    ]);
+    return {
+      places: new Map(places.map((p) => [String(p._id), p])),
+      landscapes: new Map(landscapes.map((l) => [String(l._id), l.slug])),
+    };
+  }, { ttlMs: 300_000 });
 }
 
 async function loadDirectoryLookup() {
@@ -126,7 +139,7 @@ async function loadDirectoryLookup() {
       }
     }
     return { places: placeMap, landscapes: landscapeMap, placeBySlug, landscapeBySlug, placesByLandscapeId };
-  }, { ttlMs: 120_000 });
+  }, { ttlMs: 300_000 });
 }
 
 async function resolveDirectorySlugs({ place, departureCity, landscape } = {}) {
@@ -225,7 +238,7 @@ async function ratingsByPackage(packageIds) {
 async function loadCatalogRowsLight(pkgQuery = {}) {
   const isDefault = !pkgQuery || Object.keys(pkgQuery).length === 0;
   const load = async () => {
-    const [opMap, dir] = await Promise.all([approvedOperatorMap(), loadDirectoryLookup()]);
+    const [opMap, dir] = await Promise.all([approvedOperatorMap(), loadDirectorySummary()]);
     const opIds = [...opMap.keys()];
     if (!opIds.length) return [];
     const pkgs = await TripPackage.find(
@@ -268,7 +281,7 @@ async function loadCatalogRowsLight(pkgQuery = {}) {
       };
     });
   };
-  return isDefault ? catalogCache.wrap('trips:catalogLight', load, { ttlMs: 45_000 }) : load();
+  return isDefault ? catalogCache.wrap('trips:catalogLight', load, { ttlMs: 180_000 }) : load();
 }
 
 async function listCards(pkgQuery = {}, { limit, fields = 'cards' } = {}) {
@@ -305,7 +318,7 @@ async function listCards(pkgQuery = {}, { limit, fields = 'cards' } = {}) {
     }));
   };
   return isDefaultAll
-    ? catalogCache.wrap(`trips:listAll:${fields}`, load, { ttlMs: 45_000 })
+    ? catalogCache.wrap(`trips:listAll:${fields}`, load, { ttlMs: 180_000 })
     : load();
 }
 
@@ -442,7 +455,12 @@ async function queryTripCards(pkgQuery = {}, {
   let facetRes;
   if ((hasDepFilter || availableOnly) && sortKey !== 'duration') {
     // Fast path: 1 indexed TripDeparture aggregation; hydrate TripPackage + TripDeparture ONLY for paginated winners.
-    const candidateIds = (await TripPackage.find(basePkgMatch, '_id').lean()).map((d) => d._id);
+    const isUnfilteredPkgQuery = !pkgQuery || Object.keys(pkgQuery).length === 0;
+    const candidateIds = isUnfilteredPkgQuery
+      ? await catalogCache.wrap('trips:publishedPkgIds', async () => (
+        (await TripPackage.find(basePkgMatch, '_id').lean()).map((d) => d._id)
+      ), { ttlMs: 180_000 })
+      : (await TripPackage.find(basePkgMatch, '_id').lean()).map((d) => d._id);
     if (!candidateIds.length) {
       return { items: [], total: 0, page: parsedCursor ? null : page, limit, totalPages: 1, hasMore: false, nextCursor: null, priceStats: null };
     }
@@ -615,7 +633,7 @@ async function queryTripCards(pkgQuery = {}, {
 
   const rowIds = rows.map((r) => r._id);
   const nextDepIds = rows.map((r) => r.nextDepId).filter(Boolean);
-  const [hydratedPkgs, hydratedDeps, deferredRatings] = rows.length
+  const [hydratedPkgs, hydratedDeps, deferredRatings, lookup] = rows.length
     ? await Promise.all([
       TripPackage.find({ _id: { $in: rowIds } }, CARD_PKG_PROJECTION).lean(),
       nextDepIds.length
@@ -625,12 +643,12 @@ async function queryTripCards(pkgQuery = {}, {
         ).lean()
         : Promise.resolve([]),
       sortKey === 'rating_desc' ? Promise.resolve(null) : ratingsByPackage(rowIds),
+      loadDirectoryLookup(),
     ])
-    : [[], [], null];
+    : [[], [], null, { places: new Map(), landscapes: new Map() }];
 
   const pkgById = new Map(hydratedPkgs.map((p) => [String(p._id), p]));
   const depById = new Map(hydratedDeps.map((d) => [String(d._id), d]));
-  const lookup = hydratedPkgs.length ? await placeLookup(hydratedPkgs) : { places: new Map(), landscapes: new Map() };
 
   let priceStats = null;
   if (rawBounds && rawBounds.minAvailablePrice != null) {

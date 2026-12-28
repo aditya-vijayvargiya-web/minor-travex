@@ -80,6 +80,8 @@ test('resolveApiBase and resolveAssetUrl normalize same-origin and split-origin 
 });
 
 test('Axios api client retries idempotent GET once on 503 DB_UNAVAILABLE and does not retry POST', async () => {
+  const { __resetServerWakeStateForTests } = await import('../src/lib/api.js');
+  __resetServerWakeStateForTests();
   const originalAdapter = api.defaults.adapter;
   let getAttempts = 0;
   let postAttempts = 0;
@@ -118,12 +120,14 @@ test('Axios api client retries idempotent GET once on 503 DB_UNAVAILABLE and doe
     assert.equal(postAttempts, 1);
   } finally {
     api.defaults.adapter = originalAdapter;
+    __resetServerWakeStateForTests();
     clearCsrfToken();
   }
 });
 
 test('Axios api client attaches version sync headers, tracks realtime WS capability, retries 502 GET once, and flags API mismatch', async () => {
-  const { CLIENT_VERSION_META, isRealtimeWsEnabled, getVersionSyncState } = await import('../src/lib/api.js');
+  const { CLIENT_VERSION_META, isRealtimeWsEnabled, getVersionSyncState, __resetServerWakeStateForTests } = await import('../src/lib/api.js');
+  __resetServerWakeStateForTests();
   assert.ok(CLIENT_VERSION_META.apiVersion);
   assert.ok(CLIENT_VERSION_META.appVersion);
 
@@ -186,6 +190,210 @@ test('Axios api client attaches version sync headers, tracks realtime WS capabil
     assert.equal(getVersionSyncState().serverApiVersion, 'v999-mismatch');
   } finally {
     api.defaults.adapter = originalAdapter;
+    __resetServerWakeStateForTests();
+    clearCsrfToken();
+  }
+});
+
+test('Server wakeup banner state clears on abort/cancel, ignores structured 503 config errors, and stays accurate across concurrent calls', async () => {
+  const { isServerWaking, __resetServerWakeStateForTests } = await import('../src/lib/api.js');
+  const originalAdapter = api.defaults.adapter;
+  const originalWindow = globalThis.window;
+  const events = [];
+
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const prevCustomEvent = globalThis.CustomEvent;
+  globalThis.CustomEvent = FakeCustomEvent;
+  globalThis.window = {
+    location: { hostname: 'localhost', port: '5173' },
+    dispatchEvent(evt) {
+      if (evt.type === 'travex:server-status') events.push(evt.detail?.state);
+    },
+  };
+
+  __resetServerWakeStateForTests();
+  events.length = 0;
+  let tripsAttempts = 0;
+  let aiStatusAttempts = 0;
+  let proxyAttempts = 0;
+
+  api.defaults.adapter = async (config) => {
+    if (config.url === '/trips/home') {
+      tripsAttempts += 1;
+      if (tripsAttempts === 1) {
+        const err = new Error('DB starting');
+        err.response = { status: 503, data: { success: false, code: 'DB_UNAVAILABLE', message: 'Starting' } };
+        err.config = config;
+        throw err;
+      }
+      // Fast DB-optional request should not flicker waking state off if still retrying; cancel on retry if aborted
+      if (config.signal?.aborted) {
+        const cErr = new Error('canceled');
+        cErr.name = 'CanceledError';
+        cErr.code = 'ERR_CANCELED';
+        cErr.config = config;
+        throw cErr;
+      }
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { ok: true } } };
+    }
+    if (config.url === '/discover/assistant/status') {
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { ai: false } } };
+    }
+    if (config.url === '/ai/status') {
+      aiStatusAttempts += 1;
+      const err = new Error('AI not configured');
+      err.response = { status: 503, data: { success: false, code: 'AI_NOT_CONFIGURED', message: 'Missing key' } };
+      err.config = config;
+      throw err;
+    }
+    if (config.url === '/local-proxy-boot') {
+      proxyAttempts += 1;
+      if (proxyAttempts === 1) {
+        const err = new Error('Internal Server Error');
+        err.response = { status: 500, data: '' };
+        err.config = config;
+        throw err;
+      }
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { up: true } } };
+    }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: {} } };
+  };
+
+  try {
+    // 1. Structured 503 AI_NOT_CONFIGURED fails immediately without retrying or showing wakeup banner
+    await assert.rejects(() => api.get('/ai/status'), (err) => err.code === 'AI_NOT_CONFIGURED' && err.status === 503);
+    assert.equal(aiStatusAttempts, 1);
+    assert.equal(isServerWaking(), false);
+    assert.deepEqual(events, []);
+
+    // 2. Canceling a retrying GET request clears waking state immediately (never gets stuck)
+    const ctrl = new AbortController();
+    const pendingHome = api.get('/trips/home', { signal: ctrl.signal });
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(isServerWaking(), true);
+    // Completing a DB-optional endpoint while DB-backed GET is waking must not prematurely clear banner
+    await api.get('/discover/assistant/status');
+    assert.equal(isServerWaking(), true);
+
+    ctrl.abort();
+    await assert.rejects(() => pendingHome, (err) => err.code === 'ERR_CANCELED');
+    assert.equal(isServerWaking(), false);
+    assert.deepEqual(events, ['waking', 'idle']);
+
+    // 3. Empty-body 500 from local Vite proxy recovers and clears waking state
+    events.length = 0;
+    const proxyRes = await api.get('/local-proxy-boot');
+    assert.deepEqual(proxyRes, { up: true });
+    assert.equal(proxyAttempts, 2);
+    assert.equal(isServerWaking(), false);
+    assert.deepEqual(events, ['waking', 'ready']);
+  } finally {
+    api.defaults.adapter = originalAdapter;
+    __resetServerWakeStateForTests();
+  events.length = 0;
+    globalThis.window = originalWindow;
+    globalThis.CustomEvent = prevCustomEvent;
+    clearCsrfToken();
+  }
+});
+
+test('Wakeup controller deduplicates /health polls across concurrent failures, hits error state on timeout, and recovers on manual retry', async () => {
+  const {
+    checkInitialBackendHealth,
+    getServerWakeState,
+    retryBackendConnection,
+    __resetServerWakeStateForTests,
+  } = await import('../src/lib/api.js');
+  const { __setWakeRetryScheduleForTests } = await import('../src/lib/serverWakeup.js');
+
+  const originalAdapter = api.defaults.adapter;
+  const originalWindow = globalThis.window;
+  const events = [];
+  let recoveredCount = 0;
+
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const prevCustomEvent = globalThis.CustomEvent;
+  globalThis.CustomEvent = FakeCustomEvent;
+  globalThis.window = {
+    location: { hostname: 'localhost', port: '5173' },
+    dispatchEvent(evt) {
+      if (evt.type === 'travex:server-status') events.push(evt.detail?.state);
+      if (evt.type === 'travex:server-recovered') recoveredCount += 1;
+    },
+  };
+
+  __resetServerWakeStateForTests();
+  events.length = 0;
+  __setWakeRetryScheduleForTests([25, 40]);
+
+  let healthCalls = 0;
+  let serverAwake = false;
+  let homeCalls = 0;
+  let placesCalls = 0;
+  let meCalls = 0;
+
+  api.defaults.adapter = async (config) => {
+    if (config.url === '/health') {
+      healthCalls += 1;
+      if (!serverAwake) {
+        const err = new Error('Waking');
+        err.response = { status: 503, data: { success: false, data: { status: 'starting', ready: false } } };
+        err.config = config;
+        throw err;
+      }
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { status: 'ok', ready: true } } };
+    }
+    if (!serverAwake) {
+      const err = new Error('Gateway down');
+      err.response = { status: 502, data: 'Bad Gateway' };
+      err.config = config;
+      throw err;
+    }
+    if (config.url === '/trips/home') { homeCalls += 1; return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { trips: [] } } }; }
+    if (config.url === '/india/places') { placesCalls += 1; return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: [] } }; }
+    if (config.url === '/auth/me') { meCalls += 1; return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: null } }; }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: {} } };
+  };
+
+  try {
+    // 1. Concurrent GETs failing while sleeping coalesce onto a single /health loop until timeout -> error state
+    await Promise.all([
+      assert.rejects(() => api.get('/trips/home')),
+      assert.rejects(() => api.get('/india/places')),
+      assert.rejects(() => api.get('/auth/me')),
+    ]);
+    assert.equal(healthCalls, 2);
+    assert.equal(getServerWakeState().phase, 'error');
+    assert.equal(getServerWakeState().visible, true);
+
+    // 2. Manual retry once server recovers succeeds and triggers travex:server-recovered
+    serverAwake = true;
+    const recovered = await retryBackendConnection();
+    assert.equal(recovered, true);
+    assert.equal(getServerWakeState().phase, 'ready');
+    assert.equal(recoveredCount, 1);
+
+    // 3. Duplicate checkInitialBackendHealth() calls inside fresh health window do not fire extra /health polls
+    const beforeCount = healthCalls;
+    await Promise.all([checkInitialBackendHealth(), checkInitialBackendHealth()]);
+    assert.equal(healthCalls, beforeCount);
+    assert.equal(homeCalls + placesCalls + meCalls, 0);
+  } finally {
+    api.defaults.adapter = originalAdapter;
+    __resetServerWakeStateForTests();
+  events.length = 0;
+    globalThis.window = originalWindow;
+    globalThis.CustomEvent = prevCustomEvent;
     clearCsrfToken();
   }
 });

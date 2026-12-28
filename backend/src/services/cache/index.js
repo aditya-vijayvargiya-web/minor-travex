@@ -13,6 +13,7 @@ const KEY_PREFIX = cleanEnv(process.env.CACHE_PREFIX) || 'travex:';
 const MAX_L1_ENTRIES = Math.max(100, Number(process.env.CACHE_MAX_MEMORY_ITEMS) || 1000);
 
 const l1Store = new Map();
+const l1FreshUntil = new Map();
 const inFlight = new Map();
 
 let redisClient = null;
@@ -35,6 +36,7 @@ function pruneL1() {
     const oldest = l1Store.keys().next().value;
     if (oldest === undefined) break;
     l1Store.delete(oldest);
+    l1FreshUntil.delete(oldest);
   }
 }
 
@@ -43,6 +45,7 @@ function getL1(fullKey) {
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
     l1Store.delete(fullKey);
+    l1FreshUntil.delete(fullKey);
     return null;
   }
   // Refresh LRU insertion order
@@ -213,6 +216,7 @@ async function setJson(key, value, ttlSec = 180) {
 async function delCache(key) {
   const fullKey = buildKey(key);
   l1Store.delete(fullKey);
+  l1FreshUntil.delete(fullKey);
   stats.invalidations += 1;
 
   const client = getRedisClient();
@@ -229,7 +233,10 @@ async function delCache(key) {
 async function invalidatePrefix(prefix) {
   const fullPrefix = buildKey(prefix);
   for (const k of [...l1Store.keys()]) {
-    if (k.startsWith(fullPrefix)) l1Store.delete(k);
+    if (k.startsWith(fullPrefix)) {
+      l1Store.delete(k);
+      l1FreshUntil.delete(k);
+    }
   }
   stats.invalidations += 1;
 
@@ -275,6 +282,7 @@ onInvalidate('public', () => {
     const raw = KEY_PREFIX && key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : key;
     if (raw.startsWith('trips:') || raw.startsWith('india:') || raw.startsWith('discover:')) {
       l1Store.delete(key);
+      l1FreshUntil.delete(key);
     }
   }
   clearCatalogCache();
@@ -292,6 +300,7 @@ onInvalidate('departures', () => {
     const raw = KEY_PREFIX && key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : key;
     if (raw.startsWith('trips:')) {
       l1Store.delete(key);
+      l1FreshUntil.delete(key);
     }
   }
   if (isRedisReady()) {
@@ -299,27 +308,42 @@ onInvalidate('departures', () => {
   }
 });
 
-async function wrapCached(key, { ttlSec = 180, fetcher } = {}) {
-  const existing = await getJson(key);
-  if (existing !== null) return existing;
-
+async function wrapCached(key, { ttlSec = 180, staleTtlSec = 0, fetcher } = {}) {
   const fullKey = buildKey(key);
-  if (inFlight.has(fullKey)) return inFlight.get(fullKey);
+  const existing = await getJson(key);
+  const freshSec = Math.max(1, Math.round(Number(ttlSec) || 180));
+  const staleSec = Math.max(0, Math.round(Number(staleTtlSec) || 0));
+  const storeTtlSec = freshSec + staleSec;
 
-  const p = (async () => {
-    try {
-      const value = await fetcher();
-      if (value !== undefined && value !== null) {
-        await setJson(key, value, ttlSec);
+  const runFetch = () => {
+    if (inFlight.has(fullKey)) return inFlight.get(fullKey);
+    const p = (async () => {
+      try {
+        const value = await fetcher();
+        if (value !== undefined && value !== null) {
+          l1FreshUntil.set(fullKey, Date.now() + freshSec * 1000);
+          await setJson(key, value, storeTtlSec);
+        }
+        return value;
+      } finally {
+        inFlight.delete(fullKey);
       }
-      return value;
-    } finally {
-      inFlight.delete(fullKey);
-    }
-  })();
+    })();
+    inFlight.set(fullKey, p);
+    return p;
+  };
 
-  inFlight.set(fullKey, p);
-  return p;
+  if (existing !== null) {
+    if (staleSec > 0) {
+      const freshUntil = l1FreshUntil.get(fullKey);
+      if (freshUntil && Date.now() > freshUntil && !inFlight.has(fullKey)) {
+        runFetch().catch(() => {});
+      }
+    }
+    return existing;
+  }
+
+  return runFetch();
 }
 
 const RATE_LUA = `
@@ -359,6 +383,7 @@ async function incrRateBucket(bucketKey, windowMs) {
 
 function clearL1Cache() {
   l1Store.clear();
+  l1FreshUntil.clear();
   clearCatalogCache();
 }
 

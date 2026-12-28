@@ -55,10 +55,15 @@ export function useSavedTrips() {
   useEffect(() => {
     if (!traveller || !userId) return undefined;
     let live = true;
-    getSavedTrips().then((d) => {
+    const load = () => getSavedTrips().then((d) => {
       if (live) setSavedState({ userId, slugs: new Set(d.slugs || []) });
     }).catch(() => { });
-    return () => { live = false; };
+    load();
+    window.addEventListener('travex:server-recovered', load);
+    return () => {
+      live = false;
+      window.removeEventListener('travex:server-recovered', load);
+    };
   }, [traveller, userId]);
 
   const activeSlugs = useMemo(
