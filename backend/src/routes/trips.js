@@ -179,7 +179,7 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
       .join('&')
     : '';
   const data = canUseServerCache
-    ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 60, staleTtlSec: 300, fetcher: fetchPayload })
+    ? await wrapCached(`trips:list:${lang}:${cacheSig}`, { ttlSec: 120, staleTtlSec: 900, fetcher: fetchPayload })
     : await fetchPayload();
 
   if (q || destination || req.query.place || city || req.query.departureCity) {
@@ -211,7 +211,7 @@ async function getTripsMetaData() {
   const ttlSec = Math.max(10, Number(process.env.CACHE_TTL_TRIPS_META_SEC) || 300);
   return wrapCached('trips:meta', {
     ttlSec,
-    staleTtlSec: 900,
+    staleTtlSec: 1800,
     fetcher: async () => {
       const rows = await loadCatalogRowsLight({});
       const destinations = new Map();
@@ -260,8 +260,8 @@ async function getHomeBundleData(lang = 'en') {
     const organisersRouter = require('./organisers');
     const [trips, landscapes, cities, organisers, places] = await Promise.all([
       wrapCached(`trips:list:${lang}:available=true&limit=6&optimize=false`, {
-        ttlSec: 60,
-        staleTtlSec: 300,
+        ttlSec: 120,
+        staleTtlSec: 900,
         fetcher: () => queryTripCards({}, { availableOnly: true, sort: 'departure', page: 1, limit: 6, lang }),
       }),
       indiaRouter.getLandscapesData(),
@@ -273,7 +273,7 @@ async function getHomeBundleData(lang = 'en') {
   };
   return process.env.NODE_ENV === 'test'
     ? compute()
-    : wrapCached(`trips:home:${lang}`, { ttlSec: 60, staleTtlSec: 300, fetcher: compute });
+    : wrapCached(`trips:home:${lang}`, { ttlSec: 120, staleTtlSec: 900, fetcher: compute });
 }
 
 router.get('/home', asyncHandler(async (req, res) => {

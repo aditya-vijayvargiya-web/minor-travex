@@ -20,10 +20,32 @@ async function warmPublicCatalogCache({ log = console.log } = {}) {
 
   // Stage 2: warm secondary listing, explore bundle, and filter optimizer in background.
   await Promise.allSettled([
+    wrapCached('trips:list:en:limit=12', {
+      ttlSec: 120,
+      staleTtlSec: 900,
+      fetcher: async () => {
+        const [result, optimization] = await Promise.all([
+          queryTripCards({}, { availableOnly: false, sort: 'departure', page: 1, limit: 12, lang: 'en' }),
+          optimizeFilterResults({ mode: 'catalog', filters: { availableOnly: false, sort: 'departure' } }).catch(() => null),
+        ]);
+        return { ...result, ...(optimization ? { optimization } : {}) };
+      },
+    }),
     wrapCached('trips:list:en:limit=12&optimize=false', {
-      ttlSec: 60,
-      staleTtlSec: 300,
+      ttlSec: 120,
+      staleTtlSec: 900,
       fetcher: () => queryTripCards({}, { availableOnly: false, sort: 'departure', page: 1, limit: 12, lang: 'en' }),
+    }),
+    wrapCached('trips:list:en:limit=6', {
+      ttlSec: 120,
+      staleTtlSec: 900,
+      fetcher: async () => {
+        const [result, optimization] = await Promise.all([
+          queryTripCards({}, { availableOnly: false, sort: 'departure', page: 1, limit: 6, lang: 'en' }),
+          optimizeFilterResults({ mode: 'catalog', filters: { availableOnly: false, sort: 'departure' } }).catch(() => null),
+        ]);
+        return { ...result, ...(optimization ? { optimization } : {}) };
+      },
     }),
     indiaRouter.getExploreBundleData?.(),
     optimizeFilterResults({ mode: 'catalog', filters: {} }),

@@ -1,4 +1,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
+if (!process.env.NODE_ENV && process.env.RENDER === 'true') {
+  process.env.NODE_ENV = 'production';
+}
 const { initObservability, recordDbError, captureException } = require('./services/observability');
 initObservability();
 
@@ -207,12 +210,13 @@ function start() {
   });
   Promise.resolve()
     .then(() => initRedis())
-    .catch(() => {})
-    .finally(() => {
-      attachRealtime(server)
-        .then(() => console.log('[realtime] Socket.IO gateway ready'))
-        .catch((err) => console.warn('[realtime] setup warning:', err?.message || err));
-    });
+    .catch(() => ({ enabled: false, connected: false }))
+    .then((redisRes) => {
+      const skipRedisIfFailed = Boolean(redisRes?.enabled && !redisRes?.connected);
+      return attachRealtime(server, process.env, { skipRedisIfFailed });
+    })
+    .then(() => console.log('[realtime] Socket.IO gateway ready'))
+    .catch((err) => console.warn('[realtime] setup warning:', err?.message || err));
   if (process.env.NODE_ENV !== 'test') {
     verifyEmailTransport().then((r) => {
       if (r.ok) {

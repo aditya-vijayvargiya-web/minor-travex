@@ -21,7 +21,7 @@
     "run:all:fast": "node scripts/run-all.mjs --skip-e2e"
   },
   "engines": {
-    "node": "26.x"
+    "node": ">=24 <27"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.1",

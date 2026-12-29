@@ -5,6 +5,15 @@ let sharedSocket = null;
 let socketUnavailable = false;
 let consecutiveErrors = 0;
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('travex:server-recovered', () => {
+    consecutiveErrors = 0;
+    if (isRealtimeWsEnabled()) {
+      socketUnavailable = false;
+    }
+  });
+}
+
 function resolveSocketBase() {
   const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
   const explicit = String(env.VITE_REALTIME_URL || '').trim().replace(/\/+$/, '');

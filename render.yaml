@@ -4,7 +4,7 @@
 #   2) Backend API for a separate Vercel frontend (set FRONTEND_URL to your Vercel domain)
 services:
   - type: web
-    name: travex-api
+    name: minor-travex
     runtime: node
     plan: free
     buildCommand: npm install --prefix backend --omit=dev --no-audit --no-fund && npm install --include=dev --prefix frontend --no-audit --no-fund && npm run build
@@ -45,7 +45,7 @@ services:
       - key: SEED_ON_EMPTY
         value: "false"
       - key: AUTO_MIGRATE
-        value: "true"
+        value: "false"
       # Optional initial administrator account (recommended on first deploy; remove after creation if preferred):
       - key: ADMIN_BOOTSTRAP_EMAIL
         sync: false

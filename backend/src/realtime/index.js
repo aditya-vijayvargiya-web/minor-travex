@@ -221,7 +221,11 @@ async function revokeDepartureMembership(departureId, userId, reason = 'Group me
   } catch { /* ignore */ }
 }
 
-async function setupRedisAdapterIfConfigured(io, env = process.env) {
+async function setupRedisAdapterIfConfigured(io, env = process.env, { skipRedisIfFailed = false } = {}) {
+  if (skipRedisIfFailed) {
+    adapterMode = 'memory';
+    return 'memory';
+  }
   const redisUrl = cleanEnv(env.REDIS_URL || env.VALKEY_URL || '');
   if (!redisUrl) {
     adapterMode = 'memory';
@@ -229,7 +233,7 @@ async function setupRedisAdapterIfConfigured(io, env = process.env) {
   }
   try {
     const tls = redisUrl.startsWith('rediss://') ? { rejectUnauthorized: env.REDIS_TLS_REJECT_UNAUTHORIZED !== 'false' } : undefined;
-    const opts = { lazyConnect: true, connectTimeout: 4000, commandTimeout: 2000, maxRetriesPerRequest: 1, enableOfflineQueue: false, ...(tls ? { tls } : {}) };
+    const opts = { lazyConnect: true, connectTimeout: 1500, commandTimeout: 1500, maxRetriesPerRequest: 1, enableOfflineQueue: false, ...(tls ? { tls } : {}) };
     redisPubClient = new Redis(redisUrl, opts);
     redisSubClient = redisPubClient.duplicate();
     redisPubClient.on('error', () => {});
@@ -251,7 +255,7 @@ async function setupRedisAdapterIfConfigured(io, env = process.env) {
   }
 }
 
-async function attachRealtime(httpServer, env = process.env) {
+async function attachRealtime(httpServer, env = process.env, { skipRedisIfFailed = false } = {}) {
   const checkOrigin = (req, cb) => cb(null, isOriginAllowed(req, req?.headers?.origin, env));
   const io = new Server(httpServer, {
     path: '/socket.io',
@@ -264,7 +268,7 @@ async function attachRealtime(httpServer, env = process.env) {
     pingInterval: 25000,
   });
 
-  await setupRedisAdapterIfConfigured(io, env);
+  await setupRedisAdapterIfConfigured(io, env, { skipRedisIfFailed });
 
   io.use(async (socket, next) => {
     const user = await authenticateHandshake(socket.handshake);

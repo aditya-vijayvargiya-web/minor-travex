@@ -89,7 +89,7 @@ async function tripsFor(placeIds, field = 'destinationRefs') {
 async function getPlacesSummaryData() {
   return wrapCached('india:places', {
     ttlSec: indiaTtl(),
-    staleTtlSec: 900,
+    staleTtlSec: 1800,
     fetcher: async () => {
       const places = await Place.find(PUBLISHED, 'slug name kind placeType state featured aliases theme landscapes').sort({ featured: -1, order: 1, name: 1 }).populate('landscapes', 'slug').lean();
       return places.map((p) => ({
@@ -142,7 +142,7 @@ async function getLandscapesData() {
   };
   return process.env.NODE_ENV === 'test'
     ? compute()
-    : wrapCached('india:landscapes', { ttlSec: indiaTtl(), staleTtlSec: 900, fetcher: compute });
+    : wrapCached('india:landscapes', { ttlSec: indiaTtl(), staleTtlSec: 1800, fetcher: compute });
 }
 
 router.get('/landscapes', asyncHandler(async (req, res) => {
@@ -182,7 +182,7 @@ async function getCitiesData() {
   };
   return process.env.NODE_ENV === 'test'
     ? compute()
-    : wrapCached('india:cities', { ttlSec: indiaTtl(), staleTtlSec: 900, fetcher: compute });
+    : wrapCached('india:cities', { ttlSec: indiaTtl(), staleTtlSec: 1800, fetcher: compute });
 }
 
 router.get('/cities', asyncHandler(async (req, res) => {
@@ -270,7 +270,7 @@ async function getExploreBundleData() {
 
   return process.env.NODE_ENV === 'test'
     ? compute()
-    : wrapCached('india:explore_bundle', { ttlSec: indiaTtl(), staleTtlSec: 900, fetcher: compute });
+    : wrapCached('india:explore_bundle', { ttlSec: indiaTtl(), staleTtlSec: 1800, fetcher: compute });
 }
 
 router.get('/explore-bundle', asyncHandler(async (req, res) => {

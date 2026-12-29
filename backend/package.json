@@ -4,6 +4,9 @@
   "description": "TraveX API – Centralized Platform for Trip Discovery and Sharing",
   "license": "AGPL-3.0-only",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=24 <27"
+  },
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
