@@ -397,3 +397,114 @@ test('Wakeup controller deduplicates /health polls across concurrent failures, h
     clearCsrfToken();
   }
 });
+
+test('Initial health gate holds concurrent page/mutation requests until wake completes and avoids duplicate calls on failure', async () => {
+  const {
+    checkInitialBackendHealth,
+    getServerWakeState,
+    __resetServerWakeStateForTests,
+  } = await import('../src/lib/api.js');
+  const { __setWakeRetryScheduleForTests } = await import('../src/lib/serverWakeup.js');
+
+  const originalAdapter = api.defaults.adapter;
+  const originalWindow = globalThis.window;
+  const originalWarn = console.warn;
+  const loggedWarnings = [];
+  console.warn = (...args) => loggedWarnings.push(args);
+
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const prevCustomEvent = globalThis.CustomEvent;
+  globalThis.CustomEvent = FakeCustomEvent;
+  globalThis.window = {
+    location: { hostname: 'localhost', port: '5173' },
+    dispatchEvent() {},
+  };
+
+  __resetServerWakeStateForTests();
+  clearCsrfToken();
+  __setWakeRetryScheduleForTests([20, 20]);
+
+  let healthCalls = 0;
+  let tripsCalls = 0;
+  let bookingCalls = 0;
+  let serverAwake = false;
+
+  api.defaults.adapter = async (config) => {
+    if (config.url === '/health') {
+      healthCalls += 1;
+      // Attempt 1 returns misrouted HTML 200 (must not count as healthy); attempt 2 succeeds once awake
+      if (!serverAwake) {
+        if (healthCalls === 1) {
+          return { status: 200, statusText: 'OK', headers: { 'content-type': 'text/html' }, config, data: '<!doctype html>' };
+        }
+        const err = new Error('Waking');
+        err.response = { status: 503, data: { success: false, data: { status: 'starting', ready: false } } };
+        err.config = config;
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 25));
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { status: 'ok', ready: true } } };
+    }
+    if (config.url === '/auth/csrf') {
+      return { status: 200, statusText: 'OK', headers: { 'x-csrf-token': 'tok-1' }, config, data: { success: true, data: { csrfToken: 'tok-1' } } };
+    }
+    if (config.url === '/trips/home') {
+      tripsCalls += 1;
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: { trips: [1] } } };
+    }
+    if (config.url === '/bookings') {
+      bookingCalls += 1;
+      return { status: 201, statusText: 'Created', headers: {}, config, data: { success: true, data: { id: 'b1' } } };
+    }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true, data: {} } };
+  };
+
+  try {
+    // 1. Start initial boot health check while backend is waking; queued GET + POST wait for single wake loop
+    const bootPromise = checkInitialBackendHealth();
+    setTimeout(() => { serverAwake = true; }, 15);
+    const [bootOk, homeRes, bookingRes] = await Promise.all([
+      bootPromise,
+      api.get('/trips/home'),
+      api.post('/bookings', { seats: 1 }),
+    ]);
+    assert.equal(bootOk, true);
+    assert.deepEqual(homeRes, { trips: [1] });
+    assert.deepEqual(bookingRes, { id: 'b1' });
+    assert.equal(tripsCalls, 1);
+    assert.equal(bookingCalls, 1);
+    assert.equal(healthCalls, 2);
+    assert.ok(loggedWarnings.length >= 1, 'logs sanitized health probe warning on initial failure');
+
+    // 2. When boot health check fails completely, waiting requests fail cleanly without sending extra backend calls
+    __resetServerWakeStateForTests();
+    __setWakeRetryScheduleForTests([15, 15]);
+    serverAwake = false;
+    tripsCalls = 0;
+    bookingCalls = 0;
+    healthCalls = 0;
+
+    const failBoot = checkInitialBackendHealth();
+    await Promise.all([
+      failBoot.then((ok) => assert.equal(ok, false)),
+      assert.rejects(() => api.get('/trips/home'), (err) => err.code === 'SERVER_UNAVAILABLE' && err.status === 503),
+      assert.rejects(() => api.post('/bookings', { seats: 1 }), (err) => err.code === 'SERVER_UNAVAILABLE' && err.status === 503),
+    ]);
+    assert.equal(getServerWakeState().phase, 'error');
+    assert.equal(healthCalls, 3);
+    assert.equal(tripsCalls, 0);
+    assert.equal(bookingCalls, 0);
+  } finally {
+    console.warn = originalWarn;
+    api.defaults.adapter = originalAdapter;
+    __resetServerWakeStateForTests();
+    globalThis.window = originalWindow;
+    globalThis.CustomEvent = prevCustomEvent;
+    clearCsrfToken();
+  }
+});

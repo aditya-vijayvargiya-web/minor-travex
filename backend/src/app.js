@@ -94,6 +94,35 @@ app.use('/uploads', require('./routes/files'));
 // Health reports database readiness so hosts and humans can see why the API isn't serving.
 // In production the reason (host names, raw driver errors) stays in the server logs, not in public responses.
 const hideDbError = () => process.env.NODE_ENV === 'production';
+const HEALTH_WARN_THROTTLE_MS = 30_000;
+let lastHealthWarnAt = 0;
+
+function logDegradedHealth(req, state) {
+  if (process.env.NODE_ENV === 'test') return;
+  const now = Date.now();
+  if (now - lastHealthWarnAt < HEALTH_WARN_THROTTLE_MS) return;
+  lastHealthWarnAt = now;
+  console.warn(JSON.stringify({
+    time: new Date(now).toISOString(),
+    level: 'warn',
+    event: 'health_check_degraded',
+    requestId: req.id || null,
+    path: req.path,
+    state,
+  }));
+}
+
+// Lightweight liveness endpoint for keep-alive schedulers and uptime monitors.
+// Always returns HTTP 200 when Express can serve requests without running database queries.
+app.get('/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json({
+    status: 'ok',
+    service: 'travex-backend',
+    uptimeSec: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
 
 app.get('/api/version', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
@@ -105,6 +134,7 @@ app.get('/api/health', (req, res) => {
   const db = req.app.locals.db;
   const ok = !db || db.ready;
   const state = db ? db.state : 'ready';
+  if (!ok) logDegradedHealth(req, state);
   const reason = db?.error && hideDbError() ? 'unavailable' : db?.error;
   const c = getCacheStats();
   const dbTopology = getDbTopology();
@@ -141,12 +171,14 @@ app.get('/api/health/ready', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const db = req.app.locals.db;
   const ready = !db || db.ready;
+  const state = db ? db.state : 'ready';
+  if (!ready) logDegradedHealth(req, state);
   const ver = getVersionInfo();
   res.status(ready ? 200 : 503).json({
     success: ready,
     data: {
       ready,
-      state: db ? db.state : 'ready',
+      state,
       uptimeSec: Math.round(process.uptime()),
       version: ver.version,
       apiVersion: ver.apiVersion,

@@ -7,6 +7,7 @@ export const HEALTH_PROBE_TIMEOUT_MS = 8000;
 export const CONNECTING_REVEAL_DELAY_MS = 1200;
 export const READY_BANNER_LINGER_MS = 1400;
 export const FRESH_HEALTH_WINDOW_MS = 15_000;
+export const STALE_HEALTH_RECHECK_MS = 10 * 60 * 1000;
 export const HEALTH_RETRY_DELAYS_MS = [600, 1200, 2000, 3500, 5500, 8000, 10000, 10000, 10000];
 
 const IDLE_STATE = Object.freeze({
@@ -102,6 +103,15 @@ function sleepAbortable(ms, signal) {
   });
 }
 
+function logHealthProbeFailure({ attempt, reason, status } = {}) {
+  if (typeof console === 'undefined' || typeof console.warn !== 'function') return;
+  console.warn('[travex:health] Health check failed', {
+    attempt,
+    reason,
+    ...(Number.isFinite(status) ? { status } : {}),
+  });
+}
+
 function isHealthPayloadReady(payload) {
   if (!payload || typeof payload !== 'object') return true;
   if (payload.ready === false) return false;
@@ -110,9 +120,10 @@ function isHealthPayloadReady(payload) {
   return true;
 }
 
-async function runHealthProbe(outerSignal) {
+async function runHealthProbe(outerSignal, attempt = 1) {
   if (!healthProbeFn) return { ok: true };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    logHealthProbeFailure({ attempt, reason: 'offline' });
     return { ok: false, reason: 'offline' };
   }
   const probeCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -127,18 +138,26 @@ async function runHealthProbe(outerSignal) {
       signal: probeCtrl?.signal,
       timeout: HEALTH_PROBE_TIMEOUT_MS,
     });
+    if (typeof data === 'string') {
+      logHealthProbeFailure({ attempt, reason: 'unexpected_response' });
+      return { ok: false, reason: 'sleeping' };
+    }
     if (isHealthPayloadReady(data)) {
       return { ok: true };
     }
+    logHealthProbeFailure({ attempt, reason: 'db_starting', status: 503 });
     return { ok: false, reason: 'db_starting' };
   } catch (err) {
     if (outerSignal?.aborted) throw makeCanceledError();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      logHealthProbeFailure({ attempt, reason: 'offline' });
       return { ok: false, reason: 'offline' };
     }
     if (err?.status === 503 || err?.code === 'DB_UNAVAILABLE') {
+      logHealthProbeFailure({ attempt, reason: 'db_starting', status: 503 });
       return { ok: false, reason: 'db_starting' };
     }
+    logHealthProbeFailure({ attempt, reason: 'sleeping', status: err?.status });
     return { ok: false, reason: 'sleeping' };
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
@@ -200,7 +219,7 @@ async function executeWakeLoop({ immediateProbe, initialReason, revealImmediatel
         }, CONNECTING_REVEAL_DELAY_MS);
       }
 
-      const first = await runHealthProbe(signal);
+      const first = await runHealthProbe(signal, 1);
       if (connectingRevealTimer) {
         clearTimeout(connectingRevealTimer);
         connectingRevealTimer = null;
@@ -246,7 +265,7 @@ async function executeWakeLoop({ immediateProbe, initialReason, revealImmediatel
         reason: lastReason,
         errorMessage: '',
       });
-      const res = await runHealthProbe(signal);
+      const res = await runHealthProbe(signal, attempt);
       if (res.ok) {
         finishHealthy({ showReadyBrief: true, emitRecovered: sawWakeFailure });
         return true;
@@ -318,6 +337,18 @@ export function isActivelyWaking() {
   return Boolean(activeWakePromise && state.phase === 'waking');
 }
 
+export function isWakeInProgress() {
+  return Boolean(activeWakePromise);
+}
+
+export function isHealthCheckStarted() {
+  return bootProbeStarted;
+}
+
+export function isHealthStale(now = Date.now()) {
+  return lastHealthOkAt === 0 || (now - lastHealthOkAt) > STALE_HEALTH_RECHECK_MS;
+}
+
 export function notifyBackendHealthy() {
   lastHealthOkAt = Date.now();
   if (state.phase === 'error') {
@@ -332,19 +363,52 @@ export function notifyBackendHealthy() {
 }
 
 export function checkInitialBackendHealth() {
-  if (bootProbeStarted) {
-    return activeWakePromise || Promise.resolve(lastHealthOkAt > 0);
+  if (activeWakePromise) {
+    return activeWakePromise;
   }
-  bootProbeStarted = true;
   if (lastHealthOkAt > 0 && (Date.now() - lastHealthOkAt) < FRESH_HEALTH_WINDOW_MS) {
+    bootProbeStarted = true;
     return Promise.resolve(true);
   }
+  if (bootProbeStarted && lastHealthOkAt === 0) {
+    return Promise.resolve(false);
+  }
+  bootProbeStarted = true;
   return ensureBackendReady({
     immediateProbe: true,
     reason: 'connecting',
     persistent: true,
     revealImmediately: false,
   });
+}
+
+export function attachBrowserLifecycleListeners() {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => {};
+  }
+  const onOnline = () => {
+    if (state.phase === 'error' && state.reason === 'offline') {
+      retryBackendConnection();
+    }
+  };
+  const onVisibilityChange = () => {
+    if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+    if (!bootProbeStarted || activeWakePromise || state.phase === 'error') return;
+    if (lastHealthOkAt > 0 && (Date.now() - lastHealthOkAt) > STALE_HEALTH_RECHECK_MS) {
+      ensureBackendReady({
+        immediateProbe: true,
+        reason: 'connecting',
+        persistent: true,
+        revealImmediately: false,
+      });
+    }
+  };
+  window.addEventListener('online', onOnline);
+  document?.addEventListener?.('visibilitychange', onVisibilityChange);
+  return () => {
+    window.removeEventListener('online', onOnline);
+    document?.removeEventListener?.('visibilitychange', onVisibilityChange);
+  };
 }
 
 export async function ensureBackendReady({

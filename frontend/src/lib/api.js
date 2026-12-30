@@ -1,12 +1,15 @@
 import axios from 'axios';
 import i18n from '../i18n/index.js';
 import {
+  attachBrowserLifecycleListeners,
   checkInitialBackendHealth,
   dismissServerWakeError,
   ensureBackendReady,
   getServerWakeState,
-  isActivelyWaking,
+  isHealthCheckStarted,
+  isHealthStale,
   isServerWaking,
+  isWakeInProgress,
   notifyBackendHealthy,
   retryBackendConnection,
   setHealthProbe,
@@ -83,7 +86,7 @@ export function resolveAssetUrl(src) {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
-const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504]);
+const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504, 520, 521, 522, 523, 524]);
 const MAX_GET_WAKE_RETRIES = 2;
 const DB_OPTIONAL_API_PATH_RE = /^\/(?:health(?:\/ready)?|version|auth\/(?:csrf|capabilities)|locations\/config|discover\/(?:status|assistant\/status)|planner\/providers)(?:[/?]|$)/i;
 const api = axios.create({ baseURL: resolveApiBase(), withCredentials: true, timeout: 90000 });
@@ -93,6 +96,7 @@ let csrfPending = null;
 const mutationHooks = new Set();
 
 export {
+  attachBrowserLifecycleListeners,
   checkInitialBackendHealth,
   dismissServerWakeError,
   getServerWakeState,
@@ -216,6 +220,14 @@ export function clearCsrfToken() {
   csrfToken = '';
 }
 
+function makeBackendUnavailableError() {
+  const e = new Error(i18n.t('common:states.serverUnreachable', { defaultValue: 'Could not reach the server' }));
+  e.status = 503;
+  e.code = 'SERVER_UNAVAILABLE';
+  e._fromWakeGate = true;
+  return e;
+}
+
 api.interceptors.request.use(async (config) => {
   try {
     const stored = typeof window !== 'undefined' ? window.localStorage?.getItem('travex_lang') : '';
@@ -231,11 +243,32 @@ api.interceptors.request.use(async (config) => {
     config.headers = setHeader(config.headers, 'x-deployment-id', CLIENT_VERSION_META.deploymentId);
   }
   const method = String(config.method || 'get').toLowerCase();
-  if (method === 'get' && !config._isHealthProbe && !config._getRetryCount) {
+  if (!config._isHealthProbe && !config._getRetryCount) {
     const reqPath = normalizeApiPath(config.url);
-    if (!DB_OPTIONAL_API_PATH_RE.test(reqPath) && isActivelyWaking()) {
-      const ok = await waitForActiveWake(config.signal);
-      if (!ok) config._skipWakeRetry = true;
+    if (!DB_OPTIONAL_API_PATH_RE.test(reqPath)) {
+      if (isWakeInProgress()) {
+        const ok = await waitForActiveWake(config.signal);
+        if (!ok) {
+          config._skipWakeRetry = true;
+          throw makeBackendUnavailableError();
+        }
+      } else if (
+        MUTATING_METHODS.has(method)
+        && isHealthCheckStarted()
+        && isHealthStale()
+        && getServerWakeState().phase !== 'error'
+      ) {
+        const ok = await ensureBackendReady({
+          immediateProbe: true,
+          reason: 'connecting',
+          persistent: true,
+          signal: config.signal,
+        });
+        if (!ok) {
+          config._skipWakeRetry = true;
+          throw makeBackendUnavailableError();
+        }
+      }
     }
   }
   if (!MUTATING_METHODS.has(method)) return config;
@@ -266,6 +299,9 @@ api.interceptors.response.use(
   async (err) => {
     const cfg = err?.config;
     if (axios.isCancel(err) || err?.code === 'ERR_CANCELED') {
+      return Promise.reject(err);
+    }
+    if (err?._fromWakeGate) {
       return Promise.reject(err);
     }
     if (err?.response?.headers) {

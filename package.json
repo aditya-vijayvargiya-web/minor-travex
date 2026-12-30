@@ -11,6 +11,7 @@
     "build": "node scripts/build.mjs",
     "postinstall": "node scripts/build.mjs --postinstall",
     "start": "node backend/src/server.js",
+    "keepalive": "node scripts/keepalive.mjs --once",
     "seed": "npm run seed --prefix backend --",
     "test": "npm test --prefix backend && npm test --prefix frontend",
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",

@@ -1,0 +1,45 @@
+name: Backend Keep-Alive
+
+on:
+  schedule:
+    # Runs every 10 minutes at minute offset 4 to avoid top-of-hour queue spikes
+    # and stay inside Render free-tier's 15-minute inactivity spin-down window.
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+    inputs:
+      health_url:
+        description: 'Override target backend health URL (optional)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: travex-backend-keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping-backend:
+    name: Ping Render /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/keepalive.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Send keep-alive health probe
+        env:
+          KEEPALIVE_URL: ${{ inputs.health_url || vars.RENDER_HEALTH_URL || 'https://minor-travex.onrender.com/health' }}
+          KEEPALIVE_TIMEOUT_MS: '20000'
+          KEEPALIVE_MAX_ATTEMPTS: '3'
+        run: node scripts/keepalive.mjs --once

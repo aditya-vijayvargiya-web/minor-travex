@@ -11,7 +11,12 @@ import { useSavedTrips } from './lib/saved';
 import { RequireRole } from './components/Guards';
 import { Button, Spinner } from './components/ui';
 import { AssistantProvider } from './lib/assistantContext';
-import { CLIENT_VERSION_META, checkInitialBackendHealth, resolveApiOrigin } from './lib/api';
+import {
+  CLIENT_VERSION_META,
+  attachBrowserLifecycleListeners,
+  checkInitialBackendHealth,
+  resolveApiOrigin,
+} from './lib/api';
 import ServerWakeupBanner from './components/ServerWakeupBanner';
 
 const FlightCursor = lazy(() => import('./components/FlightCursor'));
@@ -141,14 +146,16 @@ class RouteChunkErrorBoundary extends Component {
 export default function App() {
   useEffect(() => {
     checkInitialBackendHealth();
+    const detachLifecycle = attachBrowserLifecycleListeners();
     const origin = resolveApiOrigin();
-    if (!origin || typeof document === 'undefined') return;
-    if (document.querySelector(`link[rel="preconnect"][href="${origin}"]`)) return;
-    const link = document.createElement('link');
-    link.rel = 'preconnect';
-    link.href = origin;
-    link.crossOrigin = 'anonymous';
-    document.head.appendChild(link);
+    if (origin && typeof document !== 'undefined' && !document.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
+      const link = document.createElement('link');
+      link.rel = 'preconnect';
+      link.href = origin;
+      link.crossOrigin = 'anonymous';
+      document.head.appendChild(link);
+    }
+    return () => detachLifecycle();
   }, []);
 
   return (

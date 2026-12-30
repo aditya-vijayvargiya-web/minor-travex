@@ -5,10 +5,12 @@ import { Toaster } from 'react-hot-toast';
 import './index.css';
 import i18n, { ensureLanguageResources, getInitialLang } from './i18n';
 import { AuthProvider } from './lib/auth';
+import { checkInitialBackendHealth } from './lib/api';
 import { PreferencesProvider } from './lib/preferences';
 import App from './App';
 
 function mountApp() {
+  checkInitialBackendHealth();
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <BrowserRouter>

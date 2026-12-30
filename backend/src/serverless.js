@@ -84,7 +84,7 @@ function canSkipDbBoot(req) {
   const method = String(req?.method || 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'HEAD') return false;
   const pathname = String(req?.url || '').split('?')[0].replace(/\/+$/, '');
-  if (pathname === '/api/version' || pathname === '/api/auth/csrf' || pathname === '/api/auth/capabilities') {
+  if (pathname === '/health' || pathname === '/api/version' || pathname === '/api/auth/csrf' || pathname === '/api/auth/capabilities') {
     return true;
   }
   if (pathname === '/api/auth/me' && !hasAuthCredentials(req)) {
