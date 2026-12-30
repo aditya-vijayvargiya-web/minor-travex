@@ -17,53 +17,71 @@ async function signIn(page) {
   await apiLogin(page.request, ORG.email, ORG.password);
 }
 
-test('B1–B4: account, business profile, verification and its status', async ({ page }) => {
+test('B1–B4: account, business profile, verification and its status', async ({ page, browser }) => {
   await page.goto('/partners');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your trips deserve more than a DM.');
   await page.getByRole('link', { name: 'List your trips' }).first().click();
   await expect(page).toHaveURL(/\/register\?role=operator/);
-  await page.getByLabel('Your name').fill(ORG.name);
-  await page.getByLabel('Email').fill(ORG.email);
-  await page.getByLabel('Phone').fill('+91 98111 22334');
-  await page.getByLabel('Password').fill(ORG.password);
-  await page.locator('main form button[type=submit]').click();
+  await expect(page.getByTestId('organizer-verification-flow')).toBeVisible();
 
-  await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
-  const mailRes = await page.request.get(`http://127.0.0.1:${process.env.E2E_AI_PORT || '5199'}/__last-otp`);
-  const { otp } = await mailRes.json();
-  expect(otp).toMatch(/^\d{6}$/);
-  await page.getByLabel('Verification OTP').fill(otp);
-  await page.locator('main form button[type=submit]').click();
+  await page.getByTestId('org-req-fullName').fill(ORG.name);
+  await page.getByTestId('org-req-phone').fill('+91 98111 22334');
+  await page.getByTestId('org-req-email').fill(ORG.email);
+  await page.getByTestId('org-req-orgName').fill('Himalayan Hikers Club');
+  await page.getByTestId('org-req-role').selectOption('community');
+  await page.getByTestId('org-req-idType').selectOption('business_reg');
+  await page.getByTestId('org-req-idNumber').fill('UDYAM-UK-05-0012345');
 
-  await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel('Email').fill(ORG.email);
-  await page.getByLabel('Password').fill(ORG.password);
-  await page.locator('main form button[type=submit]').click();
+  const reqPromise = page.waitForResponse((r) => r.url().includes('/api/auth/organizer-verification/request') && r.request().method() === 'POST');
+  await page.getByTestId('org-req-submit-btn').click();
+  const reqRes = await reqPromise;
+  expect(reqRes.status()).toBe(201);
+  const { requestId } = (await reqRes.json()).data;
+  await expect(page.getByTestId('org-request-submitted-card')).toBeVisible();
+  await expect(page.getByTestId('org-request-submitted-card')).toContainText('Pending Approval');
 
-  await expect(page.getByText('Step 2 of 7: Business')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click(); // validation
-  await expect(page.getByText('Enter the name travellers know you by')).toBeVisible();
+  // Admin reviews and approves the organizer verification request -> yields activation link
+  const adminCtx = await browser.newContext();
+  await apiLogin(adminCtx.request, accounts.admin);
+  const approveRes = await adminCtx.request.post(`/api/admin/organizer-requests/${requestId}/approve`, {
+    headers: await csrfHeaders(adminCtx.request),
+    data: {},
+  });
+  expect(approveRes.status()).toBe(200);
+  const activationUrl = new URL((await approveRes.json()).data.activationUrl);
+  await adminCtx.close();
+
+  await page.goto(`${activationUrl.pathname}${activationUrl.search}`);
+  await expect(page.getByTestId('org-approved-banner')).toBeVisible();
+  await page.getByTestId('org-complete-password').fill(ORG.password);
+  await page.getByTestId('org-complete-confirm-password').fill(ORG.password);
+  await page.getByTestId('org-complete-submit-btn').click();
+
+  await expect(page).toHaveURL(/\/operator/);
+  await expect(page.getByText('Step 2 of 7: Business')).toBeVisible({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Next' }).click(); // validation
+  await expect(page.getByText('Business name is required')).toBeVisible();
   await page.getByLabel(/Business or brand name/).fill('Himalayan Hikers Club');
   await page.getByText('Community or club', { exact: true }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
 
   await expect(page.getByText('Step 3 of 7: Contact')).toBeVisible();
   await expect(page.getByLabel('Contact email')).toHaveValue(ORG.email); // prefilled from the account
   await page.getByLabel('Where do you operate from?').fill('Dehradun, Uttarakhand');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
 
   await page.getByLabel('About your trips').fill('A volunteer-run hiking club organising small-group Garhwal treks since 2019, led by certified trek leaders.');
   await page.getByLabel('Instagram').fill('@himalayanhikers');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
 
   await expect(page.getByText('Step 5 of 7: Verification')).toBeVisible();
   await page.getByLabel('Registration type').selectOption('msme');
   await page.getByLabel('Registration number').fill('UDYAM-UK-05-0012345');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('MSME / Udyam: UDYAM-UK-05-0012345')).toBeVisible();
   await page.getByRole('button', { name: 'Submit profile' }).click();
 
-  await expect(page.getByText('Profile submitted')).toBeVisible();
+  await expect(page.getByText('Profile submitted for review.')).toBeVisible();
   await expect(page.getByText(/details submitted, waiting for review/)).toBeVisible();
   await page.getByRole('button', { name: /I'll do this later/ }).click();
 

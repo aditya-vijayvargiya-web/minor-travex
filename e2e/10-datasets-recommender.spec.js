@@ -50,7 +50,7 @@ test('Explore Trips filters dynamic India destinations, Personal Suggestions ren
   await expect(stravlSec.getByTestId('recommended-activities').first()).toBeVisible();
 
   // 3. Planner route auto-loads ItineraryTemplate guidance + honest non-confirmed schedule notice
-  await page.goto('/plan?from=Mumbai&to=Jaipur&tab=itinerary');
+  await page.goto('/plan?from=Mumbai&to=Jaipur&days=3&travellers=2&ages=28,30&tab=itinerary');
   const tplNotice = page.getByTestId('itinerary-template-notice');
   await expect(tplNotice).toBeVisible({ timeout: 30000 });
   await expect(tplNotice).toContainText(/TPL001/i);

@@ -101,7 +101,8 @@
   },
   "validation": {
     "enterBoth": "Enter both a starting location and a destination to plan and compare routes.",
-    "daysRange": "Enter a valid number of days (1–30)."
+    "daysRange": "Enter a valid number of days (1–30).",
+    "agesRequired": "Please enter individual ages for all {{count}} travellers for accurate pricing and planning."
   },
   "copilot": {
     "aria": "AI Roadmap Copilot",

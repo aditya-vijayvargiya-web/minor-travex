@@ -42,10 +42,41 @@ test('Role and ownership rules hold on the running server', async ({ baseURL }) 
     expect((await traveller.get(u)).status(), u).toBe(403);
   }
 
-  // Another organiser's package cannot be edited.
+  // Another organiser's package cannot be edited (new organizers require admin verification approval first).
   const otherOrg = await pwRequest.newContext({ baseURL });
   const rivalEmail = `rival-${Date.now()}@travex.test`;
-  await otherOrg.post('/api/auth/register', { data: { name: 'Rival Org', email: rivalEmail, password: 'rival-pass-2026', role: 'operator' } });
+  const rivalReq = await otherOrg.post('/api/auth/organizer-verification/request', {
+    data: {
+      fullName: 'Rival Org',
+      email: rivalEmail,
+      phone: '+91 98100 99999',
+      organizationName: 'Rival Expeditions',
+      organizerRole: 'company',
+    },
+  });
+  expect(rivalReq.status()).toBe(201);
+  const { requestId: rivalReqId } = (await rivalReq.json()).data;
+
+  const adminCtx = await pwRequest.newContext({ baseURL });
+  await apiLogin(adminCtx, accounts.admin);
+  const approveRes = await adminCtx.post(`/api/admin/organizer-requests/${rivalReqId}/approve`, {
+    headers: await csrfHeaders(adminCtx),
+    data: {},
+  });
+  expect(approveRes.status()).toBe(200);
+  const approvalToken = new URL((await approveRes.json()).data.activationUrl).searchParams.get('approvalToken');
+  await adminCtx.dispose();
+
+  const completeRes = await otherOrg.post('/api/auth/organizer-verification/complete', {
+    data: {
+      token: approvalToken,
+      email: rivalEmail,
+      name: 'Rival Org',
+      phone: '+91 98100 99999',
+      password: 'RivalPass#2026',
+    },
+  });
+  expect(completeRes.status()).toBe(201);
   expect((await otherOrg.post('/api/operator/profile', {
     headers: await csrfHeaders(otherOrg),
     data: {

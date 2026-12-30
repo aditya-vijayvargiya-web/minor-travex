@@ -21,11 +21,18 @@ const {
   isLeapYear,
   isValidIsoDate,
   addDaysIso,
+  dayOfWeekIso,
   diffDaysIso,
   todayIsoInTz,
   parseStrictDateInput,
   validateDateRange,
 } = require('../src/utils/dateValidation');
+
+function nextFutureFridayIso() {
+  const today = todayIsoInTz();
+  const delta = (5 - dayOfWeekIso(today) + 7) % 7 || 7;
+  return addDaysIso(today, delta);
+}
 const { calculateTripBudget } = require('../src/services/planner/budgetService');
 const { computeDatePricingProfile } = require('../src/services/planner/datePricing');
 const { clearMemoryCache } = require('../src/services/providers/cache');
@@ -272,6 +279,8 @@ test('API rejects malformed JSON, invalid dates, tampered pricing payloads, and 
   assert.equal(tamperedBudget.status, 200);
   assert.ok(tamperedBudget.data.totalGroupCostInr > 10000, 'server must ignore tampered client airfare of ₹1');
 
+  const futureStart = nextFutureFridayIso();
+
   const tamperedPkg = await c.post('/api/planner/package-pricing', {
     origin: { name: 'Indore' },
     destination: { name: 'Manali' },
@@ -280,7 +289,7 @@ test('API rejects malformed JSON, invalid dates, tampered pricing payloads, and 
     addOns: { items: [{ id: 'bad', priceInr: -10 }] },
     days: 4,
     travellers: 2,
-    startDate: '2026-12-25',
+    startDate: futureStart,
   });
   assert.equal(tamperedPkg.status, 400);
 
@@ -290,7 +299,7 @@ test('API rejects malformed JSON, invalid dates, tampered pricing payloads, and 
     route: { distanceKm: 1 },
     days: 4,
     travellers: 2,
-    startDate: '2026-12-25',
+    startDate: futureStart,
   });
   assert.equal(serverPkg.status, 200);
   assert.ok(serverPkg.data.packagePricing.minGroupPriceInr > 10000, 'server must recompute route distance and prices');

@@ -145,7 +145,7 @@ test('Every destination, trip, landmark, recommendation, and planner view render
   await auditImagesOnPage(page, '/personal-suggestions');
 
   // 5. Planner Explore tab for Jaipur uses fresh unclaimed destination/attraction photos
-  await page.goto('/plan?to=Jaipur&tab=explore');
+  await page.goto('/plan?from=Delhi&to=Jaipur&days=3&travellers=2&ages=28,30&tab=explore');
   await expect(page.getByRole('heading', { name: /Jaipur/i }).first()).toBeVisible({ timeout: 25000 });
-  await auditImagesOnPage(page, '/plan?to=Jaipur&tab=explore');
+  await auditImagesOnPage(page, '/plan?from=Delhi&to=Jaipur&days=3&travellers=2&ages=28,30&tab=explore');
 });

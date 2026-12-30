@@ -375,3 +375,20 @@ test('build.mjs detects missing backend/frontend dependencies and skips postinst
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('run-all.mjs parses flags and executes verification steps in order', async () => {
+  const { parseRunAllArgs, runAll } = await import('../../scripts/run-all.mjs');
+  const parsed = parseRunAllArgs(['--skip-e2e', '--quiet']);
+  assert.equal(parsed.skipE2e, true);
+  assert.equal(parsed.skipLint, false);
+  assert.equal(parsed.quiet, true);
+
+  const executed = [];
+  const results = await runAll({
+    ...parsed,
+    runBootstrap: async () => { executed.push('bootstrap'); },
+    runScript: async (name) => { executed.push(name); },
+  });
+  assert.deepEqual(executed, ['bootstrap', 'lint', 'test', 'build']);
+  assert.equal(results.find((r) => r.name === 'test:e2e')?.status, 'skipped');
+});

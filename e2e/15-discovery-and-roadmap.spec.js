@@ -57,7 +57,7 @@ test('Explore Group Trips <-> Plan My Own Trip preserves criteria, AI modifies r
   expect(await filterScrollEl.evaluate((el) => el.scrollTop)).toBe(savedFilterScroll);
 
   // 1. Start at Explore Group Trips (/trips) with real filter criteria
-  await page.goto('/trips?city=Indore&q=Manali&maxPrice=25000&maxDays=5&travellers=2');
+  await page.goto('/trips?city=Indore&q=Manali&maxPrice=25000&maxDays=5&travellers=2&ages=28,30');
   await expect(page.getByTestId('travel-mode-switcher')).toBeVisible();
   await expect(page.getByTestId('mode-switch-group-trips')).toBeVisible();
   await expect(page.getByTestId('mode-switch-plan-own')).toBeVisible();
@@ -84,7 +84,7 @@ test('Explore Group Trips <-> Plan My Own Trip preserves criteria, AI modifies r
   const hostelSummary = await page.getByTestId('roadmap-highlights-strip').innerText();
   const hostelMinHint = await page.getByTestId('dynamic-budget-hint').innerText();
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/planner/budget') && r.request().method() === 'POST'),
+    page.waitForResponse((r) => r.url().includes('/api/planner/package-pricing') && r.request().method() === 'POST'),
     page.getByLabel('Accommodation').selectOption('resort'),
   ]);
   await expect(page.getByTestId('roadmap-highlights-strip')).toContainText(/Stay:\s*resort/i);
@@ -111,7 +111,9 @@ test('Explore Group Trips <-> Plan My Own Trip preserves criteria, AI modifies r
   expect(Math.abs(planAgeBox.height - planTravBox.height)).toBeLessThanOrEqual(2);
   await page.getByLabel(/Number of Travellers|Travellers/i).fill('3');
   await expect(ageSection.getByLabel('Member 3 Age')).toBeVisible();
-  await page.getByRole('button', { name: /Plan & Compare/i }).click();
+  await expect(page.getByRole('button', { name: /Plan & Compare/i })).toBeDisabled();
+  await ageSection.getByLabel('Member 3 Age').focus();
+  await ageSection.getByLabel('Member 3 Age').blur();
   await expect(ageSection.getByText(/Enter age for Member 3/i)).toBeVisible();
   await ageSection.getByLabel('Member 1 Age').fill('34');
   await ageSection.getByLabel('Member 2 Age').fill('8');
@@ -185,8 +187,9 @@ test('Individual member ages & Automatic Lowest Price Selection System work end-
 
   const heroFilterAges = page.getByTestId('hero-filter-ages');
   const travellersBoxEl = page.getByTestId('hero-travellers-box');
-  await expect(heroFilterAges).toBeVisible();
   await expect(travellersBoxEl).toBeVisible();
+  await row2.getByRole('combobox', { name: /Number of Travellers/i }).selectOption('1');
+  await expect(heroFilterAges).toBeVisible();
   await expect(heroFilterAges.getByLabel('Member 1 Age')).toBeVisible();
   const [pickupRect, travRect, agesRect] = await Promise.all([
     row1.locator('label').first().boundingBox(),
@@ -224,8 +227,9 @@ test('Individual member ages & Automatic Lowest Price Selection System work end-
 
   // Verify dynamic minimum price range on /trips (Indore -> Manali hides fixed caps below ₹13,499)
   await page.goto('/trips?city=Indore&q=Manali&travellers=2&ages=35,68');
-  await expect(page.getByTestId('trips-pricing-summary')).toContainText(/Lowest Price Available/i);
-  await expect(page.getByTestId('trips-pricing-summary')).toContainText(/₹13,499/);
+  await expect(page.getByTestId('trips-main-panel')).toContainText(/Lowest Price Available/i);
+  await expect(page.getByTestId('trips-main-panel')).toContainText(/₹13,499/);
+  await expect(page.getByRole('radio', { name: /≤ ₹13,499/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /≤ ₹5,000/ })).toHaveCount(0);
 
   // Verify TripDetailPage automatically selects lowest-priced available departure and displays mandatory Member ages
@@ -248,9 +252,12 @@ test('Individual member ages & Automatic Lowest Price Selection System work end-
   // 2. HomePage Plan Custom Route tab asks for every member age and triggers Automatic Lowest Price Selection on /plan
   await page.goto('/');
   await page.getByRole('tab', { name: /Plan Custom Route/i }).click();
+  await page.getByRole('combobox', { name: 'From' }).fill('Indore');
+  await page.getByRole('combobox', { name: 'To', exact: true }).fill('Manali');
+  await page.getByRole('spinbutton', { name: 'Days' }).fill('4');
+  await page.getByRole('spinbutton', { name: 'Travellers' }).fill('3');
   const heroRouteAges = page.getByTestId('hero-route-ages');
   await expect(heroRouteAges).toBeVisible();
-  await page.getByRole('spinbutton', { name: 'Travellers' }).fill('3');
   await expect(heroRouteAges.getByLabel('Member 3 Age')).toBeVisible();
   await heroRouteAges.getByLabel('Member 1 Age').fill('35');
   await heroRouteAges.getByLabel('Member 2 Age').fill('9');
@@ -356,7 +363,9 @@ test('Individual member ages & Automatic Lowest Price Selection System work end-
   await page.goto('/trips/manali-adventure-trail-from-indore/book');
   const bookStep0Ages = page.getByTestId('book-step0-ages');
   await expect(bookStep0Ages.getByLabel('Member 1 Age')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await bookStep0Ages.getByLabel('Member 1 Age').focus();
+  await bookStep0Ages.getByLabel('Member 1 Age').blur();
   await expect(bookStep0Ages.getByText(/Enter age for Member 1/i)).toBeVisible();
   await page.getByRole('button', { name: '+' }).click();
   await expect(bookStep0Ages.getByLabel('Member 2 Age')).toBeVisible();

@@ -32,6 +32,9 @@ test('Dynamic Planner handles multiple routes (Indore->Manali, Bhopal->Goa), edi
   await page.getByRole('combobox', { name: 'Starting location' }).fill('Indore');
   await page.getByRole('combobox', { name: 'Destination', exact: true }).fill('Manali');
   await page.getByLabel('Number of Days').fill('4');
+  await page.getByLabel('Travellers').fill('2');
+  await page.getByLabel('Member 1 Age').fill('28');
+  await page.getByLabel('Member 2 Age').fill('30');
   await page.getByLabel('Budget Cap (₹)').fill('30000');
   await page.getByRole('button', { name: /Plan & Compare/ }).click();
 
@@ -72,7 +75,7 @@ test('Dynamic Planner handles multiple routes (Indore->Manali, Bhopal->Goa), edi
   // 5. Log in and save a dynamic itinerary cleanly
   await page.goto('/login');
   await uiLogin(page, accounts.traveller);
-  await page.goto('/plan?from=Mumbai&to=Jaipur&days=3&travellers=2');
+  await page.goto('/plan?from=Mumbai&to=Jaipur&days=3&travellers=2&ages=28,30');
   await expect(page.getByRole('heading', { name: /Mumbai.*Jaipur/ })).toBeVisible({ timeout: 45000 });
   await page.getByRole('tab', { name: 'Itinerary & Live Map' }).click();
   await page.getByRole('button', { name: /Save itinerary/ }).click();

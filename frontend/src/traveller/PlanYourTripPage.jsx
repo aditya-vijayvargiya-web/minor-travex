@@ -19,6 +19,18 @@ export default function PlanYourTripPage({ initialMode = 'own' }) {
   const [params, setParams] = useSearchParams();
   const [sharedDraft, setSharedDraft] = useState(null);
 
+  const handleDraftChange = useCallback((next) => {
+    if (!next || typeof next !== 'object') return;
+    setSharedDraft((prev) => ({
+      ...(prev || {}),
+      ...next,
+      style: next.style || prev?.style || '',
+      accommodationType: next.accommodationType || prev?.accommodationType || '',
+      selectedMode: next.selectedMode || prev?.selectedMode || '',
+      checklistState: Object.keys(next.checklistState || {}).length ? next.checklistState : (prev?.checklistState || {}),
+    }));
+  }, []);
+
   const modeParam = params.get('mode');
   const mode = useMemo(() => {
     if (modeParam === 'packages') return 'packages';
@@ -85,9 +97,9 @@ export default function PlanYourTripPage({ initialMode = 'own' }) {
       />
 
       {mode === 'own' ? (
-        <TripPlannerPage embedded onDraftChange={setSharedDraft} />
+        <TripPlannerPage embedded onDraftChange={handleDraftChange} />
       ) : (
-        <TripsPage embedded onDraftChange={setSharedDraft} />
+        <TripsPage embedded onDraftChange={handleDraftChange} />
       )}
     </div>
   );

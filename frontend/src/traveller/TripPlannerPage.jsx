@@ -130,7 +130,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
   const [pricingError, setPricingError] = useState('');
   const [error, setError] = useState(() => (
     !params.get('shared') && params.get('to') && travellerAges.some((a) => Boolean(travellerAgeError(a)))
-      ? `Please enter individual ages for all ${Math.max(1, Math.min(20, Number(travellers) || 2))} travellers for accurate pricing and planning.`
+      ? t('itinerary:validation.agesRequired', { count: Math.max(1, Math.min(20, Number(travellers) || 2)) })
       : ''
   ));
   const [submitted, setSubmitted] = useState(
@@ -315,7 +315,7 @@ export default function TripPlannerPage({ embedded = false, onDraftChange } = {}
       const aErr = travellerAgeError(effectiveAgesRaw[i], i + 1);
       if (aErr) {
         setTouched((prev) => ({ ...prev, ages: { ...(prev.ages || {}), [i]: true } }));
-        setError(`${aErr}. All ${nTravNum} member ages are required for accurate pricing and planning.`);
+        setError(`${aErr}. ${t('itinerary:validation.agesRequired', { count: nTravNum })}`);
         return null;
       }
     }

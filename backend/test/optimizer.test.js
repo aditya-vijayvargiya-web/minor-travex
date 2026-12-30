@@ -40,7 +40,14 @@ const {
 const { optimizeTripPlan } = require('../src/services/optimizer/tripOptimizer');
 const { calculateTripBudget } = require('../src/services/planner/budgetService');
 const { cachedFetch, clearMemoryCache } = require('../src/services/providers/cache');
+const { addDaysIso, dayOfWeekIso, todayIsoInTz } = require('../src/utils/dateValidation');
 const app = require('../src/app');
+
+function nextFutureFridayIso() {
+  const today = todayIsoInTz();
+  const delta = (5 - dayOfWeekIso(today) + 7) % 7 || 7;
+  return addDaysIso(today, delta);
+}
 
 let server;
 let base;
@@ -331,11 +338,13 @@ test('planner, trips, bookings 409 alternatives, operator, and admin optimizatio
   assert.ok(tripRes.data.optimization);
   assert.equal(tripRes.headers.get('cache-control'), 'public, max-age=30');
 
+  const futureFriday = nextFutureFridayIso();
+
   // 2. Planner optimize + itinerary dedupe waypoints
   const optRes = await anon.post('/api/planner/optimize', {
     from: 'Indore',
     to: 'Manali',
-    startDate: '2026-12-25',
+    startDate: futureFriday,
     days: 4,
     travellers: 5,
     travellerAges: [28, 30, 32, 34, 36],
@@ -350,7 +359,7 @@ test('planner, trips, bookings 409 alternatives, operator, and admin optimizatio
     from: 'Indore',
     to: 'Manali',
     waypoints: ['Jaipur', 'jaipur', 'Indore'],
-    startDate: '2026-12-25',
+    startDate: futureFriday,
     days: 4,
     travellers: 2,
     travellerAges: [30, 30],

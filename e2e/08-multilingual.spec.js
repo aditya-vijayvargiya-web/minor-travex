@@ -61,7 +61,7 @@ test('Language switcher updates UI immediately across all 6 languages, persists 
 
   // Verify mobile layout (390px) cleanly renders Indic script without overflow
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/plan?from=Indore&to=Manali&days=3&travellers=2');
+  await page.goto('/plan?from=Indore&to=Manali&days=3&travellers=2&ages=28,30');
   await expect(page.getByRole('heading', { name: /Indore.*Manali/ })).toBeVisible({ timeout: 45000 });
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   const plannerTextMr = await page.locator('main').innerText();

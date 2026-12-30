@@ -18,7 +18,14 @@ const { seed, DEFAULT_DEMO_USER_EMAIL, DEFAULT_DEMO_USER_PASSWORD } = require('.
 const { runFoundation } = require('../src/migrations/v0_1');
 const { ExternalCache } = require('../src/models');
 const { clearMemoryCache } = require('../src/services/providers/cache');
+const { addDaysIso, dayOfWeekIso, todayIsoInTz } = require('../src/utils/dateValidation');
 const app = require('../src/app');
+
+function nextFutureFridayIso() {
+  const today = todayIsoInTz();
+  const delta = (5 - dayOfWeekIso(today) + 7) % 7 || 7;
+  return addDaysIso(today, delta);
+}
 
 let server;
 let base;
@@ -675,7 +682,7 @@ test('Pre-departure checklist covers all 7 India travel categories and POST /api
     travellerAges: [35, 9, 68],
     style: 'luxury',
     accommodationType: 'resort',
-    startDate: '2026-12-25',
+    startDate: nextFutureFridayIso(),
   });
   assert.equal(luxuryPricing.status, 200);
   const lp = luxuryPricing.data.packagePricing;

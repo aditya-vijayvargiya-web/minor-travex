@@ -100,7 +100,7 @@ test('Real-time notification bell and history reflect login, booking, confirmati
   const bell = page.locator('[data-testid="notification-bell"]:visible').first();
   await expect(bell).toBeVisible({ timeout: 10000 });
   await bell.click();
-  await expect(page.getByRole('dialog', { name: 'Recent notifications' })).toContainText(/New sign-in/i, { timeout: 10000 });
+  await expect(page.getByRole('dialog', { name: /Notifications panel|Recent notifications/i })).toContainText(/New sign-in/i, { timeout: 10000 });
   await page.keyboard.press('Escape');
 
   // Verify My Trips unified tabs (combined Saved & Planned, no Closed or Notifications tab, no header Add trusted contact button)
@@ -134,7 +134,7 @@ test('Real-time notification bell and history reflect login, booking, confirmati
 
   // Real-time update arrives in NotificationBell without page reload
   await bell.click();
-  const bellDialog = page.getByRole('dialog', { name: 'Recent notifications' });
+  const bellDialog = page.getByRole('dialog', { name: /Notifications panel|Recent notifications/i });
   await expect(bellDialog).toContainText(/Booking request received/i, { timeout: 10000 });
 
   // Organiser confirms booking + updates driver/vehicle/pickup in separate context

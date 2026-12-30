@@ -355,7 +355,7 @@
       "requestTitle": "Request your seats",
       "requestDesc": "Pick a departure and number of travellers, then add traveller details once. Your seats are held immediately.",
       "confirmTitle": "Organizer confirms",
-      "confirmDesc": "The organizer reviews your request and contacts you to confirm directly. TraveX does not process online payments.",
+      "confirmDesc": "The organizer reviews your request and confirms directly. Settle via verified Razorpay checkout (when enabled) or pay the organizer offline.",
       "updatesTitle": "Get trip updates",
       "updatesDesc": "Once confirmed, your private trip board shows pickup pins, instructions and itinerary changes from the organiser."
     },

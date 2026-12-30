@@ -29,9 +29,7 @@ export default function BrevoEmailStatusPanel({
     emailStatus?.configured
     && emailStatus?.provider === 'brevo'
   );
-  const canVerifyOrTest = emailStatus?.canConfigure !== undefined
-    ? Boolean(emailStatus.canConfigure)
-    : user?.role === 'admin';
+  const canVerifyOrTest = user?.role === 'admin' || Boolean(emailStatus?.canConfigure);
 
   const verifyConnection = async () => {
     setVerifyBusy(true);

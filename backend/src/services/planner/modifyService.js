@@ -7,6 +7,7 @@ const { callStructured, status: aiStatus } = require('../ai/provider');
 const { resolveLocation } = require('../providers/geocoding');
 const { cleanEnv } = require('../../config/sentinel');
 const { buildTravellerProfile, evaluateActivityEligibility } = require('./travellerProfile');
+const { computeDynamicBudgetBounds } = require('./budgetBounds');
 
 const STYLES_DESC = ['budget', 'balanced', 'comfort', 'luxury'];
 
@@ -353,6 +354,24 @@ async function applyRoadmapModification({ instruction, state = {}, lang = 'en' }
     }
     if (addedStop?.stop && travellerProfile) {
       addedStop.stop.eligibility = evaluateActivityEligibility(addedStop.stop, travellerProfile);
+    }
+  }
+
+  if (parsed.nextParams.budget != null && parsed.ops.includes('reduce_cost') && !parsed.ops.includes('set_budget')) {
+    const bounds = computeDynamicBudgetBounds({
+      origin: state.from || state.origin || '',
+      destination: state.to || state.destination || '',
+      routeDistanceKm: Number(state.route?.distanceKm || state.routeDistanceKm || 0),
+      days: parsed.nextParams.days,
+      travellers: parsed.nextParams.travellers,
+      travellerAges: Array.isArray(state.travellerAges) ? state.travellerAges : [],
+      transportMode: parsed.nextParams.preferredTransport === 'balanced' ? 'auto' : parsed.nextParams.preferredTransport,
+      accommodationType: parsed.nextParams.accommodationType,
+      style: parsed.nextParams.style,
+      interests: Array.isArray(state.interests) ? state.interests : [],
+    });
+    if (bounds?.minInr && parsed.nextParams.budget < bounds.minInr) {
+      parsed.nextParams.budget = bounds.minInr;
     }
   }
 
