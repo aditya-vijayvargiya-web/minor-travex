@@ -1,7 +1,31 @@
 {
   "name": "travex-backend",
   "version": "1.0.0",
-  "description": "TraveX API – Centralized Platform for Trip Discovery and Sharing",
+  "description": "TraveX API – Backend engine for trip discovery, atomic bookings, Travion AI route planning, Brevo notifications, and multi-organizer moderation.",
+  "homepage": "https://minor-travex.onrender.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aditya-vijayvargiya-web/minor-travex.git",
+    "directory": "backend"
+  },
+  "bugs": {
+    "url": "https://github.com/aditya-vijayvargiya-web/minor-travex/issues"
+  },
+  "author": {
+    "name": "Aditya Vijayvargiya",
+    "email": "adityavijayvargiya2012@gmail.com",
+    "url": "https://github.com/aditya-vijayvargiya-web"
+  },
+  "keywords": [
+    "travex",
+    "express",
+    "mongoose",
+    "mongodb",
+    "socket-io",
+    "razorpay",
+    "brevo",
+    "travel-api"
+  ],
   "license": "AGPL-3.0-only",
   "main": "src/server.js",
   "engines": {

@@ -2,7 +2,35 @@
   "name": "travex",
   "version": "1.0.0",
   "private": true,
-  "description": "TraveX – Centralized Platform for Trip Discovery and Sharing",
+  "description": "TraveX – Centralized Platform for Trip Discovery and Sharing across India. Compare multi-organizer departures, plan routes with Travion AI, reserve seats atomically, and share verified safety briefings.",
+  "homepage": "https://minor-travex.onrender.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aditya-vijayvargiya-web/minor-travex.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aditya-vijayvargiya-web/minor-travex/issues"
+  },
+  "author": {
+    "name": "Aditya Vijayvargiya",
+    "email": "adityavijayvargiya2012@gmail.com",
+    "url": "https://github.com/aditya-vijayvargiya-web"
+  },
+  "keywords": [
+    "travex",
+    "trip-discovery",
+    "group-travel",
+    "india-travel",
+    "itinerary-planner",
+    "multi-operator",
+    "travion-ai",
+    "react",
+    "express",
+    "mongodb",
+    "leaflet",
+    "playwright",
+    "i18n"
+  ],
   "license": "AGPL-3.0-only",
   "scripts": {
     "setup": "npm install --include=dev && npm install --prefix backend && npm install --include=dev --prefix frontend",

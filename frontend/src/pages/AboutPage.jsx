@@ -126,6 +126,44 @@ export default function AboutPage() {
         </div>
       </section>
 
+      <section aria-labelledby="about-project-meta" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-10 xl:px-14">
+        <div className="rounded-[32px] border border-line bg-white p-6 sm:p-8 lg:p-10">
+          <div className="max-w-3xl">
+            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-ink">
+              {t('common:aboutPage.projectEyebrow')}
+            </p>
+            <h2 id="about-project-meta" className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">
+              {t('common:aboutPage.projectTitle')}
+            </h2>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-subtle">
+              {t('common:aboutPage.projectBio')}
+            </p>
+          </div>
+          <dl className="mt-6 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="min-w-0">
+              <dt className="text-xs font-extrabold uppercase tracking-wider text-subtle">{t('common:aboutPage.maintainerLabel')}</dt>
+              <dd className="mt-1 break-words text-sm font-bold text-ink">{t('common:aboutPage.maintainerValue')}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-extrabold uppercase tracking-wider text-subtle">{t('common:aboutPage.academicLabel')}</dt>
+              <dd className="mt-1 break-words text-sm font-bold text-ink">{t('common:aboutPage.academicValue')}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-extrabold uppercase tracking-wider text-subtle">{t('common:aboutPage.sourceLabel')}</dt>
+              <dd className="mt-1 min-w-0 break-all text-sm font-bold text-brand-ink">
+                <a href="https://github.com/aditya-vijayvargiya-web/minor-travex" target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
+                  github.com/aditya-vijayvargiya-web/minor-travex
+                </a>
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-extrabold uppercase tracking-wider text-subtle">{t('common:aboutPage.licenseLabel')}</dt>
+              <dd className="mt-1 break-words text-sm font-bold text-ink">AGPL-3.0-only</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
       <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-10 xl:px-14">
         <div className="flex flex-col justify-between gap-6 rounded-[32px] bg-ink px-5 py-8 text-white sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:px-12">
           <div className="min-w-0 max-w-2xl">

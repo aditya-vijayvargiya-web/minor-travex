@@ -10,8 +10,9 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?style=flat-square&logo=mongodb&logoColor=white)](backend/package.json)
 [![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)](frontend/vite.config.js)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
+[![Live App](https://img.shields.io/badge/Live%20Deploy-minor--travex.onrender.com-146C94?style=flat-square&logo=render&logoColor=white)](https://minor-travex.onrender.com)
 
-[Quick Start](#-quick-start-zero-api-keys-needed) · [3D System Overview](#-3d-isometric-architecture-overview) · [Architecture Diagrams](#-architecture--data-flow-diagrams) · [Features](#-what-travex-does-for-real-people) · [Deployment](#-cloud-deployment--cold-start-resilience) · [Module Guides](#-detailed-module-documentation)
+[About & Bio](#-about-travex-project-bio--maintainer) · [Quick Start](#-quick-start-zero-api-keys-needed) · [3D System Overview](#-3d-isometric-architecture-overview) · [Architecture Diagrams](#-architecture--data-flow-diagrams) · [Features](#-what-travex-does-for-real-people) · [Deployment](#-cloud-deployment--cold-start-resilience) · [Module Guides](#-detailed-module-documentation)
 
 </div>
 
@@ -379,6 +380,31 @@ TraveX supports **single-origin Render**, **full-stack Vercel**, or **split-orig
 | [**Datasets & Verification Policy Guide**](backend/src/datasets/README.md) | Data provenance flowchart, GeoNames/Stravl/MoT/152-trip catalog details, and synthetic quarantine rules |
 | [**Playwright E2E Harness Guide**](e2e/README.md) | Isolated WiredTiger DB + AI/Brevo stub architecture and breakdown of all 16 E2E specs |
 | [**Automation & Keep-Alive Scripts Guide**](scripts/README.md) | Bootstrapper, cross-platform build helper, keep-alive probe, `run-all.mjs`, and Windows `.bat` launchers |
+
+---
+
+## 👤 About TraveX, Project Bio & Maintainer
+
+### Project Profile
+- **Project Name:** **TraveX — Centralized Platform for Trip Discovery and Sharing**
+- **Academic Cohort:** **CS508 Minor Project I · Group 5 (Jul–Dec 2026)**
+- **Live Production URL:** [minor-travex.onrender.com](https://minor-travex.onrender.com) (`/api/health` monitored every 10 minutes via GitHub Actions)
+- **Repository:** [github.com/aditya-vijayvargiya-web/minor-travex](https://github.com/aditya-vijayvargiya-web/minor-travex)
+- **Short Summary:** Full-stack platform unifying fixed-departure comparison across independent Indian travel organizers, multilingual **Travion AI** route & budget planning (6 languages), atomic departure inventory reservations (Razorpay + offline settlement), admin KYC organizer verification, and automatic trusted-contact safety briefings.
+
+### Maintainer / Author Bio
+| Field | Details |
+| --- | --- |
+| **Developer & Architect** | **Aditya Vijayvargiya** ([`@aditya-vijayvargiya-web`](https://github.com/aditya-vijayvargiya-web)) |
+| **Contact Email** | [`adityavijayvargiya2012@gmail.com`](mailto:adityavijayvargiya2012@gmail.com) |
+| **Project Role** | System architecture, full-stack Node/Express + React 19 implementation, AI grounding & NLU planner, L1/L2 caching fabric, Brevo communications, and Playwright E2E suite |
+| **Tech Focus** | Node.js `24–26` · Express · MongoDB / Mongoose 9 · React 19 · Vite 8 · Tailwind CSS v4 · Leaflet · Socket.IO · Playwright |
+
+### GitHub Repository **About** Sidebar Reference
+Use these exact values for the GitHub repository **About** panel (⚙️ Settings icon beside **About** on GitHub):
+- **Description (concise):** `Centralized trip discovery, multi-operator comparison, 6-language Travion AI route planning & verified safety sharing across India.`
+- **Website:** `https://minor-travex.onrender.com`
+- **Topics:** `travex`, `trip-discovery`, `group-travel`, `india-travel`, `itinerary-planner`, `travion-ai`, `mern-stack`, `react`, `mongodb`, `express`, `leaflet`, `i18n`, `playwright`, `minor-project`
 
 ---
 

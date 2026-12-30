@@ -506,7 +506,16 @@
     "contactTitle": "प्रश्न, आयोजक नोंदणी किंवा सूचना आहेत?",
     "contactSubtitle": "थेट ईमेल करा किंवा संपूर्ण भारतासाठी इंटरॅक्टिव्ह ट्रिप प्लॅनर पहा.",
     "planCta": "ट्रिप प्लॅनर उघडा",
-    "partnersCta": "आयोजकांसाठी"
+    "partnersCta": "आयोजकांसाठी",
+    "projectEyebrow": "ओपन-सोर्स प्रकल्प आणि मेंटेनर",
+    "projectTitle": "CS508 Minor Project I · TraveX",
+    "projectBio": "स्वतंत्र भारतीय गट सहलींचा शोध, बहु-आयोजक तुलना, अॅटॉमिक सीट बुकिंग, विश्वासू-संपर्क सुरक्षा माहिती आणि बहुभाषिक Travion AI नियोजनासाठी केंद्रीकृत प्लॅटफॉर्म म्हणून विकसित.",
+    "maintainerLabel": "मेंटेनर",
+    "maintainerValue": "Aditya Vijayvargiya (@aditya-vijayvargiya-web)",
+    "academicLabel": "प्रकल्प गट",
+    "academicValue": "CS508 Minor Project I · Group 5 (Jul–Dec 2026)",
+    "sourceLabel": "सोर्स रिपॉझिटरी",
+    "licenseLabel": "परवाना"
   },
   "assistant": {
     "launcherLabel": "Travion AI प्रवास सल्लागार उघडा",

@@ -506,7 +506,16 @@
     "contactTitle": "ప్రశ్నలు, నిర్వాహక నమోదు లేదా సూచనలు ఉన్నాయా?",
     "contactSubtitle": "నేరుగా సంప్రదించండి లేదా ఇంటరాక్టివ్ రూట్ ప్లానర్‌ను ఉపయోగించండి.",
     "planCta": "ట్రిప్ ప్లానర్ తెరవండి",
-    "partnersCta": "నిర్వాహకుల కోసం"
+    "partnersCta": "నిర్వాహకుల కోసం",
+    "projectEyebrow": "ఓపెన్-సోర్స్ ప్రాజెక్ట్ & మెయింటెయినర్",
+    "projectTitle": "CS508 Minor Project I · TraveX",
+    "projectBio": "స్వతంత్ర భారతీయ గ్రూప్ ట్రిప్‌ల అన్వేషణ, బహుళ-నిర్వాహకుల పోలిక, అటామిక్ సీట్ బుకింగ్, విశ్వసనీయ-సంప్రదింపు భద్రతా భాగస్వామ్యం మరియు బహుభాషా Travion AI ప్రణాళిక కోసం కేంద్రీకృత వేదికగా నిర్మించబడింది.",
+    "maintainerLabel": "మెయింటెయినర్",
+    "maintainerValue": "Aditya Vijayvargiya (@aditya-vijayvargiya-web)",
+    "academicLabel": "ప్రాజెక్ట్ బ్యాచ్",
+    "academicValue": "CS508 Minor Project I · Group 5 (Jul–Dec 2026)",
+    "sourceLabel": "సోర్స్ రిపోజిటరీ",
+    "licenseLabel": "లైసెన్స్"
   },
   "assistant": {
     "launcherLabel": "Travion AI ట్రావెల్ కన్సల్టెంట్‌ను తెరవండి",

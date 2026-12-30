@@ -506,7 +506,16 @@
     "contactTitle": "Questions, organizer onboarding, or feedback?",
     "contactSubtitle": "Reach out directly or explore interactive route planning across India.",
     "planCta": "Open Trip Planner",
-    "partnersCta": "For organizers"
+    "partnersCta": "For organizers",
+    "projectEyebrow": "Open-source project & maintainer",
+    "projectTitle": "CS508 Minor Project I · TraveX",
+    "projectBio": "Built as a centralized travel discovery, multi-operator comparison, and safety-sharing platform for independent Indian group departures, atomic seat reservations, and multilingual Travion AI planning.",
+    "maintainerLabel": "Maintainer",
+    "maintainerValue": "Aditya Vijayvargiya (@aditya-vijayvargiya-web)",
+    "academicLabel": "Cohort",
+    "academicValue": "CS508 Minor Project I · Group 5 (Jul–Dec 2026)",
+    "sourceLabel": "Source Repository",
+    "licenseLabel": "License"
   },
   "assistant": {
     "launcherLabel": "Open Travion AI Travel Consultant",

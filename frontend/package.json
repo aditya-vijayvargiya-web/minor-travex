@@ -1,6 +1,30 @@
 {
   "name": "travex-frontend",
   "private": true,
+  "description": "TraveX Web App – React 19 SPA featuring 6-language India trip discovery, interactive Leaflet maps, Travion voice consultant, and organizer/admin workspaces.",
+  "homepage": "https://minor-travex.onrender.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aditya-vijayvargiya-web/minor-travex.git",
+    "directory": "frontend"
+  },
+  "bugs": {
+    "url": "https://github.com/aditya-vijayvargiya-web/minor-travex/issues"
+  },
+  "author": {
+    "name": "Aditya Vijayvargiya",
+    "email": "adityavijayvargiya2012@gmail.com",
+    "url": "https://github.com/aditya-vijayvargiya-web"
+  },
+  "keywords": [
+    "travex",
+    "react",
+    "vite",
+    "tailwindcss",
+    "leaflet",
+    "i18next",
+    "trip-planner"
+  ],
   "license": "AGPL-3.0-only",
   "version": "1.0.0",
   "type": "module",
