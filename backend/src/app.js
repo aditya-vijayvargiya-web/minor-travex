@@ -95,10 +95,23 @@ app.use('/uploads', require('./routes/files'));
 // In production the reason (host names, raw driver errors) stays in the server logs, not in public responses.
 const hideDbError = () => process.env.NODE_ENV === 'production';
 const HEALTH_WARN_THROTTLE_MS = 30_000;
+const STARTUP_HEALTH_WARN_GRACE_MS = 30_000;
 let lastHealthWarnAt = 0;
+
+function shouldEmitDegradedHealthWarn(
+  state,
+  uptimeMs = process.uptime() * 1000,
+  graceMs = STARTUP_HEALTH_WARN_GRACE_MS,
+) {
+  if ((state === 'starting' || state === 'seeding') && uptimeMs < graceMs) return false;
+  return true;
+}
 
 function logDegradedHealth(req, state) {
   if (process.env.NODE_ENV === 'test') return;
+  const customGrace = Number(req?.app?.locals?.healthWarnGraceMs);
+  const graceMs = Number.isFinite(customGrace) ? customGrace : STARTUP_HEALTH_WARN_GRACE_MS;
+  if (!shouldEmitDegradedHealthWarn(state, process.uptime() * 1000, graceMs)) return;
   const now = Date.now();
   if (now - lastHealthWarnAt < HEALTH_WARN_THROTTLE_MS) return;
   lastHealthWarnAt = now;
@@ -253,4 +266,5 @@ app.use(notFound);
 app.use(errorHandler);
 
 app.resolveAllowedOrigins = resolveAllowedOrigins;
+app.shouldEmitDegradedHealthWarn = shouldEmitDegradedHealthWarn;
 module.exports = app;

@@ -218,6 +218,23 @@ async function connectDB() {
   if (process.env.SYNC_INDEXES_ON_COLD_START === 'true' || process.env.NODE_ENV === 'test' || mode !== 'external') {
     await syncModelIndexes();
   }
+  const desc = mongoose.connection.getClient?.()?.topology?.description;
+  if (desc && desc.type && desc.type !== 'Unknown') {
+    const servers = desc.servers ? [...desc.servers.values()] : [];
+    const isReplicaSet = Boolean(desc.setName) || /ReplicaSet/i.test(desc.type);
+    const hasWritablePrimary = desc.type === 'ReplicaSetWithPrimary'
+      || servers.some((s) => s?.type === 'RSPrimary');
+    const wireVersions = servers.map((s) => Number(s?.maxWireVersion)).filter(Number.isFinite);
+    dbTopology = {
+      mode,
+      topology: isReplicaSet ? 'replicaSet' : 'standalone',
+      supportsTransactions: Boolean(isReplicaSet && hasWritablePrimary),
+      memberCount: servers.length || 1,
+      maxWireVersion: wireVersions.length ? Math.max(...wireVersions) : null,
+    };
+    return { mode, topology: dbTopology };
+  }
+
   try {
     const hello = await mongoose.connection.db.admin().command({ hello: 1 });
     dbTopology = {

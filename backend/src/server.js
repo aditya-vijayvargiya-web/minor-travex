@@ -208,6 +208,7 @@ function start() {
       console.log(`[travex] listening on http://localhost:${PORT}`);
     }
   });
+  connectWithRetry(resolveInitialWait);
   Promise.resolve()
     .then(() => initRedis())
     .catch(() => ({ enabled: false, connected: false }))
@@ -238,7 +239,6 @@ function start() {
       console.warn(`[sms] Brevo Transactional SMS unavailable: ${initialSms.reason}`);
     }
   }
-  connectWithRetry(resolveInitialWait);
   const stopWatchingEnv = watchDevEnvFile({
     onChange: (changed) => {
       if (changed.some((k) => /^BREVO_(API_KEY|SENDER_|API_BASE_URL)/i.test(k))) {

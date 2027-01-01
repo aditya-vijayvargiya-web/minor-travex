@@ -195,6 +195,12 @@ test('Duplicate error capture is suppressed, DB/http errors capture once, and he
     app.locals.db = { ready: false, state: 'reconnecting', error: null };
     const notReady = await fetch(`${appUrl}/api/health/ready`);
     assert.equal(notReady.status, 503);
+
+    assert.equal(app.shouldEmitDegradedHealthWarn('starting', 4500), false);
+    assert.equal(app.shouldEmitDegradedHealthWarn('seeding', 10000), false);
+    assert.equal(app.shouldEmitDegradedHealthWarn('starting', 35000), true);
+    assert.equal(app.shouldEmitDegradedHealthWarn('reconnecting', 200), true);
+    assert.equal(app.shouldEmitDegradedHealthWarn('error', 200), true);
   } finally {
     if (prevDb === undefined) delete app.locals.db;
     else app.locals.db = prevDb;
